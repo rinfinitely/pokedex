@@ -1121,7 +1121,7 @@ function paintSuggestionList() {
   const box = $('#sugList'); if (!box) return;
   if (sug.err) { box.innerHTML = `<div class="empty small">${esc(sug.err)}</div>`; return; }
   if (sug.rows === null) { box.innerHTML = SKEL(3); return; }
-  box.innerHTML = sug.rows.map(s => `<div class="panel" style="padding:12px 14px;margin-bottom:8px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px;color:var(--muted);margin-bottom:4px"><span>${s.username ? '<b>' + esc(s.username) + '</b> · ' : ''}<span title="${esc(new Date(s.created_at).toLocaleString())}">${esc(ago(s.created_at))}</span></span>${user && (user.is_admin || s.user_id === user.id) ? `<button class="xbtn danger" type="button" data-delsug="${esc(s.id)}">Delete</button>` : ''}</div><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(s.body)}</div></div>`).join('') || '<div class="empty small">No suggestions yet. Be the first!</div>';
+  box.innerHTML = sug.rows.map(s => `<div class="panel" style="padding:12px 14px;margin-bottom:8px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px;color:var(--muted);margin-bottom:4px"><span>${s.username ? '<b>' + esc(s.username) + '</b> · ' : ''}<span title="${esc(new Date(s.created_at).toLocaleString())}">${esc(ago(s.created_at))}</span></span>${user && user.is_admin ? `<button class="xbtn danger" type="button" data-delsug="${esc(s.id)}">Delete</button>` : ''}</div><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(s.body)}</div></div>`).join('') || '<div class="empty small">No suggestions yet. Be the first!</div>';
 }
 function listenSuggestions() {
   if (sug.ch || !sb()) return;
@@ -1156,7 +1156,7 @@ function renderSuggestions() {
   };
   const list = $('#sugList');
   if (list) list.onclick = async e => {
-    const b = e.target.closest('[data-delsug]'); if (!b || !confirm('Delete this suggestion?')) return;
+    const b = e.target.closest('[data-delsug]'); if (!b || !user || !user.is_admin || !confirm('Delete this suggestion?')) return;
     const { error } = await sb().from('suggestions').delete().eq('id', b.dataset.delsug);
     if (error) { toast(error.message); return; }
     await loadSuggestions(); paintSuggestionList();
