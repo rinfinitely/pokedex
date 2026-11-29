@@ -1086,7 +1086,7 @@ async function onLogin(detail) {
 window.addEventListener('pdx:login', e => onLogin(e.detail));
 window.addEventListener('pdx:logout', () => {
   user = null; myCard = null; myCode = null; codes.rows = null; cloud.off = false; clearTimeout(cloud.pushTimer); setCloud('off');
-  const v = document.body.dataset.view; if (v === 'community' || v === 'codes') onView(v);
+  const v = document.body.dataset.view; if (v === 'community' || v === 'codes' || v === 'suggestions') onView(v);
 });
 function onView(v) {
   // Leaving a profile via any tab should drop /u/ viewing state
@@ -1109,26 +1109,57 @@ function onView(v) {
     renderSocial();
   }
 }
+/* ---------- Suggestions: one shared board. Everyone can read (even logged out); logged-in users can post. ---------- */
+let sug = { rows: null, err: '', ch: null };
+async function loadSuggestions() {
+  if (!sb()) { sug.err = 'Suggestions can’t load right now (the connection to the server looks blocked).'; sug.rows = sug.rows || []; return; }
+  const { data, error } = await sb().from('suggestions').select('id,user_id,username,body,created_at').order('created_at', { ascending: false }).limit(200);
+  sug.err = error ? (tableMissing(error) ? 'Suggestions aren’t set up yet. Run suggestions.sql in the Supabase SQL Editor.' : error.message) : '';
+  if (!error) sug.rows = data || []; else sug.rows = sug.rows || [];
+}
+function paintSuggestionList() {
+  const box = $('#sugList'); if (!box) return;
+  if (sug.err) { box.innerHTML = `<div class="empty small">${esc(sug.err)}</div>`; return; }
+  if (sug.rows === null) { box.innerHTML = SKEL(3); return; }
+  box.innerHTML = sug.rows.map(s => `<div class="panel" style="padding:12px 14px;margin-bottom:8px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px;color:var(--muted);margin-bottom:4px"><span>${s.username ? '<b>' + esc(s.username) + '</b> · ' : ''}<span title="${esc(new Date(s.created_at).toLocaleString())}">${esc(ago(s.created_at))}</span></span>${user && (user.is_admin || s.user_id === user.id) ? `<button class="xbtn danger" type="button" data-delsug="${esc(s.id)}">Delete</button>` : ''}</div><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(s.body)}</div></div>`).join('') || '<div class="empty small">No suggestions yet. Be the first!</div>';
+}
+function listenSuggestions() {
+  if (sug.ch || !sb()) return;
+  try {
+    sug.ch = sb().channel('suggestions-feed').on('postgres_changes', { event: '*', schema: 'public', table: 'suggestions' },
+      debounce(() => { if (document.body.dataset.view === 'suggestions') loadSuggestions().then(paintSuggestionList); }, 400)).subscribe();
+  } catch { sug.ch = null; }
+}
 function renderSuggestions() {
   const v = $('#suggestionsView'); if (!v) return;
-  let list = [];
-  try { list = JSON.parse(localStorage.getItem('pdx.suggestions') || '[]'); } catch {}
-  const items = list.slice().reverse().map((s, i) => `<div class="panel" style="padding:12px 14px;margin-bottom:8px"><div style="font-size:13px;color:var(--muted);margin-bottom:4px">${esc(s.when || '')}${s.user ? ' · ' + esc(s.user) : ''}</div><div>${esc(s.text)}</div></div>`).join('') || '<div class="empty small">No suggestions yet. Be the first!</div>';
-  v.innerHTML = `<div class="panel"><div class="xhead"><div><b>💡 Feature suggestions</b><div class="muted">Tell the site owner what you’d like to see next. Ideas are stored locally for now (admin can collect them later).</div></div></div>
-    <form id="sugForm" style="display:grid;gap:10px;margin-top:12px">
-      <textarea id="sugText" rows="3" placeholder="What would make this site even better?" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0e1722;color:inherit;resize:vertical"></textarea>
+  const form = user ? `<form id="sugForm" style="display:grid;gap:10px;margin-top:12px">
+      <textarea id="sugText" rows="3" maxlength="500" placeholder="What would make this site even better?" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0e1722;color:inherit;resize:vertical"></textarea>
       <button class="xbtn primary" type="submit">Send suggestion</button>
-    </form></div>
-    <div style="margin-top:16px"><b style="font-size:14px">Recent ideas</b>${items}</div>`;
-  const form = $('#sugForm');
-  if (form) form.onsubmit = e => {
+    </form>` : loginCta('post a suggestion');
+  v.innerHTML = `<div class="panel"><div class="xhead"><div><b>💡 Feature suggestions</b><div class="muted">Tell the site owner what you’d like to see next. Everyone can see the ideas posted here.</div></div></div>${form}</div>
+    <div style="margin-top:16px"><b style="font-size:14px">Recent ideas</b><div id="sugList" style="margin-top:8px"></div></div>`;
+  paintSuggestionList();                                  // show what we already have right away (or a skeleton on first open)
+  loadSuggestions().then(paintSuggestionList);            // then refresh from the server
+  listenSuggestions();                                    // and keep it live while the tab is open
+  const f = $('#sugForm');
+  if (f) f.onsubmit = async e => {
     e.preventDefault();
-    const text = ($('#sugText') || {}).value.trim();
-    if (!text) return;
-    list.push({ text, when: new Date().toLocaleString(), user: (user && user.username) || 'anon' });
-    try { localStorage.setItem('pdx.suggestions', JSON.stringify(list.slice(-50))); } catch {}
-    renderSuggestions();
-    toast('Thanks! Suggestion saved.');
+    const ta = $('#sugText'), btn = f.querySelector('button'), body = ta.value.trim();
+    if (!body || !user || !sb()) return;
+    btn.disabled = true;
+    const { error } = await sb().from('suggestions').insert({ user_id: user.id, body });
+    btn.disabled = false;
+    if (error) { toast(tableMissing(error) ? 'Suggestions aren’t set up yet. Run suggestions.sql in Supabase.' : error.message); return; }
+    ta.value = '';
+    toast('Thanks! Your suggestion is now visible to everyone.');
+    await loadSuggestions(); paintSuggestionList();
+  };
+  const list = $('#sugList');
+  if (list) list.onclick = async e => {
+    const b = e.target.closest('[data-delsug]'); if (!b || !confirm('Delete this suggestion?')) return;
+    const { error } = await sb().from('suggestions').delete().eq('id', b.dataset.delsug);
+    if (error) { toast(error.message); return; }
+    await loadSuggestions(); paintSuggestionList();
   };
 }
 new MutationObserver(() => onView(document.body.dataset.view)).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
