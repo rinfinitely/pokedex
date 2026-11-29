@@ -13,7 +13,20 @@ const genDir=(id,sh)=>`${SPRITE_BASE}/${sh?'shiny':'normal'}/gen%20${genOf(id)}/
    a file that sits in a neighbouring folder is still found. */
 const REGION_GEN={ALOLA:7,ALOLAN:7,GALAR:8,GALARIAN:8,HISUI:8,HISUIAN:8,PALDEA:9,PALDEAN:9};
 const regionGenOf=it=>{for(const t of [...((it&&it.f)||[]),...(it&&it.c?[it.c]:[])]){const m=/(ALOLA|GALAR|HISUI|PALDEA)N?/i.exec(t);if(m)return REGION_GEN[m[1].toUpperCase()]}return 0};
+/* Backgrounds name their sprites the way the game does (pm25.cETHANS_HAT, pm25.cLYRAS_HAT), while the image files and pokemon_images.txt use display
+   names (pm25.cEthans_Hat, pm25.cLyra_S_Hat). realStem() matches the two, ignoring case and punctuation (exact c/f type first, then either).
+   It is ONLY used to find the picture and to check a shiny image exists; the card's saved-checkmark key keeps the original name, so nobody loses progress. */
+let _rsFor=null,_rsStrict=null,_rsLoose=null;
+function rsKey(stem,loose){const m=/^pm(\d+)((?:\.[A-Za-z0-9_'-]+)*)$/.exec(String(stem));if(!m)return null;const toks=m[2].split('.').filter(Boolean),g2=toks.includes('g2');
+ return m[1]+'|'+toks.filter(t=>t!=='g2').map(t=>(loose?'':t[0].toLowerCase())+t.slice(1).toLowerCase().replace(/[^a-z0-9]/g,'')).join('.')+(g2?'|g2':'')}
+function realStem(stem){
+ if(!stem||IMG.idx.has(stem))return stem;
+ if(_rsFor!==IMG.idx){_rsFor=IMG.idx;_rsStrict=new Map();_rsLoose=new Map();const dS=new Set(),dL=new Set();
+  for(const st of IMG.idx.keys()){const a=rsKey(st,false),b=rsKey(st,true);if(a){if(_rsStrict.has(a))dS.add(a);else _rsStrict.set(a,st)}if(b){if(_rsLoose.has(b))dL.add(b);else _rsLoose.set(b,st)}}
+  for(const k of dS)_rsStrict.delete(k);for(const k of dL)_rsLoose.delete(k)}
+ return _rsStrict.get(rsKey(stem,false))||_rsLoose.get(rsKey(stem,true))||stem}
 function spriteDirs(stem,sh){
+ stem=realStem(stem);
  const id=stemId(stem),it=IMG.idx.get(stem)||parseStem(stem),cat=stemCat(it),root=`${SPRITE_BASE}/${sh?'shiny':'normal'}`,g=genOf(id),rg=regionGenOf(it);
  const d=(gen,sub)=>`${root}/gen%20${gen}/${sub?sub+'/':''}`;
  let list;
@@ -112,7 +125,7 @@ function formStemFor(id,form,sh){const l=formStems(id,sh);if(!l.length)return nu
 const DEFAULT_FORM_RE=/^(HERO|STANDARD|ORDINARY|INCARNATE|ALTERED|LAND|ARIA|BAILE|MIDDAY|AVERAGE|SOLO|FULL_?BELLY|AMPED|ICE(_FACE)?|NOICE|PLANT|OVERCAST|WEST(_SEA)?|EAST(_SEA)?|RED_STRIPE|BLUE_STRIPE|MIDNIGHT|DUSK|DAWN|SHIELD|BLADE|TEN_PERCENT|FIFTY_PERCENT|50_PERCENT|COMPLETE|FAMILY_OF_FOUR|FAMILY_OF_THREE|TWO_SEGMENT|THREE_SEGMENT|CURVE|STRAIGHT|MALE|FEMALE|NEUTRAL|ACTIVE|STANDOUT|ROAMING|SCHOOL|SINGLE|RAINY|SNOWY|SUNNY|ORIGINAL|COMBAT|AQUA|BLAZE|COIN|BLADES|CROWNED|CROWNED_SWORD|CROWNED_SHIELD|NORMAL)$/i;
 function hasDefaultForm(forms){return forms.some(it=>(it.f||[]).some(t=>DEFAULT_FORM_RE.test(String(t).replace(/^F/,'')))||DEFAULT_FORM_RE.test(String(it.label||'').replace(/ /g,'_')))}
 /* Sprite URLs: sprites/normal|shiny/gen N/<file> in the GitHub repo. */
-const spriteFile=(stem,sh)=>encodeURIComponent(stem+(sh?'.s':'')+'.icon.png').replace(/'/g,'%27');
+const spriteFile=(stem,sh)=>encodeURIComponent(realStem(stem)+(sh?'.s':'')+'.icon.png').replace(/'/g,'%27');
 const spriteSrc=(stem,sh)=>spriteDirs(stem,sh)[0]+spriteFile(stem,sh);
 const spriteSrcFb=(stem,sh)=>spriteDirs(stem,sh).slice(1).map(d=>d+spriteFile(stem,sh)); // other folders only, same file name: a shiny never falls back to the base (non-.s) sprite
 // ---- Preloader: pulls every image into the browser cache in the background (current tab first) so tabs/search/picker show instantly.
@@ -200,7 +213,7 @@ function tabTotals(tabs){let tot=0,own=0;const per={};const keep=active;try{if(p
  for(const t of (tabs||[keep])){active=t;
   const key=isShiny()?'shiny_'+(tabKey[baseTab()]||'caught'):(tabKey[active]||'caught'),mk=isShiny()?'shiny_mega_':'mega_';
   let all=_ttLists.get(t);
-  if(!all){all=expand(pokemon).filter(it=>{if(it.bgOnly)return true;if(isUnreleased(it.p)||!inTab(it.p,entry(it.p.id)))return false;if(isShiny()){const stem=it.stem||(it.entry&&it.entry.stem)||baseStem(it.p.id);if(!IMG.idx.get(stem)?.s)return false}if(fv==='base'&&it.form)return false;if(fv==='forms'&&!it.form)return false;return true});_ttLists.set(t,all)}
+  if(!all){all=expand(pokemon).filter(it=>{if(it.bgOnly)return true;if(isUnreleased(it.p)||!inTab(it.p,entry(it.p.id)))return false;if(isShiny()){const stem=it.stem||(it.entry&&it.entry.stem)||baseStem(it.p.id);if(!IMG.idx.get(realStem(stem))?.s)return false}if(fv==='base'&&it.form)return false;if(fv==='forms'&&!it.form)return false;return true});_ttLists.set(t,all)}
   const o=all.filter(it=>getOwn(it,key,mk)).length;per[t]={tot:all.length,own:o};tot+=all.length;own+=o}}}catch{}finally{active=keep}return {tot,own,per}}
 function stats(){let caught=0,shiny=0,special=0;for(let i=1;i<=1025;i++){const d=data[i]||data[String(i)];if(!d)continue;if(d.caught)caught++;shiny+=shinyCount(d);const extras=specialExtras(d);special+=extras;caught+=extras}
 {const vb=validBgKeys();for(const k in (data.bgs||{}))if(data.bgs[k]&&(!vb||vb.has(k.replace(/^shiny_/,'')))){special++;caught++;if(k.startsWith('shiny_'))shiny++}}
@@ -348,7 +361,7 @@ function render(){
  /* Shiny views must contain only entries with an actual shiny asset. Do not let
     spriteInfo's normal fallback turn a missing shiny into a regular Pokémon card. */
  if(!availOk(it))return false;
- if(isShiny()&&!it.bgOnly){const stem=it.stem||(it.entry&&it.entry.stem)||baseStem(it.p.id);if(!IMG.idx.get(stem)?.s)return false}
+ if(isShiny()&&!it.bgOnly){const stem=it.stem||(it.entry&&it.entry.stem)||baseStem(it.p.id);if(!IMG.idx.get(realStem(stem))?.s)return false}
  if(it.bgOnly){const own=bgOwn(it.entry.key),txt=(it.entry.label+' '+it.entry.sub+' '+it.entry.event).toLowerCase();return (!q||txt.includes(q))&&g==='all'&&t==='all'&&(s==='all'||(s==='caught'&&own)||(s==='missing'&&!own))}const {p,form}=it;let d=entry(p.id),own=!!d[ik(it,key,mk)];return inTab(p,d)&&(!q||p.name.toLowerCase().includes(q)||String(p.id)===q||String(p.id).padStart(3,'0')===q||(it.entry&&it.entry.label&&it.entry.label.toLowerCase().includes(q)))&&(g==='all'||String(genFor(p.id))===g)&&(t==='all'||p.types.includes(t))&&(s==='all'||(s==='caught'&&own)||(s==='missing'&&!own&&!isUnreleased(p))||(s==='shiny'&&shinyCount(d)>0)||(s==='special'&&(specialExtras(d)>0))||(s==='shadow'&&d.shadow)||(s==='purified'&&d.purified)||(s==='mega'&&(d.mega||Object.keys(d).some(k=>k.startsWith('mega_')&&d[k])))||(s==='dynamax'&&(d.dynamax||d.gigantamax))||(s==='hundo'&&d.perfect)||(s==='nundo'&&d.nundo)||(s==='costume'&&((d.costumes||[]).length>0||d.costumeOwned||Object.keys(d).some(k=>k.startsWith('cos_')&&d[k]))))});
  /* Form view + sort: "Forms only" / "Base only", then optionally order by form name or by registered / missing.
     Combine with the Status filter above (Registered / Not registered) to see which forms you have and which you don't. */
