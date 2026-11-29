@@ -3138,8 +3138,8 @@ pm554.fGalarian.s.icon.png
 //* Darmanitan *//
 pm555.fGalarian.icon.png
 pm555.fGalarian.s.icon.png
-pm555.fStandard.icon.png
-pm555.fStandard.s.icon.png
+pm555.icon.png
+pm555.s.icon.png
 
 //* Maractus *//
 pm556.icon.png
