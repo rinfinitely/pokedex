@@ -77,8 +77,8 @@ pm7.cPikachu_Visor.icon.png
 pm7.cPikachu_Visor.s.icon.png
 pm7.cSunglasses.icon.png
 pm7.cSunglasses.s.icon.png
-pm7.fYamask_Hat.icon.png
-pm7.fYamask_Hat.s.icon.png
+pm7.cYamask_Hat.icon.png
+pm7.cYamask_Hat.s.icon.png
 
 //* Wartortle *//
 pm8.icon.png
@@ -280,7 +280,7 @@ pm25.cLibre.s.icon.png
 pm25.cLucario_Hat.icon.png
 pm25.cLucario_Hat.s.icon.png
 pm25.cLucas's_Hat.s.icon.png
-pm25.cLucass_Hat.icon.png
+pm25.cLucas's_Hat.icon.png
 pm25.cLyra's_Hat.icon.png
 pm25.cLyra's_Hat.s.icon.png
 pm25.cMalachite_Crown.icon.png
@@ -297,8 +297,8 @@ pm25.cMoon_Crown.icon.png
 pm25.cMoon_Crown.s.icon.png
 pm25.cMystic_Cap.icon.png
 pm25.cMystic_Cap.s.icon.png
-pm25.cNate's_Pikachu_Visor.icon.png
-pm25.cNate's_Pikachu_Visor.s.icon.png
+pm25.cNate's_Visor.icon.png
+pm25.cNate's_Visor.s.icon.png
 pm25.cNew_Year's_Hat.icon.png
 pm25.cNew_Year's_Hat.s.icon.png
 pm25.cOrange_Hanbok.icon.png
@@ -1249,8 +1249,8 @@ pm172.cCherry_Blossom.icon.png
 pm172.cCherry_Blossom.s.icon.png
 pm172.cFlower_Crown.icon.png
 pm172.cFlower_Crown.s.icon.png
-pm172.cNew_Years_Hat.icon.png
-pm172.cNew_Years_Hat.s.icon.png
+pm172.cNew_Year's_Hat.icon.png
+pm172.cNew_Year's_Hat.s.icon.png
 pm172.cOriginal_Cap.icon.png
 pm172.cOriginal_Cap.s.icon.png
 pm172.cParty_Hat.icon.png
@@ -1701,14 +1701,14 @@ pm249.icon.png
 pm249.s.icon.png
 pm249.cGo_Fest_2017.icon.png
 pm249.cGo_Fest_2017.s.icon.png
-pm249.fApex.icon.png
-pm249.fApex.s.icon.png
+pm249.cApex.icon.png
+pm249.cApex.s.icon.png
 
 //* Ho-Oh *//
 pm250.icon.png
 pm250.s.icon.png
-pm250.fApex.icon.png
-pm250.fApex.s.icon.png
+pm250.cApex.icon.png
+pm250.cApex.s.icon.png
 
 //* Celebi *//
 pm251.icon.png
