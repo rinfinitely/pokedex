@@ -86,9 +86,24 @@ const titleCase=s=>String(s).split(/[_\-\s]+/).filter(Boolean).map(w=>w[0].toUpp
 const BG_EVENT_RE=/^(?:anniversary|festival|fest|go[ _-]?fest|go[ _-]?tour|community[ _-]?day|safari[ _-]?zone|night[ _-]?out|wild[ _-]?area|comic[ _-]?con|expo|poke[ _-]?lid|poké[ _-]?lid|pokelid|pokémon[ _-]?center|pokemon[ _-]?center)$/i;
 const BG_SMALL=new Set(['of','the','and','in','at','de','del','du','von','van']);
 /* Form / background names under the Pokémon name: same size as .pname (14px) but shrunk until the whole text fits the card width. */
-function fitTags(root){const els=(root||document).querySelectorAll('.formtag');if(!els.length)return;
- els.forEach(e=>{e.style.fontSize=''});                      // reset to the CSS size first (also lets a resize grow them back)
- els.forEach(e=>{if(!e.clientWidth)return;let sz=parseFloat(getComputedStyle(e).fontSize)||14;while(e.scrollWidth>e.clientWidth&&sz>6){sz-=.5;e.style.fontSize=sz+'px'}})}
+function fitNow(els){
+ /* Batched: all writes, then all reads, then all writes (no per-element layout thrash).
+    Overflowing tags are scaled by their width ratio in one step, then nudged down by 0.5px until they fit (max 4 passes). */
+ for(const e of els)e.style.fontSize='';
+ let todo=els;
+ for(let pass=0;pass<4&&todo.length;pass++){
+  const m=todo.map(e=>e.clientWidth?[e,e.clientWidth,e.scrollWidth,parseFloat(e.style.fontSize)||parseFloat(getComputedStyle(e).fontSize)||14]:null).filter(Boolean).filter(x=>x[2]>x[1]&&x[3]>6);
+  for(const [e,cw,sw,fs] of m)e.style.fontSize=Math.max(6,pass?fs-.5:Math.floor(fs*cw/sw*2)/2)+'px';
+  todo=m.map(x=>x[0])}}
+/* Big grids (National Dex): cards skip layout until near the screen (content-visibility), and their tags are fitted only when the card scrolls into range. */
+let _fitIO=null;
+let _fitQ=[],_fitRaf=0;
+function fitList(els){if(!els.length)return;
+ if(els.length<150||!('IntersectionObserver' in window)){fitNow(els);return}
+ const flush=()=>{_fitRaf=0;const b=_fitQ.filter(e=>e.isConnected);_fitQ=[];if(b.length)fitNow(b)};
+ if(!_fitIO)_fitIO=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){_fitIO&&_fitIO.unobserve(e.target);_fitQ.push(e.target)}if(_fitQ.length&&!_fitRaf)_fitRaf=requestAnimationFrame(flush)},{rootMargin:'600px 0px'});
+ els.forEach(e=>_fitIO.observe(e))}
+function fitTags(root){const els=[...(root||document).querySelectorAll('.formtag')];if(_fitIO){_fitIO.disconnect();_fitIO=null}_fitQ=[];fitList(els)}
 let _fitT=0;addEventListener('resize',()=>{clearTimeout(_fitT);_fitT=setTimeout(()=>fitTags(document),120)});
 try{document.fonts&&document.fonts.ready.then(()=>fitTags(document))}catch{}
 function bgLabel(name,kind){
@@ -149,10 +164,10 @@ function warmAdd(urls,front){if(!PRELOAD||(navigator.connection&&navigator.conne
 const LAZY_MARGIN='1600px 0px', PH='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const LZ=(u,hi)=>hi?`src="${u}"`:`src="${PH}" data-src="${u}"`;
 let lazyIO=null, renderSeq=0;
-function lazyImgs(root){if(lazyIO){lazyIO.disconnect();lazyIO=null}const els=root.querySelectorAll('img[data-src]');
+function lazyImgs(root,keep){if(lazyIO&&!keep){lazyIO.disconnect();lazyIO=null}const els=root.querySelectorAll('img[data-src]');
  const go=im=>{const u=im.dataset.src;if(u){im.removeAttribute('data-src');im.src=u}};
  if(!('IntersectionObserver' in window)){els.forEach(go);return}
- lazyIO=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){lazyIO.unobserve(e.target);go(e.target)}},{rootMargin:LAZY_MARGIN});
+ if(!lazyIO)lazyIO=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){lazyIO.unobserve(e.target);go(e.target)}},{rootMargin:LAZY_MARGIN});
  els.forEach(im=>lazyIO.observe(im))}
 /* Trade tab: keep its images warm so it opens instantly */
 function warmTrade(){try{const u=[];for(const k of ['want','offer'])for(const it of trade[k]||[]){const f=tInfo(it);if(!f)continue;if(f.u&&f.u[0])u.push(f.u[0]);if(f.bg&&f.bg[0])u.push(f.bg[0])}warmAdd(u,true)}catch{}}
@@ -209,11 +224,11 @@ function entry(id){return data[id]||(data[id]={caught:false,shiny:false,shadow:f
 function specialExtras(d){if(!d)return 0;const base=['shadow','purified','lucky','perfect','nundo','mega','dynamax','gigantamax','xxl','xxs','costumeOwned'];const shinyBase=base.map(k=>'shiny_'+k);let n=0;for(const k of Object.keys(d)){if(!d[k])continue;if(base.includes(k)||shinyBase.includes(k))n++;else if(k.startsWith('nd_')||k.startsWith('shiny_nd_')||k.startsWith('mega_')||k.startsWith('shiny_mega_')||k.startsWith('bg_')||k.startsWith('shiny_bg_')||k.startsWith('cos_')||k.startsWith('shiny_cos_'))n++}n+=(d.costumes||[]).filter(x=>x.caught||x.shiny).length;return n}
 function shinyCount(d){if(!d)return 0;let n=d.shiny?1:0;for(const k of Object.keys(d)){if(k.startsWith('shiny_')&&d[k]===true)n++}n+=(d.costumes||[]).filter(x=>x.shiny).length;return n}
 /* Cards generated on a tab (ignores search/generation/type/status filters): how many exist and how many are checked off.
-   tabTotals() = current tab only; tabTotals(ALL_TABS) = every card on every tab (National Dex covers Standard/forms/Mega/costume) added together. */
+   tabTotals() = current tab only; tabTotals(ALL_TABS) = every card on every tab (National Dex covers Standard/forms/Mega/Dynamax/Gigantamax) added together. */
 const TRACK_BASES=['national','regional','mega','dynamax','gigantamax','costume','shadow','purified','lucky','xxl','xxs','perfect','location','special'];
 const ALL_TABS=['caught','shiny',...TRACK_BASES,...TRACK_BASES.map(k=>'shiny_'+k)];
 /* Cards on these tabs are all also on the National Dex tab (same save keys), so they are left out of the overall total to avoid counting them twice. */
-const IN_NATIONAL=new Set(['caught','shiny','regional','mega','dynamax','gigantamax','costume']);
+const IN_NATIONAL=new Set(['caught','shiny','regional','mega','dynamax','gigantamax']);
 const TOT_TABS=ALL_TABS.filter(t=>!IN_NATIONAL.has(t.replace(/^shiny_/,'')));
 /* Max for "Registered species" = every card that exists on every Track tab (released species only). The card list per tab is cached
    and rebuilt only when the sprite lists / Pokédex data change, so save() stays fast. */
@@ -254,7 +269,7 @@ function inTab(p,d){
  if(b==='regional'){const sh=isShiny();return (IMG.byId.get(p.id)||[]).some(it=>(sh?it.s:it.n)&&isRegionalStem(it))}
  if(!['mega','dynamax','gigantamax','costume'].includes(b))return true;
  const h=sprites.has||{},n=dbName(p),ov=(sprites.overrides||{}),own=ov[n]||ov[p.id]||{};
- const inList=IMG.idx.size&&b==='dynamax'?(()=>{const x=IMG.idx.get('pm'+p.id+'.fDYNAMAX');return !!x&&(isShiny()?x.s:x.n)})():IMG.idx.size&&b==='mega'?megaStems(p.id,isShiny()).length>0:IMG.idx.size&&b==='gigantamax'?IMG.idx.has('pm'+p.id+'.fGIGANTAMAX'):IMG.idx.size&&b==='costume'?(IMG.byId.get(p.id)||[]).some(x=>stemCat(x)==='costume'):(h[b]||[]).includes(n);
+ const inList=IMG.idx.size&&b==='dynamax'?(()=>{const x=IMG.idx.get('pm'+p.id+'.fDYNAMAX');return !!x&&(isShiny()?x.s:x.n)})():IMG.idx.size&&b==='mega'?megaStems(p.id,isShiny()).length>0:IMG.idx.size&&b==='gigantamax'?(IMG.byId.get(p.id)||[]).some(x=>stemCat(x)==='gmax'&&(isShiny()?x.s:x.n)):IMG.idx.size&&b==='costume'?(IMG.byId.get(p.id)||[]).some(x=>stemCat(x)==='costume'):(h[b]||[]).includes(n);
  if(b==='costume')return true;
  return inList}
 function megaN(d){return Object.keys(d).filter(k=>k.startsWith('mega_')&&d[k]).length}
@@ -269,8 +284,8 @@ function costumeItems(){const sh=isShiny(),out=[];
  const lk=(sh?'shiny_':'')+'costumeOwned';
  for(const p of pokemon){const d=data[p.id];if(d&&((d.costumes||[]).length||d[lk]))out.push({p,form:null})}
  return out.sort((a,b)=>a.p.id-b.p.id||(a.entry?1:0)-(b.entry?1:0)||(a.entry&&b.entry?(a.entry.stem<b.entry.stem?-1:a.entry.stem>b.entry.stem?1:0):0))}
-/* National Dex tab: ONE card for EVERY image in pokemon_images.txt - base, regional/alternate forms, female variants, Megas/Primals, Dynamax, Gigantamax and every costume.
-   The first card of each species is the same card the Standard tab shows (same 'caught'/'shiny' key). Megas, Dynamax/Gigantamax and costumes reuse the keys of their own
+/* National Dex tab: ONE card for EVERY image in pokemon_images.txt - base, regional/alternate forms, female variants, Megas/Primals, Dynamax and Gigantamax (costumes live on the Costume tab).
+   The first card of each species is the same card the Standard tab shows (same 'caught'/'shiny' key). Megas and Dynamax/Gigantamax reuse the keys of their own
    tabs, so ticking a card here ticks it there too. Every other form gets its own nd_<stem> key (shared with the Regional tab). */
 const NAT_RANK={base:0,form:1,mega:2,dmax:3,gmax:4,costume:5};
 const REG_TOKEN=/(ALOLA|GALAR|HISUI|PALDEA)N?/i;
@@ -292,7 +307,7 @@ function nationalItems(list){const sh=isShiny(),out=[];
   out.push({p,form:null,stem:std,entry:{key:sh?'shiny':'caught',url:'',remote:'',label:'',form:'',event:'',stem:std,sprite:[]}});
   const cnt={mega:0,dmax:0,gmax:0};for(const it of all){const c=stemCat(it);if(cnt[c]!==undefined)cnt[c]++}
   all.filter(it=>it.stem!==std).sort((a,b)=>(NAT_RANK[stemCat(a)]-NAT_RANK[stemCat(b)])||(a.stem<b.stem?-1:a.stem>b.stem?1:0))
-   .forEach(it=>{const c=stemCat(it);out.push(natItem(p,it,natKey(it,sh,cnt),it.label||(c==='gmax'?'Gigantamax':c==='dmax'?'Dynamax':c==='mega'?'Mega':c==='costume'?'Costume':'Form')))})}
+   .filter(it=>stemCat(it)!=='costume').forEach(it=>{const c=stemCat(it);out.push(natItem(p,it,natKey(it,sh,cnt),it.label||(c==='gmax'?'Gigantamax':c==='dmax'?'Dynamax':c==='mega'?'Mega':c==='costume'?'Costume':'Form')))})}
  return out}
 /* Regional tab: Alolan / Galarian / Hisuian / Paldean forms (same nd_<stem> keys as the National Dex). */
 function regionalItems(list){const sh=isShiny(),out=[];
@@ -365,7 +380,7 @@ const DEFAULT_FORMS=['normal','standard','altered','incarnate','ordinary','aria'
 const NOT_COSTUME=/^(f|clone|alolan|galarian|hisuian|gigantamax.*|mega.*|paldean.*)$/;
 function goPick(p,form,b,sh,stemHint){
  let st=stemHint||baseStem(p.id);
- if(b==='gigantamax'&&IMG.idx.has('pm'+p.id+'.fGIGANTAMAX'))st='pm'+p.id+'.fGIGANTAMAX';
+ if(b==='gigantamax'){const g=(IMG.byId.get(p.id)||[]).find(x=>stemCat(x)==='gmax'&&(sh?x.s:x.n));if(g)st=g.stem}
  if(b==='dynamax'&&IMG.idx.has('pm'+p.id+'.fDYNAMAX'))st='pm'+p.id+'.fDYNAMAX';
  if(b==='mega'){const ms=megaStemFor(p.id,form,sh);if(ms)st=ms}
  else if(form&&!stemHint){const fs=formStemFor(p.id,form,sh);if(fs)st=fs}
@@ -419,7 +434,7 @@ function render(){
  document.querySelector('#shown').textContent=`${list.length.toLocaleString()} shown · ${tabTotals().tot.toLocaleString()} total`+formInfo;visible=list;visKey=key;visMk=mk;updateCheckAll();updateGenCount(g,key,mk);stats();
  document.querySelector('#listTitle').textContent=[...categories,...shinyCats].find(x=>x[0]===active)?.[1]||((isShiny()?'Shiny ':'')+(VARIANT_NAMES[baseTab()]||''))||'All Pokémon';
  const grid=document.querySelector('#grid');const rs=++renderSeq;   // old cards stay on screen until the new first screen of sprites is ready
- if(!list.length){fadeNext=false;grid.classList.remove('out');const none=isBgTab()&&!((sprites.backgrounds||{})[baseTab()]||{}).entries?.length;grid.innerHTML=none?`<div class="empty">No ${baseTab()} backgrounds listed yet.<br>${LOAD_ERR.length?'Could not load: <b>'+esc(LOAD_ERR.join('; '))+'</b>.<br>Upload it next to index.html.':'Check that <b>background.json</b> has entries.'}</div>`:'<div class="empty">No Pokémon match these filters.</div>';return}
+ if(!list.length){fadeNext=false;grid.classList.remove('out');const none=isBgTab()&&!((sprites.backgrounds||{})[baseTab()]||{}).entries?.length;grid.innerHTML=none?`<div class="empty">No ${baseTab()} backgrounds listed yet.<br>${LOAD_ERR.length?'Could not load: <b>'+esc(LOAD_ERR.join('; '))+'</b>.<br>Upload it next to index.html.':'Check that <b>background.json</b> has entries.'}</div>`:(baseTab()==='dynamax'&&!IMG.byId.size?'<div class="empty">Loading…</div>':baseTab()==='dynamax'&&!document.querySelector('#search').value?'<div class="empty">No Dynamax sprites are listed in pokemon_images.txt yet, so this tab has nothing to show.<br>Add <b>pmN.fDYNAMAX.icon.png</b> entries and they will appear here.</div>':'<div class="empty">No Pokémon match these filters.</div>');return}
  let frag=document.createDocumentFragment();
  if(moreIO){moreIO.disconnect();moreIO=null}
  const tick=(card,it,on)=>{card.classList.toggle('caught',on);
@@ -442,16 +457,19 @@ function render(){
  list.slice(0,PRIORITY).forEach(it=>{
   try{const si=it.bgOnly?null:spriteInfo(it.p,it.form,it.stem);const urls=[];if(it.bgOnly&&it.entry&&it.entry.url)urls.push(it.entry.url);if(si){if(si.urls[0])urls.push(si.urls[0]);if(si.bg)urls.push(si.bg);if(it.entry&&it.entry.url)urls.push(it.entry.url)}
   urls.forEach(u=>{if(!u)return;const im=new Image();im.referrerPolicy='no-referrer';im.decoding='async';im.src=u})}catch{}});
- list.forEach(build);
+ const FIRST=100,CHUNK=160;
+ list.slice(0,FIRST).forEach(build);   // first screen now; the rest is appended in the background so the tab opens at once
  /* No-flicker swap: the new cards are built off-screen and their first-screen sprites load there. The current grid stays visible
     until those sprites are loaded and decoded, then the new grid replaces it in one step. Already-cached sprites swap instantly. */
- const commit=()=>{if(rs!==renderSeq)return;console.log('[perf] cards committed',Math.round(performance.now())+'ms since page start,',list.length,'cards');const first=!!grid.querySelector('.skel')||fadeNext;fadeNext=false;grid.replaceChildren(frag);fitTags(grid);lazyBgs(grid);lazyImgs(grid);grid.classList.remove('out');if(first){grid.removeAttribute('aria-busy');grid.classList.remove('gin');void grid.offsetWidth;grid.classList.add('gin')}};   // first load only: fade in; later renders (search/filter) stay instant
- const firstImgs=[...frag.querySelectorAll('.sprite img')].filter(im=>!im.dataset.src).slice(0,PRIORITY*2);
+ const commit=()=>{if(rs!==renderSeq)return;console.log('[perf] cards committed',Math.round(performance.now())+'ms since page start,',list.length,'cards');const first=!!grid.querySelector('.skel')||fadeNext;fadeNext=false;grid.replaceChildren(frag);fitTags(grid);lazyBgs(grid);lazyImgs(grid);grid.classList.remove('out');appendRest();if(first){grid.removeAttribute('aria-busy');grid.classList.remove('gin');void grid.offsetWidth;grid.classList.add('gin')}};   // first load only: fade in; later renders (search/filter) stay instant
+ let nextAt=FIRST;
+ const appendRest=()=>{if(rs!==renderSeq||nextAt>=list.length)return;setTimeout(()=>{if(rs!==renderSeq)return;frag=document.createDocumentFragment();const end=Math.min(list.length,nextAt+CHUNK);for(;nextAt<end;nextAt++)build(list[nextAt]);const nodes=[...frag.querySelectorAll('.formtag')];lazyBgs(frag);lazyImgs(frag,true);grid.append(frag);fitList(nodes);appendRest()},16)};
+ const firstImgs=[...frag.querySelectorAll('.sprite img')].filter(im=>!im.dataset.src).slice(0,24);
  const ready=im=>im.complete&&im.naturalWidth>0;
  if(firstImgs.every(ready))commit();
  else{
   const settle=im=>new Promise(res=>{if(ready(im))return res();const fin=()=>{im.removeEventListener('load',fin);im.removeEventListener('error',chk);res()},chk=()=>{if(im.style.opacity==='.15')fin()};im.addEventListener('load',fin);im.addEventListener('error',chk)});
-  Promise.race([Promise.all(firstImgs.map(settle)).then(()=>Promise.all(firstImgs.map(im=>im.decode?im.decode().catch(()=>{}):0))),new Promise(r=>setTimeout(r,600))]).then(commit);
+  Promise.race([Promise.all(firstImgs.map(settle)).then(()=>Promise.all(firstImgs.map(im=>im.decode?im.decode().catch(()=>{}):0))),new Promise(r=>setTimeout(r,300))]).then(commit);
  }
  try{const w=[];for(const it of list){if(it.bgOnly){w.push(it.entry.url);continue}const si=spriteInfo(it.p,it.form,it.stem);{const u=it.entry?spriteSrc(it.entry.stem||baseStem(it.p.id),isShiny()):si.urls[0],m=/\/(pm[^/]+?)(\.s)?\.icon\.png$/.exec(u);if(!IMG.idx.size||!m||IMG.idx.has(m[1]))w.push(u)}if(it.entry)w.push(it.entry.url)}warmAdd(w.slice(0,PRIORITY*2),true)}catch{}
 }

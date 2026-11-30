@@ -2620,3 +2620,6 @@ button.primary:hover { filter: brightness(1.08) }
 #chat { overflow: hidden; }
 .chatsend { border-top: 1px solid var(--line); }
 .chatsend { padding-bottom: 10px; }
+
+/* Performance: off-screen cards are not laid out until they get near the viewport (National Dex has 1,300+ cards). */
+#grid .card{content-visibility:auto;contain-intrinsic-size:auto 230px}
