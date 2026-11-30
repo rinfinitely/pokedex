@@ -3,10 +3,10 @@ pm1.icon.png
 pm1.s.icon.png
 pm1.cParty_Hat.icon.png
 pm1.cParty_Hat.s.icon.png
-pm1.cShedinja_Hat.icon.png
-pm1.cShedinja_Hat.s.icon.png
 pm1.cPikachu_Visor.icon.png
 pm1.cPikachu_Visor.s.icon.png
+pm1.cShedinja_Hat.icon.png
+pm1.cShedinja_Hat.s.icon.png
 
 //* Ivysaur *//
 pm2.icon.png
@@ -20,14 +20,14 @@ pm2.cPikachu_Visor.s.icon.png
 pm3.icon.png
 pm3.s.icon.png
 pm3.cClone.icon.png
-pm3.fGigantamax.icon.png
-pm3.fGigantamax.s.icon.png
-pm3.fMega.icon.png
-pm3.fMega.s.icon.png
 pm3.cParty_Hat.icon.png
 pm3.cParty_Hat.s.icon.png
 pm3.cPikachu_Visor.icon.png
 pm3.cPikachu_Visor.s.icon.png
+pm3.fGigantamax.icon.png
+pm3.fGigantamax.s.icon.png
+pm3.fMega.icon.png
+pm3.fMega.s.icon.png
 
 //* Charmander *//
 pm4.icon.png
@@ -57,59 +57,59 @@ pm6.s.icon.png
 pm6.cClone.icon.png
 pm6.cFriede's_Goggles.icon.png
 pm6.cFriede's_Goggles.s.icon.png
+pm6.cParty_Hat.icon.png
+pm6.cParty_Hat.s.icon.png
+pm6.cPikachu_Visor.icon.png
+pm6.cPikachu_Visor.s.icon.png
 pm6.fGigantamax.icon.png
 pm6.fGigantamax.s.icon.png
 pm6.fMega_X.icon.png
 pm6.fMega_X.s.icon.png
 pm6.fMega_Y.icon.png
 pm6.fMega_Y.s.icon.png
-pm6.cParty_Hat.icon.png
-pm6.cParty_Hat.s.icon.png
-pm6.cPikachu_Visor.icon.png
-pm6.cPikachu_Visor.s.icon.png
 
 //* Squirtle *//
 pm7.icon.png
 pm7.s.icon.png
 pm7.cParty_Hat.icon.png
 pm7.cParty_Hat.s.icon.png
-pm7.cSunglasses.icon.png
-pm7.cSunglasses.s.icon.png
 pm7.cPikachu_Visor.icon.png
 pm7.cPikachu_Visor.s.icon.png
-pm7.cYamask_Hat.icon.png
-pm7.cYamask_Hat.s.icon.png
+pm7.cSunglasses.icon.png
+pm7.cSunglasses.s.icon.png
+pm7.fYamask_Hat.icon.png
+pm7.fYamask_Hat.s.icon.png
 
 //* Wartortle *//
 pm8.icon.png
 pm8.s.icon.png
 pm8.cParty_Hat.icon.png
 pm8.cParty_Hat.s.icon.png
-pm8.cSunglasses.icon.png
-pm8.cSunglasses.s.icon.png
 pm8.cPikachu_Visor.icon.png
 pm8.cPikachu_Visor.s.icon.png
+pm8.cSunglasses.icon.png
+pm8.cSunglasses.s.icon.png
 
 //* Blastoise *//
 pm9.icon.png
 pm9.s.icon.png
 pm9.cClone.icon.png
+pm9.cParty_Hat.icon.png
+pm9.cParty_Hat.s.icon.png
+pm9.cPikachu_Visor.icon.png
+pm9.cPikachu_Visor.s.icon.png
+pm9.cSunglasses.icon.png
+pm9.cSunglasses.s.icon.png
 pm9.fGigantamax.icon.png
 pm9.fGigantamax.s.icon.png
 pm9.fMega.icon.png
 pm9.fMega.s.icon.png
-pm9.cParty_Hat.icon.png
-pm9.cParty_Hat.s.icon.png
-pm9.cSunglasses.icon.png
-pm9.cSunglasses.s.icon.png
-pm9.cPikachu_Visor.icon.png
-pm9.cPikachu_Visor.s.icon.png
 
 //* Caterpie *//
 pm10.icon.png
 pm10.s.icon.png
-pm10.cPokeball_Hat.icon.png
-pm10.cPokeball_Hat.s.icon.png
+pm10.cPoke_Ball_Hat.icon.png
+pm10.cPoke_Ball_Hat.s.icon.png
 
 //* Metapod *//
 pm11.icon.png
@@ -160,10 +160,10 @@ pm19.fAlolan.s.icon.png
 //* Raticate *//
 pm20.icon.png
 pm20.s.icon.png
-pm20.fAlolan.icon.png
-pm20.fAlolan.s.icon.png
 pm20.cParty_Hat.icon.png
 pm20.cParty_Hat.s.icon.png
+pm20.fAlolan.icon.png
+pm20.fAlolan.s.icon.png
 
 //* Spearow *//
 pm21.icon.png
@@ -184,8 +184,8 @@ pm24.s.icon.png
 //* Pikachu *//
 pm25.icon.png
 pm25.s.icon.png
-pm25.cAkari_S_Kerchief.icon.png
-pm25.cAkari_S_Kerchief.s.icon.png
+pm25.cAkari's_Kerchief.icon.png
+pm25.cAkari's_Kerchief.s.icon.png
 pm25.cAmethyst_Crown.icon.png
 pm25.cAmethyst_Crown.s.icon.png
 pm25.cAquamarine_Crown.icon.png
@@ -200,38 +200,35 @@ pm25.cBeanie.icon.png
 pm25.cBeanie.s.icon.png
 pm25.cBlue_Monocle.icon.png
 pm25.cBlue_Monocle.s.icon.png
-pm25.cBlue_Pok_Xciting.icon.png
-pm25.cBlue_Pok_Xciting.s.icon.png
+pm25.cBlue_PokeXciting.icon.png
+pm25.cBlue_PokeXciting.s.icon.png
 pm25.cBlue_Shirt.icon.png
 pm25.cBlue_Shirt.s.icon.png
-pm25.cBrendan_S_Hat.icon.png
-pm25.cBrendan_S_Hat.s.icon.png
+pm25.cBrendan's_Hat.icon.png
+pm25.cBrendan's_Hat.s.icon.png
 pm25.cCake_Hat.icon.png
 pm25.cCake_Hat.s.icon.png
-pm25.cCalem_S_Hat.icon.png
-pm25.cCalem_S_Hat.s.icon.png
-pm25.cCap_S_Hat.icon.png
-pm25.cCap_S_Hat.s.icon.png
+pm25.cCalem's_Hat.icon.png
+pm25.cCalem's_Hat.s.icon.png
+pm25.cCap's_Hat.icon.png
+pm25.cCap's_Hat.s.icon.png
 pm25.cCharizard_Hat.icon.png
 pm25.cCharizard_Hat.s.icon.png
 pm25.cCherry_Blossom.icon.png
 pm25.cCherry_Blossom.s.icon.png
 pm25.cClone.icon.png
-pm25.cClone.s.icon.png
 pm25.cDapper_Blue.icon.png
 pm25.cDapper_Blue.s.icon.png
 pm25.cDapper_Red.icon.png
 pm25.cDapper_Red.s.icon.png
 pm25.cDapper_Yellow.icon.png
 pm25.cDapper_Yellow.s.icon.png
-pm25.cDawn_S_Hat.icon.png
-pm25.cDawn_S_Hat.s.icon.png
+pm25.cDawn's_Hat.icon.png
+pm25.cDawn's_Hat.s.icon.png
 pm25.cDetective_Hat.icon.png
 pm25.cDetective_Hat.s.icon.png
-pm25.cDetective_Hat_2023.icon.png
-pm25.cDetective_Hat_2023.s.icon.png
-pm25.cEthans_Hat.icon.png
-pm25.cEthans_Hat.s.icon.png
+pm25.cEthan's_Hat.icon.png
+pm25.cEthan's_Hat.s.icon.png
 pm25.cExplorer.icon.png
 pm25.cExplorer.s.icon.png
 pm25.cFlower_Crown.icon.png
@@ -256,18 +253,16 @@ pm25.cFossil.icon.png
 pm25.cFossil.s.icon.png
 pm25.cFragment_Hat.icon.png
 pm25.cFragment_Hat.s.icon.png
-pm25.fGigantamax.icon.png
-pm25.fGigantamax.s.icon.png
 pm25.cGreen_Shirt.icon.png
 pm25.cGreen_Shirt.s.icon.png
-pm25.cHalloween_2026.icon.png
-pm25.cHalloween_2026.s.icon.png
+pm25.cHalloween.icon.png
+pm25.cHalloween.s.icon.png
 pm25.cHalloween_Hat.icon.png
 pm25.cHalloween_Hat.s.icon.png
-pm25.cHilbert_S_Hat.icon.png
-pm25.cHilbert_S_Hat.s.icon.png
-pm25.cHilda_S_Hat.icon.png
-pm25.cHilda_S_Hat.s.icon.png
+pm25.cHilbert's_Hat.icon.png
+pm25.cHilbert's_Hat.s.icon.png
+pm25.cHilda's_Hat.icon.png
+pm25.cHilda's_Hat.s.icon.png
 pm25.cHoliday_2023.icon.png
 pm25.cHoliday_2023.s.icon.png
 pm25.cIndonesia_Football.icon.png
@@ -278,22 +273,22 @@ pm25.cKariyushi_Shirt.icon.png
 pm25.cKariyushi_Shirt.s.icon.png
 pm25.cKurta.icon.png
 pm25.cKurta.s.icon.png
-pm25.cLeaf_S_Hat.icon.png
-pm25.cLeaf_S_Hat.s.icon.png
+pm25.cLeaf's_Hat.icon.png
+pm25.cLeaf's_Hat.s.icon.png
 pm25.cLibre.icon.png
 pm25.cLibre.s.icon.png
 pm25.cLucario_Hat.icon.png
 pm25.cLucario_Hat.s.icon.png
-pm25.cLucas_S_Hat.icon.png
-pm25.cLucas_S_Hat.s.icon.png
-pm25.cLyra_S_Hat.icon.png
-pm25.cLyra_S_Hat.s.icon.png
+pm25.cLucas's_Hat.s.icon.png
+pm25.cLucass_Hat.icon.png
+pm25.cLyra's_Hat.icon.png
+pm25.cLyra's_Hat.s.icon.png
 pm25.cMalachite_Crown.icon.png
 pm25.cMalachite_Crown.s.icon.png
 pm25.cMarathon.icon.png
 pm25.cMarathon.s.icon.png
-pm25.cMay_S_Bow.icon.png
-pm25.cMay_S_Bow.s.icon.png
+pm25.cMay's_Bow.icon.png
+pm25.cMay's_Bow.s.icon.png
 pm25.cMeloetta_Hat.icon.png
 pm25.cMeloetta_Hat.s.icon.png
 pm25.cMimikyu_Costume.icon.png
@@ -302,10 +297,10 @@ pm25.cMoon_Crown.icon.png
 pm25.cMoon_Crown.s.icon.png
 pm25.cMystic_Cap.icon.png
 pm25.cMystic_Cap.s.icon.png
-pm25.cNate_S_Visor.icon.png
-pm25.cNate_S_Visor.s.icon.png
-pm25.cNew_Year_S_Hat.icon.png
-pm25.cNew_Year_S_Hat.s.icon.png
+pm25.cNate's_Pikachu_Visor.icon.png
+pm25.cNate's_Pikachu_Visor.s.icon.png
+pm25.cNew_Year's_Hat.icon.png
+pm25.cNew_Year's_Hat.s.icon.png
 pm25.cOrange_Hanbok.icon.png
 pm25.cOrange_Hanbok.s.icon.png
 pm25.cOriginal_Cap.icon.png
@@ -314,16 +309,16 @@ pm25.cParty_Hat.icon.png
 pm25.cParty_Hat.s.icon.png
 pm25.cParty_Top_Hat.icon.png
 pm25.cParty_Top_Hat.s.icon.png
-pm25.cPh_D.icon.png
-pm25.cPh_D.s.icon.png
-pm25.cPink_Pok_Xciting.icon.png
-pm25.cPink_Pok_Xciting.s.icon.png
-pm25.cPok_Monxp.icon.png
-pm25.cPok_Monxp.s.icon.png
+pm25.cPHD.icon.png
+pm25.cPHD.s.icon.png
+pm25.cPink_PokeXciting.icon.png
+pm25.cPink_PokeXciting.s.icon.png
+pm25.cPokemonXP.icon.png
+pm25.cPokemonXP.s.icon.png
 pm25.cPop_Star.icon.png
 pm25.cPop_Star.s.icon.png
-pm25.cProfessor_Willow_S_Assistant.icon.png
-pm25.cProfessor_Willow_S_Assistant.s.icon.png
+pm25.cProfessor_Willow's_Assistant.icon.png
+pm25.cProfessor_Willow's_Assistant.s.icon.png
 pm25.cPurple_Shirt.icon.png
 pm25.cPurple_Shirt.s.icon.png
 pm25.cPyrite_Crown.icon.png
@@ -332,28 +327,28 @@ pm25.cQuartz_Crown.icon.png
 pm25.cQuartz_Crown.s.icon.png
 pm25.cRayquaza_Hat.icon.png
 pm25.cRayquaza_Hat.s.icon.png
+pm25.cRed's_Hat.icon.png
+pm25.cRed's_Hat.s.icon.png
 pm25.cRed_Monocle.icon.png
 pm25.cRed_Monocle.s.icon.png
 pm25.cRed_Party_Hat.icon.png
 pm25.cRed_Party_Hat.s.icon.png
-pm25.cRed_Pok_Xciting.icon.png
-pm25.cRed_Pok_Xciting.s.icon.png
-pm25.cRed_S_Hat.icon.png
-pm25.cRed_S_Hat.s.icon.png
-pm25.cRei_S_Cap.icon.png
-pm25.cRei_S_Cap.s.icon.png
+pm25.cRed_PokeXciting.icon.png
+pm25.cRed_PokeXciting.s.icon.png
+pm25.cRei's_Cap.icon.png
+pm25.cRei's_Cap.s.icon.png
 pm25.cRock_Star.icon.png
 pm25.cRock_Star.s.icon.png
-pm25.cRosa_S_Visor.icon.png
-pm25.cRosa_S_Visor.s.icon.png
+pm25.cRosa's_Visor.icon.png
+pm25.cRosa's_Visor.s.icon.png
 pm25.cSafari_Hat.icon.png
 pm25.cSafari_Hat.s.icon.png
 pm25.cSanta_Hat.icon.png
 pm25.cSanta_Hat.s.icon.png
 pm25.cSaree.icon.png
 pm25.cSaree.s.icon.png
-pm25.cSerena_S_Hat.icon.png
-pm25.cSerena_S_Hat.s.icon.png
+pm25.cSerena's_Hat.icon.png
+pm25.cSerena's_Hat.s.icon.png
 pm25.cShaymin_Flower.icon.png
 pm25.cShaymin_Flower.s.icon.png
 pm25.cShaymin_Scarf.icon.png
@@ -364,12 +359,12 @@ pm25.cSummer_Hat.icon.png
 pm25.cSummer_Hat.s.icon.png
 pm25.cSun_Crown.icon.png
 pm25.cSun_Crown.s.icon.png
-pm25.cTcg_Hat.icon.png
-pm25.cTcg_Hat.s.icon.png
-pm25.cTrick_And_Treats.icon.png
-pm25.cTrick_And_Treats.s.icon.png
-pm25.cTurquoise_Pok_Xciting.icon.png
-pm25.cTurquoise_Pok_Xciting.s.icon.png
+pm25.cTCG_Hat.icon.png
+pm25.cTCG_Hat.s.icon.png
+pm25.cTrick_Or_Treat.icon.png
+pm25.cTrick_Or_Treat.s.icon.png
+pm25.cTurquoise_PokeXciting.icon.png
+pm25.cTurquoise_PokeXciting.s.icon.png
 pm25.cUmbreon_Hat.icon.png
 pm25.cUmbreon_Hat.s.icon.png
 pm25.cValor_Cap.icon.png
@@ -392,32 +387,26 @@ pm25.cWorld_Championships_2026.icon.png
 pm25.cWorld_Championships_2026.s.icon.png
 pm25.cYellow_Monocle.icon.png
 pm25.cYellow_Monocle.s.icon.png
+pm25.fGigantamax.icon.png
+pm25.fGigantamax.s.icon.png
 
 //* Raichu *//
 pm26.icon.png
 pm26.s.icon.png
-pm26.fAlolan.icon.png
-pm26.fAlolan.s.icon.png
 pm26.cBeanie.icon.png
 pm26.cBeanie.s.icon.png
 pm26.cCherry_Blossom.icon.png
 pm26.cCherry_Blossom.s.icon.png
 pm26.cDetective_Hat.icon.png
 pm26.cDetective_Hat.s.icon.png
-pm26.cDetective_Hat_2023.icon.png
-pm26.cDetective_Hat_2023.s.icon.png
 pm26.cFlower_Crown.icon.png
 pm26.cFlower_Crown.s.icon.png
 pm26.cFragment_Hat.icon.png
 pm26.cFragment_Hat.s.icon.png
 pm26.cHoliday_2023.icon.png
 pm26.cHoliday_2023.s.icon.png
-pm26.fMega_X.icon.png
-pm26.fMega_X.s.icon.png
-pm26.fMega_Y.icon.png
-pm26.fMega_Y.s.icon.png
-pm26.cNew_Year_S_Hat.icon.png
-pm26.cNew_Year_S_Hat.s.icon.png
+pm26.cNew_Year's_Hat.icon.png
+pm26.cNew_Year's_Hat.s.icon.png
 pm26.cOriginal_Cap.icon.png
 pm26.cOriginal_Cap.s.icon.png
 pm26.cParty_Hat.icon.png
@@ -430,6 +419,12 @@ pm26.cWitch_Hat.icon.png
 pm26.cWitch_Hat.s.icon.png
 pm26.cWorld_Cap.icon.png
 pm26.cWorld_Cap.s.icon.png
+pm26.fAlolan.icon.png
+pm26.fAlolan.s.icon.png
+pm26.fMega_X.icon.png
+pm26.fMega_X.s.icon.png
+pm26.fMega_Y.icon.png
+pm26.fMega_Y.s.icon.png
 
 //* Sandshrew *//
 pm27.icon.png
@@ -486,18 +481,18 @@ pm36.fMega.s.icon.png
 //* Vulpix *//
 pm37.icon.png
 pm37.s.icon.png
-pm37.fAlolan.icon.png
-pm37.fAlolan.s.icon.png
 pm37.cSpooky_Festival.icon.png
 pm37.cSpooky_Festival.s.icon.png
+pm37.fAlolan.icon.png
+pm37.fAlolan.s.icon.png
 
 //* Ninetales *//
 pm38.icon.png
 pm38.s.icon.png
-pm38.fAlolan.icon.png
-pm38.fAlolan.s.icon.png
 pm38.cSpooky_Festival.icon.png
 pm38.cSpooky_Festival.s.icon.png
+pm38.fAlolan.icon.png
+pm38.fAlolan.s.icon.png
 
 //* Jigglypuff *//
 pm39.icon.png
@@ -554,18 +549,18 @@ pm49.s.icon.png
 //* Diglett *//
 pm50.icon.png
 pm50.s.icon.png
-pm50.fAlolan.icon.png
-pm50.fAlolan.s.icon.png
 pm50.cFashion.icon.png
 pm50.cFashion.s.icon.png
+pm50.fAlolan.icon.png
+pm50.fAlolan.s.icon.png
 
 //* Dugtrio *//
 pm51.icon.png
 pm51.s.icon.png
-pm51.fAlolan.icon.png
-pm51.fAlolan.s.icon.png
 pm51.cFashion.icon.png
 pm51.cFashion.s.icon.png
+pm51.fAlolan.icon.png
+pm51.fAlolan.s.icon.png
 
 //* Meowth *//
 pm52.icon.png
@@ -586,16 +581,16 @@ pm53.fAlolan.s.icon.png
 //* Psyduck *//
 pm54.icon.png
 pm54.s.icon.png
-pm54.cChristmas.icon.png
-pm54.cChristmas.s.icon.png
-pm54.cFloatie.icon.png
-pm54.cFloatie.s.icon.png
+pm54.cHoliday_Attire.icon.png
+pm54.cHoliday_Attire.s.icon.png
+pm54.cSwim_Ring.icon.png
+pm54.cSwim_Ring.s.icon.png
 
 //* Golduck *//
 pm55.icon.png
 pm55.s.icon.png
-pm55.cChristmas.icon.png
-pm55.cChristmas.s.icon.png
+pm55.cHoliday_Attire.icon.png
+pm55.cHoliday_Attire.s.icon.png
 
 //* Mankey *//
 pm56.icon.png
@@ -654,10 +649,10 @@ pm67.s.icon.png
 //* Machamp *//
 pm68.icon.png
 pm68.s.icon.png
-pm68.fGigantamax.icon.png
-pm68.fGigantamax.s.icon.png
 pm68.cModern_Jacket.icon.png
 pm68.cModern_Jacket.s.icon.png
+pm68.fGigantamax.icon.png
+pm68.fGigantamax.s.icon.png
 
 //* Bellsprout *//
 pm69.icon.png
@@ -704,10 +699,10 @@ pm77.icon.png
 pm77.s.icon.png
 pm77.cCandela_Themed.icon.png
 pm77.cCandela_Themed.s.icon.png
-pm77.fGalarian.icon.png
-pm77.fGalarian.s.icon.png
 pm77.cMeloetta_Hat_Galarian.icon.png
 pm77.cMeloetta_Hat_Galarian.s.icon.png
+pm77.fGalarian.icon.png
+pm77.fGalarian.s.icon.png
 
 //* Rapidash *//
 pm78.icon.png
@@ -722,20 +717,20 @@ pm79.icon.png
 pm79.s.icon.png
 pm79.cDetective_Hat.icon.png
 pm79.cDetective_Hat.s.icon.png
-pm79.fGalarian.icon.png
-pm79.fGalarian.s.icon.png
 pm79.cNew_Year's.icon.png
 pm79.cNew_Year's.s.icon.png
+pm79.fGalarian.icon.png
+pm79.fGalarian.s.icon.png
 
 //* Slowbro *//
 pm80.icon.png
 pm80.s.icon.png
+pm80.cNew_Year's.icon.png
+pm80.cNew_Year's.s.icon.png
 pm80.fGalarian.icon.png
 pm80.fGalarian.s.icon.png
 pm80.fMega.icon.png
 pm80.fMega.s.icon.png
-pm80.cNew_Year's.icon.png
-pm80.cNew_Year's.s.icon.png
 
 //* Magnemite *//
 pm81.icon.png
@@ -745,7 +740,7 @@ pm81.s.icon.png
 pm82.icon.png
 pm82.s.icon.png
 
-//* Farfetch'd *//
+//* Farfetch’d *//
 pm83.icon.png
 pm83.s.icon.png
 pm83.fGalarian.icon.png
@@ -770,18 +765,18 @@ pm87.s.icon.png
 //* Grimer *//
 pm88.icon.png
 pm88.s.icon.png
-pm88.fAlolan.icon.png
-pm88.fAlolan.s.icon.png
 pm88.cParty_Hat.icon.png
 pm88.cParty_Hat.s.icon.png
+pm88.fAlolan.icon.png
+pm88.fAlolan.s.icon.png
 
 //* Muk *//
 pm89.icon.png
 pm89.s.icon.png
-pm89.fAlolan.icon.png
-pm89.fAlolan.s.icon.png
 pm89.cParty_Hat.icon.png
 pm89.cParty_Hat.s.icon.png
+pm89.fAlolan.icon.png
+pm89.fAlolan.s.icon.png
 
 //* Shellder *//
 pm90.icon.png
@@ -802,10 +797,6 @@ pm93.s.icon.png
 //* Gengar *//
 pm94.icon.png
 pm94.s.icon.png
-pm94.fGigantamax.icon.png
-pm94.fGigantamax.s.icon.png
-pm94.fMega.icon.png
-pm94.fMega.s.icon.png
 pm94.cMega_Banette_Costume.icon.png
 pm94.cMega_Banette_Costume.s.icon.png
 pm94.cParty_Hat.icon.png
@@ -814,6 +805,10 @@ pm94.cSpooky_Festival.icon.png
 pm94.cSpooky_Festival.s.icon.png
 pm94.cTrick_Or_Treat.icon.png
 pm94.cTrick_Or_Treat.s.icon.png
+pm94.fGigantamax.icon.png
+pm94.fGigantamax.s.icon.png
+pm94.fMega.icon.png
+pm94.fMega.s.icon.png
 
 //* Onix *//
 pm95.icon.png
@@ -862,16 +857,16 @@ pm103.fAlolan.s.icon.png
 //* Cubone *//
 pm104.icon.png
 pm104.s.icon.png
-pm104.cFlower_Crown.icon.png
-pm104.cFlower_Crown.s.icon.png
+pm104.cCempasuchil_Crown.icon.png
+pm104.cCempasuchil_Crown.s.icon.png
 
 //* Marowak *//
 pm105.icon.png
 pm105.s.icon.png
+pm105.cCempasuchil_Crown.icon.png
+pm105.cCempasuchil_Crown.s.icon.png
 pm105.fAlolan.icon.png
 pm105.fAlolan.s.icon.png
-pm105.cFlower_Crown.icon.png
-pm105.cFlower_Crown.s.icon.png
 
 //* Hitmonlee *//
 pm106.icon.png
@@ -978,12 +973,12 @@ pm127.fMega.s.icon.png
 //* Tauros *//
 pm128.icon.png
 pm128.s.icon.png
-pm128.fPaldea_Aqua.icon.png
-pm128.fPaldea_Aqua.s.icon.png
-pm128.fPaldea_Blaze.icon.png
-pm128.fPaldea_Blaze.s.icon.png
-pm128.fPaldea_Combat.icon.png
-pm128.fPaldea_Combat.s.icon.png
+pm128.fPaldean_Aqua.icon.png
+pm128.fPaldean_Aqua.s.icon.png
+pm128.fPaldean_Blaze.icon.png
+pm128.fPaldean_Blaze.s.icon.png
+pm128.fPaldean_Combat.icon.png
+pm128.fPaldean_Combat.s.icon.png
 
 //* Magikarp *//
 pm129.icon.png
@@ -1000,18 +995,18 @@ pm131.icon.png
 pm131.s.icon.png
 pm131.cBlanche_Themed.icon.png
 pm131.cBlanche_Themed.s.icon.png
-pm131.fGigantamax.icon.png
-pm131.fGigantamax.s.icon.png
 pm131.cScarf.icon.png
 pm131.cScarf.s.icon.png
+pm131.fGigantamax.icon.png
+pm131.fGigantamax.s.icon.png
 
 //* Ditto *//
 pm132.icon.png
 pm132.s.icon.png
-pm132.cPokopia_Cap.icon.png
-pm132.cPokopia_Cap.s.icon.png
-pm132.cPokopia_Hat.icon.png
-pm132.cPokopia_Hat.s.icon.png
+pm132.cCap.icon.png
+pm132.cCap.s.icon.png
+pm132.cHat.icon.png
+pm132.cHat.s.icon.png
 
 //* Eevee *//
 pm133.icon.png
@@ -1022,8 +1017,8 @@ pm133.cExplorer_Hat.icon.png
 pm133.cExplorer_Hat.s.icon.png
 pm133.cFlower_Crown.icon.png
 pm133.cFlower_Crown.s.icon.png
-pm133.cChristmas_Hat.icon.png
-pm133.cChristmas_Hat.s.icon.png
+pm133.cHoliday_Hat.icon.png
+pm133.cHoliday_Hat.s.icon.png
 pm133.cMoon_Crown.icon.png
 pm133.cMoon_Crown.s.icon.png
 pm133.cParty_Hat.icon.png
@@ -1040,8 +1035,8 @@ pm134.cExplorer_Hat.icon.png
 pm134.cExplorer_Hat.s.icon.png
 pm134.cFlower_Crown.icon.png
 pm134.cFlower_Crown.s.icon.png
-pm134.cChristmas_Hat.icon.png
-pm134.cChristmas_Hat.s.icon.png
+pm134.cHoliday_Hat.icon.png
+pm134.cHoliday_Hat.s.icon.png
 
 //* Jolteon *//
 pm135.icon.png
@@ -1052,8 +1047,8 @@ pm135.cExplorer_Hat.icon.png
 pm135.cExplorer_Hat.s.icon.png
 pm135.cFlower_Crown.icon.png
 pm135.cFlower_Crown.s.icon.png
-pm135.cChristmas_Hat.icon.png
-pm135.cChristmas_Hat.s.icon.png
+pm135.cHoliday_Hat.icon.png
+pm135.cHoliday_Hat.s.icon.png
 
 //* Flareon *//
 pm136.icon.png
@@ -1064,8 +1059,8 @@ pm136.cExplorer_Hat.icon.png
 pm136.cExplorer_Hat.s.icon.png
 pm136.cFlower_Crown.icon.png
 pm136.cFlower_Crown.s.icon.png
-pm136.cChristmas_Hat.icon.png
-pm136.cChristmas_Hat.s.icon.png
+pm136.cHoliday_Hat.icon.png
+pm136.cHoliday_Hat.s.icon.png
 
 //* Porygon *//
 pm137.icon.png
@@ -1090,22 +1085,22 @@ pm141.s.icon.png
 //* Aerodactyl *//
 pm142.icon.png
 pm142.s.icon.png
-pm142.fMega.icon.png
-pm142.fMega.s.icon.png
 pm142.cSatchel.icon.png
 pm142.cSatchel.s.icon.png
+pm142.fMega.icon.png
+pm142.fMega.s.icon.png
 
 //* Snorlax *//
 pm143.icon.png
 pm143.s.icon.png
 pm143.cCowboy_Hat.icon.png
 pm143.cCowboy_Hat.s.icon.png
-pm143.fGigantamax.icon.png
-pm143.fGigantamax.s.icon.png
 pm143.cNightcap.icon.png
 pm143.cNightcap.s.icon.png
 pm143.cStudded_Jacket.icon.png
 pm143.cStudded_Jacket.s.icon.png
+pm143.fGigantamax.icon.png
+pm143.fGigantamax.s.icon.png
 
 //* Articuno *//
 pm144.icon.png
@@ -1145,8 +1140,9 @@ pm149.fMega.s.icon.png
 pm150.icon.png
 pm150.s.icon.png
 pm150.cArmored.icon.png
-pm150.cPok_Mon_Go_Stadium.icon.png
-pm150.cPok_Mon_Go_Stadium.s.icon.png
+pm150.cArmored.s.icon.png
+pm150.cPokemon_Go_Stadium.icon.png
+pm150.cPokemon_Go_Stadium.s.icon.png
 pm150.fMega_X.icon.png
 pm150.fMega_X.s.icon.png
 pm150.fMega_Y.icon.png
@@ -1247,18 +1243,16 @@ pm171.s.icon.png
 //* Pichu *//
 pm172.icon.png
 pm172.s.icon.png
-pm172.c2018.icon.png
-pm172.c2018.s.icon.png
 pm172.cBeanie.icon.png
 pm172.cBeanie.s.icon.png
 pm172.cCherry_Blossom.icon.png
 pm172.cCherry_Blossom.s.icon.png
 pm172.cFlower_Crown.icon.png
 pm172.cFlower_Crown.s.icon.png
-pm172.cNew_Year's_Hat.icon.png
-pm172.cNew_Year's_Hat.s.icon.png
-pm172.cAsh_Cap.icon.png
-pm172.cAsh_Cap.s.icon.png
+pm172.cNew_Years_Hat.icon.png
+pm172.cNew_Years_Hat.s.icon.png
+pm172.cOriginal_Cap.icon.png
+pm172.cOriginal_Cap.s.icon.png
 pm172.cParty_Hat.icon.png
 pm172.cParty_Hat.s.icon.png
 pm172.cSanta_Hat.icon.png
@@ -1325,8 +1319,8 @@ pm184.s.icon.png
 //* Sudowoodo *//
 pm185.icon.png
 pm185.s.icon.png
-pm185.cChristmas.icon.png
-pm185.cChristmas.s.icon.png
+pm185.cHoliday_Attire.icon.png
+pm185.cHoliday_Attire.s.icon.png
 
 //* Politoed *//
 pm186.icon.png
@@ -1385,8 +1379,8 @@ pm196.cExplorer_Hat.icon.png
 pm196.cExplorer_Hat.s.icon.png
 pm196.cFlower_Crown.icon.png
 pm196.cFlower_Crown.s.icon.png
-pm196.cChristmas_Hat.icon.png
-pm196.cChristmas_Hat.s.icon.png
+pm196.cHoliday_Hat.icon.png
+pm196.cHoliday_Hat.s.icon.png
 
 //* Umbreon *//
 pm197.icon.png
@@ -1397,8 +1391,8 @@ pm197.cExplorer_Hat.icon.png
 pm197.cExplorer_Hat.s.icon.png
 pm197.cFlower_Crown.icon.png
 pm197.cFlower_Crown.s.icon.png
-pm197.cChristmas_Hat.icon.png
-pm197.cChristmas_Hat.s.icon.png
+pm197.cHoliday_Hat.icon.png
+pm197.cHoliday_Hat.s.icon.png
 pm197.cNight_Scarf.icon.png
 pm197.cNight_Scarf.s.icon.png
 
@@ -1409,16 +1403,16 @@ pm198.s.icon.png
 //* Slowking *//
 pm199.icon.png
 pm199.s.icon.png
-pm199.fGalarian.icon.png
-pm199.fGalarian.s.icon.png
 pm199.cNew_Year's.icon.png
 pm199.cNew_Year's.s.icon.png
+pm199.fGalarian.icon.png
+pm199.fGalarian.s.icon.png
 
 //* Misdreavus *//
 pm200.icon.png
 pm200.s.icon.png
 
-//* Unown *//
+//* Unown A *//
 pm201.fA.icon.png
 pm201.fA.s.icon.png
 pm201.fB.icon.png
@@ -1577,10 +1571,10 @@ pm221.s.icon.png
 //* Corsola *//
 pm222.icon.png
 pm222.s.icon.png
-pm222.fGalarian.icon.png
-pm222.fGalarian.s.icon.png
 pm222.cPink_Sunglasses_Galarian.icon.png
 pm222.cPink_Sunglasses_Galarian.s.icon.png
+pm222.fGalarian.icon.png
+pm222.fGalarian.s.icon.png
 
 //* Remoraid *//
 pm223.icon.png
@@ -1593,8 +1587,8 @@ pm224.s.icon.png
 //* Delibird *//
 pm225.icon.png
 pm225.s.icon.png
-pm225.cChristmas_Ribbon.icon.png
-pm225.cChristmas_Ribbon.s.icon.png
+pm225.cHoliday_Ribbon.icon.png
+pm225.cHoliday_Ribbon.s.icon.png
 
 //* Mantine *//
 pm226.icon.png
@@ -1705,14 +1699,16 @@ pm248.fMega.s.icon.png
 //* Lugia *//
 pm249.icon.png
 pm249.s.icon.png
-pm249.fApex.icon.png
 pm249.cGo_Fest_2017.icon.png
 pm249.cGo_Fest_2017.s.icon.png
+pm249.fApex.icon.png
+pm249.fApex.s.icon.png
 
 //* Ho-Oh *//
 pm250.icon.png
 pm250.s.icon.png
 pm250.fApex.icon.png
+pm250.fApex.s.icon.png
 
 //* Celebi *//
 pm251.icon.png
@@ -1771,10 +1767,10 @@ pm262.s.icon.png
 //* Zigzagoon *//
 pm263.icon.png
 pm263.s.icon.png
-pm263.fGalarian.icon.png
-pm263.fGalarian.s.icon.png
 pm263.cMeloetta_Hat_Galarian.icon.png
 pm263.cMeloetta_Hat_Galarian.s.icon.png
+pm263.fGalarian.icon.png
+pm263.fGalarian.s.icon.png
 
 //* Linoone *//
 pm264.icon.png
@@ -1857,10 +1853,10 @@ pm281.cFashion.s.icon.png
 //* Gardevoir *//
 pm282.icon.png
 pm282.s.icon.png
-pm282.fMega.icon.png
-pm282.fMega.s.icon.png
 pm282.cMeloetta_Hat.icon.png
 pm282.cMeloetta_Hat.s.icon.png
+pm282.fMega.icon.png
+pm282.fMega.s.icon.png
 
 //* Surskit *//
 pm283.icon.png
@@ -1881,20 +1877,20 @@ pm286.s.icon.png
 //* Slakoth *//
 pm287.icon.png
 pm287.s.icon.png
-pm287.cSummer_Visor.icon.png
-pm287.cSummer_Visor.s.icon.png
+pm287.cVisor.icon.png
+pm287.cVisor.s.icon.png
 
 //* Vigoroth *//
 pm288.icon.png
 pm288.s.icon.png
-pm288.cSummer_Visor.icon.png
-pm288.cSummer_Visor.s.icon.png
+pm288.cVisor.icon.png
+pm288.cVisor.s.icon.png
 
 //* Slaking *//
 pm289.icon.png
 pm289.s.icon.png
-pm289.cSummer_Visor.icon.png
-pm289.cSummer_Visor.s.icon.png
+pm289.cVisor.icon.png
+pm289.cVisor.s.icon.png
 
 //* Nincada *//
 pm290.icon.png
@@ -2061,8 +2057,8 @@ pm326.icon.png
 pm326.s.icon.png
 
 //* Spinda *//
-pm327.f00.icon.png
-pm327.f00.s.icon.png
+pm327.icon.png
+pm327.s.icon.png
 pm327.f02.icon.png
 pm327.f02.s.icon.png
 pm327.f03.icon.png
@@ -2203,14 +2199,14 @@ pm354.fMega.s.icon.png
 //* Duskull *//
 pm355.icon.png
 pm355.s.icon.png
-pm355.cFlower_Crown.icon.png
-pm355.cFlower_Crown.s.icon.png
+pm355.cCempasuchil_Crown.icon.png
+pm355.cCempasuchil_Crown.s.icon.png
 
 //* Dusclops *//
 pm356.icon.png
 pm356.s.icon.png
-pm356.cFlower_Crown.icon.png
-pm356.cFlower_Crown.s.icon.png
+pm356.cCempasuchil_Crown.icon.png
+pm356.cCempasuchil_Crown.s.icon.png
 
 //* Tropius *//
 pm357.icon.png
@@ -2245,8 +2241,8 @@ pm362.fMega.s.icon.png
 //* Spheal *//
 pm363.icon.png
 pm363.s.icon.png
-pm363.cChristmas.icon.png
-pm363.cChristmas.s.icon.png
+pm363.cHoliday.icon.png
+pm363.cHoliday.s.icon.png
 
 //* Sealeo *//
 pm364.icon.png
@@ -2478,21 +2474,21 @@ pm410.s.icon.png
 pm411.icon.png
 pm411.s.icon.png
 
-//* Burmy *//
-pm412.fBurmy_Plant.icon.png
-pm412.fBurmy_Plant.s.icon.png
-pm412.fBurmy_Sandy.icon.png
-pm412.fBurmy_Sandy.s.icon.png
-pm412.fBurmy_Trash.icon.png
-pm412.fBurmy_Trash.s.icon.png
+//* Burmy Plant *//
+pm412.fPlant.icon.png
+pm412.fPlant.s.icon.png
+pm412.fSandy.icon.png
+pm412.fSandy.s.icon.png
+pm412.fTrash.icon.png
+pm412.fTrash.s.icon.png
 
-//* Wormadam *//
-pm413.fWormadam_Plant.icon.png
-pm413.fWormadam_Plant.s.icon.png
-pm413.fWormadam_Sandy.icon.png
-pm413.fWormadam_Sandy.s.icon.png
-pm413.fWormadam_Trash.icon.png
-pm413.fWormadam_Trash.s.icon.png
+//* Wormadam Plant *//
+pm413.fPlant.icon.png
+pm413.fPlant.s.icon.png
+pm413.fSandy.icon.png
+pm413.fSandy.s.icon.png
+pm413.fTrash.icon.png
+pm413.fTrash.s.icon.png
 
 //* Mothim *//
 pm414.icon.png
@@ -2522,19 +2518,19 @@ pm419.s.icon.png
 pm420.icon.png
 pm420.s.icon.png
 
-//* Cherrim *//
+//* Cherrim Overcast *//
 pm421.fOvercast.icon.png
 pm421.fOvercast.s.icon.png
 pm421.fSunny.icon.png
 pm421.fSunny.s.icon.png
 
-//* Shellos *//
+//* Shellos East Sea *//
 pm422.fEast_Sea.icon.png
 pm422.fEast_Sea.s.icon.png
 pm422.fWest_Sea.icon.png
 pm422.fWest_Sea.s.icon.png
 
-//* Gastrodon *//
+//* Gastrodon East Sea *//
 pm423.fEast_Sea.icon.png
 pm423.fEast_Sea.s.icon.png
 pm423.fWest_Sea.icon.png
@@ -2757,8 +2753,8 @@ pm470.cExplorer_Hat.icon.png
 pm470.cExplorer_Hat.s.icon.png
 pm470.cFlower_Crown.icon.png
 pm470.cFlower_Crown.s.icon.png
-pm470.cChristmas_Hat.icon.png
-pm470.cChristmas_Hat.s.icon.png
+pm470.cHoliday_Hat.icon.png
+pm470.cHoliday_Hat.s.icon.png
 
 //* Glaceon *//
 pm471.icon.png
@@ -2769,8 +2765,8 @@ pm471.cExplorer_Hat.icon.png
 pm471.cExplorer_Hat.s.icon.png
 pm471.cFlower_Crown.icon.png
 pm471.cFlower_Crown.s.icon.png
-pm471.cChristmas_Hat.icon.png
-pm471.cChristmas_Hat.s.icon.png
+pm471.cHoliday_Hat.icon.png
+pm471.cHoliday_Hat.s.icon.png
 pm471.cUndersea_Holiday.icon.png
 pm471.cUndersea_Holiday.s.icon.png
 
@@ -2799,8 +2795,8 @@ pm476.s.icon.png
 //* Dusknoir *//
 pm477.icon.png
 pm477.s.icon.png
-pm477.cFlower_Crown.icon.png
-pm477.cFlower_Crown.s.icon.png
+pm477.cCempasuchil_Crown.icon.png
+pm477.cCempasuchil_Crown.s.icon.png
 
 //* Froslass *//
 pm478.icon.png
@@ -2853,8 +2849,8 @@ pm486.icon.png
 pm486.s.icon.png
 
 //* Giratina *//
-pm487.icon.png
-pm487.s.icon.png
+pm487.fAltered.icon.png
+pm487.fAltered.s.icon.png
 pm487.fOrigin.icon.png
 pm487.fOrigin.s.icon.png
 
@@ -3108,7 +3104,7 @@ pm549.s.icon.png
 pm549.fHisuian.icon.png
 pm549.fHisuian.s.icon.png
 
-//* Basculin *//
+//* Basculin Blue Striped *//
 pm550.fBlue_Striped.icon.png
 pm550.fBlue_Striped.s.icon.png
 pm550.fRed_Striped.icon.png
@@ -3134,11 +3130,11 @@ pm554.s.icon.png
 pm554.fGalarian.icon.png
 pm554.fGalarian.s.icon.png
 
-//* Darmanitan *//
-pm555.fGalarian.icon.png
-pm555.fGalarian.s.icon.png
-pm555.fStandard.icon.png
-pm555.fStandard.s.icon.png
+//* Darmanitan Standard *//
+pm555.icon.png
+pm555.s.icon.png
+pm555.fGalarian_Standard.icon.png
+pm555.fGalarian_Standard.s.icon.png
 
 //* Maractus *//
 pm556.icon.png
@@ -3268,7 +3264,7 @@ pm583.s.icon.png
 pm584.icon.png
 pm584.s.icon.png
 
-//* Deerling *//
+//* Deerling Autumn *//
 pm585.fAutumn.icon.png
 pm585.fAutumn.s.icon.png
 pm585.fSpring.icon.png
@@ -3278,7 +3274,7 @@ pm585.fSummer.s.icon.png
 pm585.fWinter.icon.png
 pm585.fWinter.s.icon.png
 
-//* Sawsbuck *//
+//* Sawsbuck Autumn *//
 pm586.fAutumn.icon.png
 pm586.fAutumn.s.icon.png
 pm586.fSpring.icon.png
@@ -3397,14 +3393,14 @@ pm612.s.icon.png
 //* Cubchoo *//
 pm613.icon.png
 pm613.s.icon.png
-pm613.cChristmas_Ribbon.icon.png
-pm613.cChristmas_Ribbon.s.icon.png
+pm613.cHoliday_Ribbon.icon.png
+pm613.cHoliday_Ribbon.s.icon.png
 
 //* Beartic *//
 pm614.icon.png
 pm614.s.icon.png
-pm614.cChristmas_Ribbon.icon.png
-pm614.cChristmas_Ribbon.s.icon.png
+pm614.cHoliday_Ribbon.icon.png
+pm614.cHoliday_Ribbon.s.icon.png
 
 //* Cryogonal *//
 pm615.icon.png
@@ -3515,14 +3511,14 @@ pm640.icon.png
 pm640.s.icon.png
 
 //* Tornadus *//
-pm641.icon.png
-pm641.s.icon.png
+pm641.fIncarnate.icon.png
+pm641.fIncarnate.s.icon.png
 pm641.fTherian.icon.png
 pm641.fTherian.s.icon.png
 
 //* Thundurus *//
-pm642.icon.png
-pm642.s.icon.png
+pm642.fIncarnate.icon.png
+pm642.fIncarnate.s.icon.png
 pm642.fTherian.icon.png
 pm642.fTherian.s.icon.png
 
@@ -3535,8 +3531,8 @@ pm644.icon.png
 pm644.s.icon.png
 
 //* Landorus *//
-pm645.icon.png
-pm645.s.icon.png
+pm645.fIncarnate.icon.png
+pm645.fIncarnate.s.icon.png
 pm645.fTherian.icon.png
 pm645.fTherian.s.icon.png
 
@@ -3613,10 +3609,10 @@ pm657.cWitch_Hat.s.icon.png
 //* Greninja *//
 pm658.icon.png
 pm658.s.icon.png
-pm658.fMega.icon.png
-pm658.fMega.s.icon.png
 pm658.cWitch_Hat.icon.png
 pm658.cWitch_Hat.s.icon.png
+pm658.fMega.icon.png
+pm658.fMega.s.icon.png
 
 //* Bunnelby *//
 pm659.icon.png
@@ -3646,7 +3642,7 @@ pm664.s.icon.png
 pm665.icon.png
 pm665.s.icon.png
 
-//* Vivillon *//
+//* Vivillon Archipelago *//
 pm666.fArchipelago.icon.png
 pm666.fArchipelago.s.icon.png
 pm666.fContinental.icon.png
@@ -3692,7 +3688,7 @@ pm667.s.icon.png
 pm668.icon.png
 pm668.s.icon.png
 
-//* Flabébé *//
+//* Flabébé Blue *//
 pm669.fBlue.icon.png
 pm669.fBlue.s.icon.png
 pm669.fOrange.icon.png
@@ -3704,7 +3700,7 @@ pm669.fWhite.s.icon.png
 pm669.fYellow.icon.png
 pm669.fYellow.s.icon.png
 
-//* Floette *//
+//* Floette Blue *//
 pm670.fBlue.icon.png
 pm670.fBlue.s.icon.png
 pm670.fOrange.icon.png
@@ -3716,7 +3712,7 @@ pm670.fWhite.s.icon.png
 pm670.fYellow.icon.png
 pm670.fYellow.s.icon.png
 
-//* Florges *//
+//* Florges Blue *//
 pm671.fBlue.icon.png
 pm671.fBlue.s.icon.png
 pm671.fOrange.icon.png
@@ -3744,7 +3740,7 @@ pm674.s.icon.png
 pm675.icon.png
 pm675.s.icon.png
 
-//* Furfrou *//
+//* Furfrou Dandy *//
 pm676.fDandy.icon.png
 pm676.fDandy.s.icon.png
 pm676.fDebutante.icon.png
@@ -3784,7 +3780,7 @@ pm679.s.icon.png
 pm680.icon.png
 pm680.s.icon.png
 
-//* Aegislash *//
+//* Aegislash Blade *//
 pm681.fBlade.icon.png
 pm681.fBlade.s.icon.png
 pm681.fShield.icon.png
@@ -3873,8 +3869,8 @@ pm700.cExplorer_Hat.icon.png
 pm700.cExplorer_Hat.s.icon.png
 pm700.cFlower_Crown.icon.png
 pm700.cFlower_Crown.s.icon.png
-pm700.cChristmas_Hat.icon.png
-pm700.cChristmas_Hat.s.icon.png
+pm700.cHoliday_Hat.icon.png
+pm700.cHoliday_Hat.s.icon.png
 
 //* Hawlucha *//
 pm701.icon.png
@@ -3883,8 +3879,8 @@ pm701.s.icon.png
 //* Dedenne *//
 pm702.icon.png
 pm702.s.icon.png
-pm702.cChristmas.icon.png
-pm702.cChristmas.s.icon.png
+pm702.cHoliday.icon.png
+pm702.cHoliday.s.icon.png
 
 //* Carbink *//
 pm703.icon.png
@@ -3921,16 +3917,16 @@ pm709.s.icon.png
 //* Pumpkaboo *//
 pm710.icon.png
 pm710.s.icon.png
+pm710.cHalloween_Average_Size.icon.png
+pm710.cHalloween_Average_Size.s.icon.png
+pm710.cHalloween_Large_Size.icon.png
+pm710.cHalloween_Large_Size.s.icon.png
+pm710.cHalloween_Small_Size.icon.png
+pm710.cHalloween_Small_Size.s.icon.png
+pm710.cHalloween_Super_Size.icon.png
+pm710.cHalloween_Super_Size.s.icon.png
 pm710.fAverage.icon.png
 pm710.fAverage.s.icon.png
-pm710.cHalloween_Average.icon.png
-pm710.cHalloween_Average.s.icon.png
-pm710.cHalloween_Large.icon.png
-pm710.cHalloween_Large.s.icon.png
-pm710.cHalloween_Small.icon.png
-pm710.cHalloween_Small.s.icon.png
-pm710.cHalloween_Super.icon.png
-pm710.cHalloween_Super.s.icon.png
 pm710.fLarge.icon.png
 pm710.fLarge.s.icon.png
 pm710.fSmall.icon.png
@@ -3941,16 +3937,16 @@ pm710.fSuper.s.icon.png
 //* Gourgeist *//
 pm711.icon.png
 pm711.s.icon.png
+pm711.cHalloween_Average_Size.icon.png
+pm711.cHalloween_Average_Size.s.icon.png
+pm711.cHalloween_Large_Size.icon.png
+pm711.cHalloween_Large_Size.s.icon.png
+pm711.cHalloween_Small_Size.icon.png
+pm711.cHalloween_Small_Size.s.icon.png
+pm711.cHalloween_Super_Size.icon.png
+pm711.cHalloween_Super_Size.s.icon.png
 pm711.fAverage.icon.png
 pm711.fAverage.s.icon.png
-pm711.cHalloween_Average.icon.png
-pm711.cHalloween_Average.s.icon.png
-pm711.cHalloween_Large.icon.png
-pm711.cHalloween_Large.s.icon.png
-pm711.cHalloween_Small.icon.png
-pm711.cHalloween_Small.s.icon.png
-pm711.cHalloween_Super.icon.png
-pm711.cHalloween_Super.s.icon.png
 pm711.fLarge.icon.png
 pm711.fLarge.s.icon.png
 pm711.fSmall.icon.png
@@ -3989,8 +3985,8 @@ pm717.icon.png
 pm717.s.icon.png
 
 //* Zygarde *//
-pm718.icon.png
-pm718.s.icon.png
+pm718.f10%.icon.png
+pm718.f10%.s.icon.png
 pm718.f100%.icon.png
 pm718.f100%.s.icon.png
 pm718.f50%.icon.png
@@ -4083,14 +4079,14 @@ pm736.s.icon.png
 //* Charjabug *//
 pm737.icon.png
 pm737.s.icon.png
-pm737.cChristmas_Bow.icon.png
-pm737.cChristmas_Bow.s.icon.png
+pm737.cHoliday_Attire.icon.png
+pm737.cHoliday_Attire.s.icon.png
 
 //* Vikavolt *//
 pm738.icon.png
 pm738.s.icon.png
-pm738.cChristmas_Bow.icon.png
-pm738.cChristmas_Bow.s.icon.png
+pm738.cHoliday_Attire.icon.png
+pm738.cHoliday_Attire.s.icon.png
 
 //* Crabrawler *//
 pm739.icon.png
@@ -4100,7 +4096,7 @@ pm739.s.icon.png
 pm740.icon.png
 pm740.s.icon.png
 
-//* Oricorio *//
+//* Oricorio Baile *//
 pm741.fBaile.icon.png
 pm741.fBaile.s.icon.png
 pm741.fPau.icon.png
@@ -4124,7 +4120,7 @@ pm744.s.icon.png
 pm744.fDusk.icon.png
 pm744.fDusk.s.icon.png
 
-//* Lycanroc *//
+//* Lycanroc Dusk *//
 pm745.fDusk.icon.png
 pm745.fDusk.s.icon.png
 pm745.fMidday.icon.png
@@ -4230,15 +4226,19 @@ pm769.s.icon.png
 pm770.icon.png
 pm770.s.icon.png
 
+//* Pyukumuku *//
+pm771.icon.png
+pm771.s.icon.png
+
 //* Minior *//
+pm774.icon.png
+pm774.s.icon.png
 pm774.fBlue.icon.png
 pm774.fBlue.s.icon.png
 pm774.fGreen.icon.png
 pm774.fGreen.s.icon.png
 pm774.fIndigo.icon.png
 pm774.fIndigo.s.icon.png
-pm774.fMeteor.icon.png
-pm774.fMeteor.s.icon.png
 pm774.fOrange.icon.png
 pm774.fOrange.s.icon.png
 pm774.fRed.icon.png
@@ -4261,10 +4261,10 @@ pm777.icon.png
 pm777.s.icon.png
 
 //* Mimikyu *//
+pm778.icon.png
+pm778.s.icon.png
 pm778.fBusted.icon.png
 pm778.fBusted.s.icon.png
-pm778.fDisguised.icon.png
-pm778.fDisguised.s.icon.png
 
 //* Bruxish *//
 pm779.icon.png
@@ -4357,6 +4357,10 @@ pm800.fDawn_Wings.icon.png
 pm800.fDawn_Wings.s.icon.png
 pm800.fDusk_Mane.icon.png
 pm800.fDusk_Mane.s.icon.png
+
+//* Marshadow *//
+pm802.icon.png
+pm802.s.icon.png
 
 //* Poipole *//
 pm803.icon.png
@@ -4479,14 +4483,14 @@ pm830.s.icon.png
 //* Wooloo *//
 pm831.icon.png
 pm831.s.icon.png
-pm831.cChristmas.icon.png
-pm831.cChristmas.s.icon.png
+pm831.cHoliday.icon.png
+pm831.cHoliday.s.icon.png
 
 //* Dubwool *//
 pm832.icon.png
 pm832.s.icon.png
-pm832.cChristmas.icon.png
-pm832.cChristmas.s.icon.png
+pm832.cHoliday.icon.png
+pm832.cHoliday.s.icon.png
 
 //* Yamper *//
 pm835.icon.png
@@ -4545,10 +4549,12 @@ pm848.icon.png
 pm848.s.icon.png
 
 //* Toxtricity *//
-pm849.fAmped.icon.png
-pm849.fAmped.s.icon.png
 pm849.fGigantamax.icon.png
 pm849.fGigantamax.s.icon.png
+
+//* Toxtricity Amped *//
+pm849.fAmped.icon.png
+pm849.fAmped.s.icon.png
 pm849.fLow_Key.icon.png
 pm849.fLow_Key.s.icon.png
 
@@ -4571,20 +4577,22 @@ pm853.s.icon.png
 //* Sinistea *//
 pm854.icon.png
 pm854.s.icon.png
-pm854.fAntique.icon.png
-pm854.fAntique.s.icon.png
 pm854.cHalloween_2026_Antique.icon.png
 pm854.cHalloween_2026_Antique.s.icon.png
 pm854.cHalloween_2026_Phony.icon.png
 pm854.cHalloween_2026_Phony.s.icon.png
+pm854.fAntique.icon.png
+pm854.fAntique.s.icon.png
 
 //* Polteageist *//
-pm855.fAntique.icon.png
-pm855.fAntique.s.icon.png
 pm855.cHalloween_2026_Antique.icon.png
 pm855.cHalloween_2026_Antique.s.icon.png
 pm855.cHalloween_2026_Phony.icon.png
 pm855.cHalloween_2026_Phony.s.icon.png
+
+//* Polteageist Antique *//
+pm855.fAntique.icon.png
+pm855.fAntique.s.icon.png
 pm855.fPhony.icon.png
 pm855.fPhony.s.icon.png
 
@@ -4626,7 +4634,7 @@ pm863.s.icon.png
 pm864.icon.png
 pm864.s.icon.png
 
-//* Sirfetch'd *//
+//* Sirfetch’d *//
 pm865.icon.png
 pm865.s.icon.png
 
@@ -4641,10 +4649,10 @@ pm867.s.icon.png
 //* Falinks *//
 pm870.icon.png
 pm870.s.icon.png
-pm870.fMega.icon.png
-pm870.fMega.s.icon.png
 pm870.cTrain.icon.png
 pm870.cTrain.s.icon.png
+pm870.fMega.icon.png
+pm870.fMega.s.icon.png
 
 //* Snom *//
 pm872.icon.png
@@ -4659,10 +4667,10 @@ pm874.icon.png
 pm874.s.icon.png
 
 //* Indeedee *//
+pm876.icon.png
+pm876.s.icon.png
 pm876.fFemale.icon.png
 pm876.fFemale.s.icon.png
-pm876.fMale.icon.png
-pm876.fMale.s.icon.png
 
 //* Morpeko *//
 pm877.icon.png
@@ -4689,16 +4697,16 @@ pm887.icon.png
 pm887.s.icon.png
 
 //* Zacian *//
-pm888.icon.png
-pm888.s.icon.png
 pm888.fCrowned_Sword.icon.png
 pm888.fCrowned_Sword.s.icon.png
+pm888.fHero.icon.png
+pm888.fHero.s.icon.png
 
 //* Zamazenta *//
-pm889.icon.png
-pm889.s.icon.png
 pm889.fCrowned_Shield.icon.png
 pm889.fCrowned_Shield.s.icon.png
+pm889.fHero.icon.png
+pm889.fHero.s.icon.png
 
 //* Eternatus *//
 pm890.icon.png
@@ -4749,8 +4757,8 @@ pm904.icon.png
 pm904.s.icon.png
 
 //* Enamorus *//
-pm905.icon.png
-pm905.s.icon.png
+pm905.fIncarnate.icon.png
+pm905.fIncarnate.s.icon.png
 pm905.fTherian.icon.png
 pm905.fTherian.s.icon.png
 
@@ -4834,7 +4842,7 @@ pm923.s.icon.png
 pm924.icon.png
 pm924.s.icon.png
 
-//* Maushold *//
+//* Maushold Family Of Four *//
 pm925.fFamily_Of_Four.icon.png
 pm925.fFamily_Of_Four.s.icon.png
 pm925.fFamily_Of_Three.icon.png
@@ -4861,14 +4869,14 @@ pm930.icon.png
 pm930.s.icon.png
 
 //* Squawkabilly *//
-pm931.fBlue.icon.png
-pm931.fBlue.s.icon.png
-pm931.fGreen.icon.png
-pm931.fGreen.s.icon.png
-pm931.fWhite.icon.png
-pm931.fWhite.s.icon.png
-pm931.fYellow.icon.png
-pm931.fYellow.s.icon.png
+pm931.icon.png
+pm931.s.icon.png
+pm931.fBlue_Plumage.icon.png
+pm931.fBlue_Plumage.s.icon.png
+pm931.fWhite_Plumage.icon.png
+pm931.fWhite_Plumage.s.icon.png
+pm931.fYellow_Plumage.icon.png
+pm931.fYellow_Plumage.s.icon.png
 
 //* Nacli *//
 pm932.icon.png
@@ -5022,7 +5030,7 @@ pm975.s.icon.png
 pm977.icon.png
 pm977.s.icon.png
 
-//* Tatsugiri *//
+//* Tatsugiri Curly *//
 pm978.fCurly.icon.png
 pm978.fCurly.s.icon.png
 pm978.fDroopy.icon.png
@@ -5041,8 +5049,8 @@ pm980.s.icon.png
 //* Dudunsparce *//
 pm982.icon.png
 pm982.s.icon.png
-pm982.fThree.icon.png
-pm982.fThree.s.icon.png
+pm982.fThree_Segment.icon.png
+pm982.fThree_Segment.s.icon.png
 
 //* Kingambit *//
 pm983.icon.png
