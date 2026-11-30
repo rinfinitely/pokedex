@@ -97,10 +97,11 @@ function fitNow(els){
   todo=m.map(x=>x[0])}}
 /* Big grids (National Dex): cards skip layout until near the screen (content-visibility), and their tags are fitted only when the card scrolls into range. */
 let _fitIO=null;
-let _fitQ=[],_fitRaf=0;
+let _fitQ=[],_fitRaf=0,_gridBusy=false;
+const _fitFlushSoon=()=>{if(_fitQ.length&&!_fitRaf)_fitRaf=requestAnimationFrame(()=>{_fitRaf=0;const b=_fitQ.filter(e=>e.isConnected);_fitQ=[];if(b.length)fitNow(b)})};
 function fitList(els){if(!els.length)return;
  if(els.length<150||!('IntersectionObserver' in window)){fitNow(els);return}
- const flush=()=>{_fitRaf=0;const b=_fitQ.filter(e=>e.isConnected);_fitQ=[];if(b.length)fitNow(b)};
+ const flush=()=>{_fitRaf=0;if(_gridBusy)return;const b=_fitQ.filter(e=>e.isConnected);_fitQ=[];if(b.length)fitNow(b)};
  if(!_fitIO)_fitIO=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){_fitIO&&_fitIO.unobserve(e.target);_fitQ.push(e.target)}if(_fitQ.length&&!_fitRaf)_fitRaf=requestAnimationFrame(flush)},{rootMargin:'600px 0px'});
  els.forEach(e=>_fitIO.observe(e))}
 function fitTags(root){const els=[...(root||document).querySelectorAll('.formtag')];if(_fitIO){_fitIO.disconnect();_fitIO=null}_fitQ=[];fitList(els)}
@@ -485,7 +486,10 @@ function render(){
     until those sprites are loaded and decoded, then the new grid replaces it in one step. Already-cached sprites swap instantly. */
  const commit=()=>{if(rs!==renderSeq)return;console.log('[perf] cards committed',Math.round(performance.now())+'ms since page start,',list.length,'cards');const first=!!grid.querySelector('.skel')||fadeNext;fadeNext=false;gLoad(false);markLoaded(frag.querySelectorAll('.sprite>img'));grid.classList.remove('skelmode');if(!first)grid.classList.remove('gin');grid.replaceChildren(frag);if(first)grid.querySelectorAll('.card').forEach((c,i)=>{if(i<30)c.style.setProperty('--i',i)});fitTags(grid);lazyBgs(grid);lazyImgs(grid);grid.classList.remove('out');appendRest();setTimeout(()=>{if(rs===renderSeq)grid.style.minHeight=''},500);if(first){grid.removeAttribute('aria-busy');grid.classList.remove('gin');void grid.offsetWidth;grid.classList.add('gin')}};   // first load only: fade in; later renders (search/filter) stay instant
  let nextAt=FIRST;
- const appendRest=()=>{if(rs!==renderSeq||nextAt>=list.length)return;setTimeout(()=>{if(rs!==renderSeq)return;frag=document.createDocumentFragment();const end=Math.min(list.length,nextAt+CHUNK);for(;nextAt<end;nextAt++)build(list[nextAt]);const nodes=[...frag.querySelectorAll('.formtag')];lazyBgs(frag);lazyImgs(frag,true);markLoaded(frag.querySelectorAll('.sprite>img'));grid.append(frag);fitList(nodes);appendRest()},16)};
+ /* The rest of the cards arrive in growing batches (each append costs one layout of the whole grid, so a few big batches beat many small ones),
+   and label-fitting (which forces a layout) waits until the last batch is in. */
+ _gridBusy=nextAt<list.length;
+ const appendRest=()=>{if(rs!==renderSeq)return;if(nextAt>=list.length){_gridBusy=false;_fitFlushSoon();return}setTimeout(()=>{if(rs!==renderSeq)return;frag=document.createDocumentFragment();const end=Math.min(list.length,nextAt+Math.min(1400,Math.max(200,nextAt)));for(;nextAt<end;nextAt++)build(list[nextAt]);const nodes=[...frag.querySelectorAll('.formtag')];lazyBgs(frag);lazyImgs(frag,true);markLoaded(frag.querySelectorAll('.sprite>img'));grid.append(frag);fitList(nodes);appendRest()},40)};
  const firstImgs=[...frag.querySelectorAll('.sprite img')].filter(im=>!im.dataset.src).slice(0,24);
  const ready=im=>im.complete&&im.naturalWidth>0;
  const commitSoon=()=>setTimeout(commit,isTabSwap?Math.max(0,130-(performance.now()-tSwap)):0);
