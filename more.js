@@ -73,9 +73,8 @@ const VARIANTS = [['mega', 'Mega'], ['dynamax', 'Dynamax'], ['gigantamax', 'Giga
   ['perfect', 'Hundo (100% IV)'], ['nundo', 'Nundo (0% IV)'], ['xxl', 'XXL'], ['xxs', 'XXS'], ['costume', 'Costume']];
 /* Grouped for the Track tabs UI */
 const VARIANT_GROUPS = [
-  { label: 'Forms', items: [['', 'Standard'], ['national', 'National Dex'], ['mega', 'Mega'], ['dynamax', 'Dynamax'], ['gigantamax', 'Gigantamax'], ['costume', 'Costume']] },
-  { label: 'Status', items: [['shadow', 'Shadow'], ['purified', 'Purified'], ['lucky', 'Lucky']] },
-  { label: 'Size / IV', items: [['xxl', 'XXL'], ['xxs', 'XXS'], ['location', 'Location Background'], ['perfect', 'Hundo'], ['special', 'Special Background'], ['regional', 'Regional']] }
+  { label: 'Dex', items: [['national', 'National Dex']] },
+  { label: 'Size / Backgrounds', items: [['xxl', 'XXL'], ['xxs', 'XXS'], ['location', 'Location Background'], ['special', 'Special Background']] }
 ];
 /* Icons for every Track tab: the site's own PNG icons where they exist, an emoji otherwise. */
 const TRACK_EMOJI = { '': '⚪', national: '📖', regional: '🌍', dynamax: '💥', costume: '🎩', lucky: '🍀', xxl: '🐘', xxs: '🐭' };
@@ -169,7 +168,7 @@ function wireFilters() {
 /* ================= bulk select ================= */
 let bulk = false; const sel = new Set(); let lastPick = null;
 const MARKS = [['tab', 'This tab’s Owned box'], ['caught', 'Registered (caught)'], ['shiny', 'Shiny'], ['shadow', 'Shadow'], ['purified', 'Purified'], ['lucky', 'Lucky'],
-  ['perfect', 'Hundo (100% IV)'], ['nundo', 'Nundo (0% IV)'], ['xxl', 'XXL'], ['xxs', 'XXS']];
+  ['nundo', 'Nundo (0% IV)'], ['xxl', 'XXL'], ['xxs', 'XXS']];
 function buildBulkBar() {
   if ($('#bulkBar')) return;
   const b = document.createElement('div'); b.id = 'bulkBar'; b.className = 'mbar'; b.hidden = true;
@@ -307,7 +306,6 @@ const TITLES = [
   { id: 'shadow', name: 'Shadow Wrangler', icon: '🌑', hint: 'Track 10 Shadow Pokémon', ok: x => x.shadow >= 10 },
   { id: 'purifier', name: 'Purifier', icon: '💧', hint: 'Track 10 Purified Pokémon', ok: x => x.purified >= 10 },
   { id: 'mega', name: 'Mega Evolver', icon: '🧬', hint: 'Track 10 Megas', ok: x => x.mega >= 10 },
-  { id: 'hundo', name: 'Hundo Hunter', icon: '💯', hint: 'Track 10 Hundos', ok: x => x.perfect >= 10 },
   { id: 'lucky', name: 'Lucky Charm', icon: '🍀', hint: 'Track 25 Lucky Pokémon', ok: x => x.lucky >= 25 },
   { id: 'size', name: 'Size Matters', icon: '📏', hint: 'Track 10 XXL / XXS', ok: x => x.xxl + x.xxs >= 10 }
 ];
@@ -318,10 +316,9 @@ const myTitle = () => { const id = store.get('title'); const t = TITLES.find(t =
 function openProgress() {
   if (!P() || !P().pokemon.length) { toast('The Pokédex is still loading.'); return; }
   const groups = [
-    ['Mega / Dynamax / Gigantamax', ['mega', 'dynamax', 'gigantamax', 'shiny_mega', 'shiny_dynamax', 'shiny_gigantamax']],
-    ['Main', ['national', 'shiny_national', 'caught', 'shiny', 'costume', 'shiny_costume']],
-    ['Variants', ['regional', 'shadow', 'purified', 'lucky', 'perfect', 'xxl', 'xxs']],
-    ['Shiny variants', ['shiny_regional', 'shiny_shadow', 'shiny_purified', 'shiny_lucky', 'shiny_perfect', 'shiny_xxl', 'shiny_xxs']],
+    ['National Dex', ['national', 'shiny_national']],
+    ['Status (Shadow / Purified / Lucky toggles on each card)', ['shadow', 'purified', 'lucky', 'shiny_shadow', 'shiny_purified', 'shiny_lucky']],
+    ['Sizes', ['xxl', 'xxs', 'shiny_xxl', 'shiny_xxs']],
     ['Backgrounds', ['location', 'special', 'shiny_location', 'shiny_special']]
   ];
   const row = t => `<div class="mrowbar" data-row="${t}" hidden><span class="mbname">${esc(TAB_LABEL[t] || t)}</span>${bar(0, 0)}<span class="mbnum">…</span><span class="mbtns"><button type="button" class="mbtn sm" data-open="${t}">Open</button></span></div>`;

@@ -23,7 +23,7 @@ const REGIONS = [
   ['sinnoh', 'Sinnoh', 387, 493, '❄️', '#9db4ff'], ['unova', 'Unova', 494, 649, '🗽', '#cbd5e1'], ['kalos', 'Kalos', 650, 721, '🗼', '#d28bff'],
   ['alola', 'Alola', 722, 809, '🌴', '#ff9f43'], ['galar_hisui', 'Galar & Hisui', 810, 905, '⚔️', '#ff6b6b'], ['paldea', 'Paldea', 906, 1025, '🍇', '#b36bff']
 ];
-const TABS = ['shadow', 'purified', 'lucky', 'perfect', 'mega', 'dynamax', 'gigantamax', 'xxl', 'xxs', 'regional'];
+const TABS = ['shadow', 'purified', 'lucky', 'mega', 'dynamax', 'gigantamax', 'xxl', 'xxs', 'regional'];
 
 /* species challenges: count released species that have `key` ticked (optionally filtered) */
 const species = (key, filter) => c => {
@@ -51,7 +51,6 @@ const DEFS = [
   { id: 'shadow_master', cat: 'Variant masters', name: 'Shadow Master', emoji: '🌑', color: '#8b5cf6', desc: 'Tick every card on the Shadow tab.', calc: tab('shadow') },
   { id: 'purified_master', cat: 'Variant masters', name: 'Purification Master', emoji: '💧', color: '#60d5ff', desc: 'Tick every card on the Purified tab.', calc: tab('purified') },
   { id: 'lucky_master', cat: 'Variant masters', name: 'Lucky Master', emoji: '🍀', color: '#f4c96b', desc: 'Tick every card on the Lucky tab.', calc: tab('lucky') },
-  { id: 'hundo_master', cat: 'Variant masters', name: 'Hundo Master', emoji: '💯', color: '#ff6b6b', desc: 'Tick every card on the 100% (Hundo) tab.', calc: tab('perfect') },
   { id: 'mega_master', cat: 'Variant masters', name: 'Mega Master', emoji: '🧬', color: '#ff9f43', desc: 'Tick every card on the Mega tab.', calc: tab('mega') },
   { id: 'dynamax_master', cat: 'Variant masters', name: 'Dynamax Master', emoji: '🔴', color: '#ff4d6d', desc: 'Tick every card on the Dynamax tab.', calc: tab('dynamax') },
   { id: 'gigantamax_master', cat: 'Variant masters', name: 'Gigantamax Master', emoji: '🌋', color: '#e11d48', desc: 'Tick every card on the Gigantamax tab.', calc: tab('gigantamax') },

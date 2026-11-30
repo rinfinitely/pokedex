@@ -2640,3 +2640,14 @@ button.primary:hover { filter: brightness(1.08) }
 
 /* Performance: off-screen cards are not laid out until they get near the viewport (National Dex has 1,300+ cards). */
 #grid .card{content-visibility:auto;contain-intrinsic-size:auto 230px}
+
+
+/* National Dex: Shadow / Purified / Lucky toggles on each card */
+.nstat { display: flex; gap: 4px; justify-content: center; margin-top: 7px }
+.nchip { flex: 1 1 0; min-width: 0; padding: 3px 0; font: inherit; font-size: 10px; font-weight: 600; letter-spacing: .02em; color: var(--muted, #8fa2b8); background: transparent; border: 1px solid var(--line, #243244); border-radius: 99px; cursor: pointer; transition: background .18s, color .18s, border-color .18s, transform .12s }
+.nchip:hover { color: var(--text, #e8eef5); border-color: #3a4d66 }
+.nchip:active { transform: scale(.94) }
+.nchip.on.nc-shadow { background: #3a2a5e; border-color: #8b6bd6; color: #e4d6ff }
+.nchip.on.nc-purified { background: #17394a; border-color: #62d9ef; color: #c9f5ff }
+.nchip.on.nc-lucky { background: #4a3d12; border-color: #ffd84d; color: #fff0a8 }
+#grid .card { contain-intrinsic-size: auto 250px }
