@@ -108,8 +108,8 @@ pm9.fMega.s.icon.png
 //* Caterpie *//
 pm10.icon.png
 pm10.s.icon.png
-pm10.cPoke_Ball_Hat.icon.png
-pm10.cPoke_Ball_Hat.s.icon.png
+pm10.cPokeball_Hat.icon.png
+pm10.cPokeball_Hat.s.icon.png
 
 //* Metapod *//
 pm11.icon.png
