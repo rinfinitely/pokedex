@@ -85,11 +85,19 @@ const titleCase=s=>String(s).split(/[_\-\s]+/).filter(Boolean).map(w=>w[0].toUpp
      when a place follows it. Names with no event word (e.g. "FC Seoul 2026") get no comma. Only the label changes, never the saved-ownership key. */
 const BG_EVENT_RE=/^(?:anniversary|festival|fest|go[ _-]?fest|go[ _-]?tour|community[ _-]?day|safari[ _-]?zone|night[ _-]?out|wild[ _-]?area|comic[ _-]?con|expo|poke[ _-]?lid|poké[ _-]?lid|pokelid|pokémon[ _-]?center|pokemon[ _-]?center)$/i;
 const BG_SMALL=new Set(['of','the','and','in','at','de','del','du','von','van']);
-function bgLabel(name){
+/* Form / background names under the Pokémon name: same size as .pname (14px) but shrunk until the whole text fits the card width. */
+function fitTags(root){const els=(root||document).querySelectorAll('.formtag');if(!els.length)return;
+ els.forEach(e=>{e.style.fontSize=''});                      // reset to the CSS size first (also lets a resize grow them back)
+ els.forEach(e=>{if(!e.clientWidth)return;let sz=parseFloat(getComputedStyle(e).fontSize)||14;while(e.scrollWidth>e.clientWidth&&sz>6){sz-=.5;e.style.fontSize=sz+'px'}})}
+let _fitT=0;addEventListener('resize',()=>{clearTimeout(_fitT);_fitT=setTimeout(()=>fitTags(document),120)});
+try{document.fonts&&document.fonts.ready.then(()=>fitTags(document))}catch{}
+function bgLabel(name,kind){
+ const plain=kind==='special';   // commas only belong on Location backgrounds: Special ones stay "9th Anniversary Coin"
  const cap=(w,i)=>/^[a-z]/.test(w)&&w===w.toLowerCase()&&!(i&&BG_SMALL.has(w))?w[0].toUpperCase()+w.slice(1):w;
  const words=t=>String(t).split(/[_\s]+/).filter(Boolean);
  const join=a=>a.map(cap).join(' ');
  const src=String(name).trim();
+ if(plain)return join(words(src.replace(/__|,/g,' ')));
  if(/__|,/.test(src)){const parts=src.split(/__|,/).map(x=>join(words(x))).filter(Boolean);return parts.join(', ')}
  const w=words(src);
  let cut=-1;                                   // index of the last word of the event part
@@ -102,7 +110,7 @@ function bgLabel(name){
  if(cut<0||!rest.length||BG_SMALL.has(rest[0].toLowerCase())||rest.every(x=>/^\d+$/.test(x)))return join(w);   // "Festival of Colors" is one name, no comma
  return join(w.slice(0,cut+1))+', '+rest.map((x,i)=>cap(x,i+1)).join(' ');
 }
-function parseStem(stem){const m=/^pm(\d+)((?:\.[A-Za-z0-9_]+)*)$/.exec(stem)||[0,0,''];const it={id:+m[1],stem,f:[],c:'',g2:false,n:false,s:false};for(const t of m[2].split('.').filter(Boolean)){if(t==='g2')it.g2=true;else if(t[0]==='f')it.f.push(t.slice(1));else if(t[0]==='c')it.c=t.slice(1)}it.label=[...it.f.map(x=>titleCase(x.replace(/_?NOEVOLVE/,''))),it.c?titleCase(it.c.replace(/_?NOEVOLVE/,'')):'',it.g2?'Female':''].filter(Boolean).join(' ');return it}
+function parseStem(stem){const m=/^pm(\d+)((?:\.[A-Za-z0-9_']+)*)$/.exec(stem)||[0,0,''];const it={id:+m[1],stem,f:[],c:'',g2:false,n:false,s:false};for(const t of m[2].split('.').filter(Boolean)){if(t==='g2')it.g2=true;else if(t[0]==='f')it.f.push(t.slice(1));else if(t[0]==='c')it.c=t.slice(1)}it.label=[...it.f.map(x=>titleCase(x.replace(/_?NOEVOLVE/,''))),it.c?titleCase(it.c.replace(/_?NOEVOLVE/,'')):'',it.g2?'Female':''].filter(Boolean).join(' ');return it}
 function parseImages(txt){const byId=new Map(),idx=new Map();
  for(const raw of String(txt).split(/\r?\n/)){const m=STEM_RE.exec(raw.trim());if(!m)continue;const stem='pm'+m[1]+m[2];let it=idx.get(stem);
   if(!it){it=parseStem(stem);idx.set(stem,it);if(!byId.has(it.id))byId.set(it.id,[]);byId.get(it.id).push(it)}
@@ -176,7 +184,7 @@ const SPECIAL_BG=/^(10yr|9yr|24_dec|24_wildarea|25_observatory|26_pokopia|26_fes
 // background.json: { "name.webp": ["pm25.icon.png","pm25.s.icon.png",...] }  -> only those Pokemon can have that background.
 function buildBackgrounds(j){const out={location:{base:BG_DIR.location,entries:[]},special:{base:BG_DIR.special,entries:[]}},old=(j&&j._legacy)||{};
  for(const [file,list] of Object.entries(j||{})){if(file[0]==='_')continue;const b=bgSplit(file),kind=b.kind,name=b.name,A=out[kind].entries,seen=new Map();
-  const oldName=b.legacy?name:(old[file]||''),keyBase=oldName||(b.nested?b.path:name),label=b.legacy?titleCase(name):bgLabel(name);   // keyBase = the id saved ownership is stored under
+  const oldName=b.legacy?name:(old[file]||''),keyBase=oldName||(b.nested?b.path:name),label=b.legacy?titleCase(name):bgLabel(name,kind);   // keyBase = the id saved ownership is stored under
   for(const f of Array.isArray(list)?list:[]){const m=STEM_RE.exec(f);if(!m)continue;const stem='pm'+m[1]+m[2];let o=seen.get(stem);if(!o){o={n:false,s:false};seen.set(stem,o)}if(m[3])o.s=true;else o.n=true}
   const other=BG_DIR[kind==='special'?'location':'special'],remote=(b.nested?[other+bgEnc(b.image),BG_DIR[kind]+bgEnc(bgBase(b.image)),other+bgEnc(bgBase(b.image))]:[other+bgEnc(b.image)]).join('|');
   const image=b.image;if(!seen.size){A.push({image,label,key:keyBase,remote});continue}
@@ -404,7 +412,7 @@ function render(){
  list.forEach(build);
  /* No-flicker swap: the new cards are built off-screen and their first-screen sprites load there. The current grid stays visible
     until those sprites are loaded and decoded, then the new grid replaces it in one step. Already-cached sprites swap instantly. */
- const commit=()=>{if(rs!==renderSeq)return;console.log('[perf] cards committed',Math.round(performance.now())+'ms since page start,',list.length,'cards');const first=!!grid.querySelector('.skel')||fadeNext;fadeNext=false;grid.replaceChildren(frag);lazyBgs(grid);lazyImgs(grid);grid.classList.remove('out');if(first){grid.removeAttribute('aria-busy');grid.classList.remove('gin');void grid.offsetWidth;grid.classList.add('gin')}};   // first load only: fade in; later renders (search/filter) stay instant
+ const commit=()=>{if(rs!==renderSeq)return;console.log('[perf] cards committed',Math.round(performance.now())+'ms since page start,',list.length,'cards');const first=!!grid.querySelector('.skel')||fadeNext;fadeNext=false;grid.replaceChildren(frag);fitTags(grid);lazyBgs(grid);lazyImgs(grid);grid.classList.remove('out');if(first){grid.removeAttribute('aria-busy');grid.classList.remove('gin');void grid.offsetWidth;grid.classList.add('gin')}};   // first load only: fade in; later renders (search/filter) stay instant
  const firstImgs=[...frag.querySelectorAll('.sprite img')].filter(im=>!im.dataset.src).slice(0,PRIORITY*2);
  const ready=im=>im.complete&&im.naturalWidth>0;
  if(firstImgs.every(ready))commit();
