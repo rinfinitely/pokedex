@@ -73,12 +73,12 @@ const VARIANTS = [['mega', 'Mega'], ['dynamax', 'Dynamax'], ['gigantamax', 'Giga
   ['perfect', 'Hundo (100% IV)'], ['nundo', 'Nundo (0% IV)'], ['xxl', 'XXL'], ['xxs', 'XXS'], ['costume', 'Costume']];
 /* Grouped for the Track tabs UI */
 const VARIANT_GROUPS = [
-  { label: 'Forms', items: [['', 'Standard'], ['regional', 'Regional'], ['mega', 'Mega'], ['dynamax', 'Dynamax'], ['gigantamax', 'Gigantamax'], ['costume', 'Costume']] },
+  { label: 'Forms', items: [['', 'Standard'], ['national', 'National Dex'], ['mega', 'Mega'], ['dynamax', 'Dynamax'], ['gigantamax', 'Gigantamax'], ['costume', 'Costume']] },
   { label: 'Status', items: [['shadow', 'Shadow'], ['purified', 'Purified'], ['lucky', 'Lucky']] },
-  { label: 'Size / IV', items: [['xxl', 'XXL'], ['xxs', 'XXS'], ['location', 'Location Background'], ['perfect', 'Hundo'], ['special', 'Special Background'], ['nundo', 'Nundo']] }
+  { label: 'Size / IV', items: [['xxl', 'XXL'], ['xxs', 'XXS'], ['location', 'Location Background'], ['perfect', 'Hundo'], ['special', 'Special Background'], ['regional', 'Regional']] }
 ];
 /* Icons for every Track tab: the site's own PNG icons where they exist, an emoji otherwise. */
-const TRACK_EMOJI = { '': '⚪', regional: '🌍', dynamax: '💥', costume: '🎩', lucky: '🍀', xxl: '🐘', xxs: '🐭' };
+const TRACK_EMOJI = { '': '⚪', national: '📖', regional: '🌍', dynamax: '💥', costume: '🎩', lucky: '🍀', xxl: '🐘', xxs: '🐭' };
 function trackIco(k, shiny) {
   const T = (P() && P().TAB_ICO) || {};
   const one = T[k] ? `<img class="tico" src="${T[k]}" alt="" draggable="false">` : `<span class="tico emo" aria-hidden="true">${TRACK_EMOJI[k] || '•'}</span>`;
@@ -86,7 +86,7 @@ function trackIco(k, shiny) {
   const sh = P() && P().SHINY_ICO;
   return (sh ? `<img class="tico shi" src="${sh}" alt="" draggable="false">` : '') + (k ? one : '');
 }
-const TAB_LABEL = { caught: 'Standard', location: 'Location Background', special: 'Special Background', shiny: 'Shiny', shiny_location: 'Shiny Location Background', shiny_special: 'Shiny Special Background', regional: 'Regional', shiny_regional: 'Shiny Regional' };
+const TAB_LABEL = { caught: 'Standard', location: 'Location Background', special: 'Special Background', shiny: 'Shiny', shiny_location: 'Shiny Location Background', shiny_special: 'Shiny Special Background', national: 'National Dex', shiny_national: 'Shiny National Dex', regional: 'Regional', shiny_regional: 'Shiny Regional' };
 for (const [k, n] of VARIANTS) { TAB_LABEL[k] = n; TAB_LABEL['shiny_' + k] = 'Shiny ' + n; }
 const blankEntry = () => ({ caught: false, shiny: false, shadow: false, purified: false, lucky: false, perfect: false, nundo: false, mega: false, dynamax: false, gigantamax: false, male: false, female: false, costumes: [] });
 const markDirty = () => document.dispatchEvent(new Event('pdx:dex'));   // tells extras.js to sync to the cloud and features.js to re-check badges
@@ -319,9 +319,9 @@ function openProgress() {
   if (!P() || !P().pokemon.length) { toast('The Pokédex is still loading.'); return; }
   const groups = [
     ['Mega / Dynamax / Gigantamax', ['mega', 'dynamax', 'gigantamax', 'shiny_mega', 'shiny_dynamax', 'shiny_gigantamax']],
-    ['Main', ['caught', 'shiny', 'costume', 'shiny_costume']],
-    ['Variants', ['shadow', 'purified', 'lucky', 'perfect', 'nundo', 'xxl', 'xxs']],
-    ['Shiny variants', ['shiny_shadow', 'shiny_purified', 'shiny_lucky', 'shiny_perfect', 'shiny_nundo', 'shiny_xxl', 'shiny_xxs']],
+    ['Main', ['national', 'shiny_national', 'caught', 'shiny', 'costume', 'shiny_costume']],
+    ['Variants', ['regional', 'shadow', 'purified', 'lucky', 'perfect', 'xxl', 'xxs']],
+    ['Shiny variants', ['shiny_regional', 'shiny_shadow', 'shiny_purified', 'shiny_lucky', 'shiny_perfect', 'shiny_xxl', 'shiny_xxs']],
     ['Backgrounds', ['location', 'special', 'shiny_location', 'shiny_special']]
   ];
   const row = t => `<div class="mrowbar" data-row="${t}" hidden><span class="mbname">${esc(TAB_LABEL[t] || t)}</span>${bar(0, 0)}<span class="mbnum">…</span><span class="mbtns"><button type="button" class="mbtn sm" data-open="${t}">Open</button></span></div>`;

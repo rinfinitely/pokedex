@@ -145,3 +145,10 @@ Files: app.js, more.js, more.css, styles.css, index.html, sw.js, CHANGES.md.
   To choose the comma yourself, put a double underscore in the name: `Wild_Area__Mexico_City_2026.png` -> "Wild Area, Mexico City 2026".
   To add more event words, edit BG_EVENT_RE in app.js. Ownership keys are unchanged (only the displayed label differs).
 Files changed: app.js, index.html, sw.js (cache versions bumped), CHANGES.md.
+
+# National Dex + Regional tab swap
+- Track tabs: "Regional" in the Forms group is now **National Dex**; the **Nundo** tabs (normal + shiny) are replaced by **Regional** (Size / IV group). Nundo save data is untouched, just no longer a tab.
+- National Dex = one card for EVERY entry in pokemon_images.txt: base, forms, female variants, Megas/Primals, Dynamax, Gigantamax and all costumes (1,588 normal / 1,584 shiny, plus locked cards for unreleased species). Base, Mega, Dynamax/Gigantamax and costume cards share save keys with their own tabs; other forms use nd_<stem>.
+- Regional tab now actually shows cards (Alolan/Galarian/Hisuian/Paldean incl. Paldean Tauros breeds, Galarian Darmanitan modes), each with its own checkbox.
+- Gigantamax/Dynamax stems are recognised regardless of letter case. The overall "Registered species" total no longer double-counts tabs that National Dex already contains.
+Files changed: app.js, more.js, index.html, sw.js.

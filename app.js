@@ -178,7 +178,7 @@ function warmEverything(){
  const go=()=>{if('requestIdleCallback' in window)requestIdleCallback(run,{timeout:4000});else run()};
  setTimeout(go,8000)}
 const EVENT_F=/(\d{4}|ANNIV|GOFEST|GOTOUR|FLYING|FOSSIL|COPY|COSTUME|NOEVOLVE|^BB_|HAT|CAP)/;
-function stemCat(it){if(it.f.some(t=>/^(MEGA|PRIMAL)/i.test(t)))return 'mega';if(it.f.includes('GIGANTAMAX'))return 'gmax';if(it.f.includes('DYNAMAX'))return 'dmax';if(it.c||it.f.some(t=>EVENT_F.test(t)))return 'costume';if(it.f.length||it.g2)return 'form';return 'base'}
+function stemCat(it){if(it.f.some(t=>/^(MEGA|PRIMAL)/i.test(t)))return 'mega';if(it.f.some(t=>/^GIGANTAMAX$/i.test(t)))return 'gmax';if(it.f.some(t=>/^DYNAMAX$/i.test(t)))return 'dmax';if(it.c||it.f.some(t=>EVENT_F.test(t)))return 'costume';if(it.f.length||it.g2)return 'form';return 'base'}
 // Backgrounds that are events/teams/coins rather than places go in the Special tab; everything else is Location. Edit this list to move one.
 const SPECIAL_BG=/^(10yr|9yr|24_dec|24_wildarea|25_observatory|26_pokopia|26_festivalofcolors|2026_jp_sky|communityday|concierge|dark_skies|delightfuldays|dual_destiny|gf24_wormhole|gf25_(global|shield|sword)|gt25_(black|white|enigma|black_and_white)|gt26_(mega|x|y|diamond|pearl|gold|silver|ruby|sapphire)|gwa25_global|horizons|instinct|lego|mid_autumn|might_and|moon|mystic|pattern|sb_|sun|tales|tpc30th|valor|wormhole|world_special)/i;
 // background.json: { "name.webp": ["pm25.icon.png","pm25.s.icon.png",...] }  -> only those Pokemon can have that background.
@@ -197,7 +197,7 @@ const categories=[['caught','Standard'],['location','Location Background'],['spe
 const VT_LABEL={xxl:'XXL',xxs:'XXS',perfect:'Hundo',nundo:'Nundo',purified:'Purified'};
 const vtBadge=t=>{if(!VT_LABEL[t])return '';const ic=TAB_ICO[t]?`<img class="vbico" src="${TAB_ICO[t]}" alt="" draggable="false">`:(t==='xxl'?'<span class="vbem">🐘</span>':t==='xxs'?'<span class="vbem">🐭</span>':'');return `<span class="vbadge vb-${t}">${ic}${VT_LABEL[t]}</span>`};
 const tabKey={all:'caught',caught:'caught',shiny:'shiny',shadow:'shadow',purified:'purified',lucky:'lucky',perfect:'perfect',nundo:'nundo',mega:'mega',dynamax:'dynamax',gigantamax:'gigantamax',xxl:'xxl',xxs:'xxs',costume:'costumeOwned'};
-const VARIANT_NAMES={mega:'Mega',dynamax:'Dynamax',gigantamax:'Gigantamax',shadow:'Shadow',purified:'Purified',lucky:'Lucky',perfect:'Hundo (100% IV)',nundo:'Nundo (0% IV)',xxl:'XXL',xxs:'XXS',costume:'Costume',regional:'Regional'};
+const VARIANT_NAMES={mega:'Mega',dynamax:'Dynamax',gigantamax:'Gigantamax',shadow:'Shadow',purified:'Purified',lucky:'Lucky',perfect:'Hundo (100% IV)',nundo:'Nundo (0% IV)',xxl:'XXL',xxs:'XXS',costume:'Costume',regional:'Regional',national:'National Dex'};
 const shinyBase=['location','special'];
 const shinyCats=[['shiny','Shiny'],...shinyBase.map(k=>['shiny_'+k,'Shiny '+categories.find(c=>c[0]===k)[1]])];
 const isShiny=()=>active==='shiny'||active.startsWith('shiny_'), baseTab=()=>active==='shiny'?'caught':isShiny()?active.slice(6):active;
@@ -206,12 +206,15 @@ let pokemon=[], data=load(), active='caught', pending=null;
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch{return {}}}
 function save(){localStorage.setItem(KEY,JSON.stringify(data));stats();document.dispatchEvent(new Event('pdx:dex'))}
 function entry(id){return data[id]||(data[id]={caught:false,shiny:false,shadow:false,purified:false,lucky:false,perfect:false,nundo:false,mega:false,dynamax:false,gigantamax:false,male:false,female:false,costumes:[]})}
-function specialExtras(d){if(!d)return 0;const base=['shadow','purified','lucky','perfect','nundo','mega','dynamax','gigantamax','xxl','xxs','costumeOwned'];const shinyBase=base.map(k=>'shiny_'+k);let n=0;for(const k of Object.keys(d)){if(!d[k])continue;if(base.includes(k)||shinyBase.includes(k))n++;else if(k.startsWith('mega_')||k.startsWith('shiny_mega_')||k.startsWith('bg_')||k.startsWith('shiny_bg_')||k.startsWith('cos_')||k.startsWith('shiny_cos_'))n++}n+=(d.costumes||[]).filter(x=>x.caught||x.shiny).length;return n}
+function specialExtras(d){if(!d)return 0;const base=['shadow','purified','lucky','perfect','nundo','mega','dynamax','gigantamax','xxl','xxs','costumeOwned'];const shinyBase=base.map(k=>'shiny_'+k);let n=0;for(const k of Object.keys(d)){if(!d[k])continue;if(base.includes(k)||shinyBase.includes(k))n++;else if(k.startsWith('nd_')||k.startsWith('shiny_nd_')||k.startsWith('mega_')||k.startsWith('shiny_mega_')||k.startsWith('bg_')||k.startsWith('shiny_bg_')||k.startsWith('cos_')||k.startsWith('shiny_cos_'))n++}n+=(d.costumes||[]).filter(x=>x.caught||x.shiny).length;return n}
 function shinyCount(d){if(!d)return 0;let n=d.shiny?1:0;for(const k of Object.keys(d)){if(k.startsWith('shiny_')&&d[k]===true)n++}n+=(d.costumes||[]).filter(x=>x.shiny).length;return n}
 /* Cards generated on a tab (ignores search/generation/type/status filters): how many exist and how many are checked off.
-   tabTotals() = current tab only; tabTotals(ALL_TABS) = every card on all six tabs added together. */
-const TRACK_BASES=['regional','mega','dynamax','gigantamax','costume','shadow','purified','lucky','xxl','xxs','perfect','nundo','location','special'];
+   tabTotals() = current tab only; tabTotals(ALL_TABS) = every card on every tab (National Dex covers Standard/forms/Mega/costume) added together. */
+const TRACK_BASES=['national','regional','mega','dynamax','gigantamax','costume','shadow','purified','lucky','xxl','xxs','perfect','location','special'];
 const ALL_TABS=['caught','shiny',...TRACK_BASES,...TRACK_BASES.map(k=>'shiny_'+k)];
+/* Cards on these tabs are all also on the National Dex tab (same save keys), so they are left out of the overall total to avoid counting them twice. */
+const IN_NATIONAL=new Set(['caught','shiny','regional','mega','dynamax','gigantamax','costume']);
+const TOT_TABS=ALL_TABS.filter(t=>!IN_NATIONAL.has(t.replace(/^shiny_/,'')));
 /* Max for "Registered species" = every card that exists on every Track tab (released species only). The card list per tab is cached
    and rebuilt only when the sprite lists / Pokédex data change, so save() stays fast. */
 let _ttSig=null,_ttLists=new Map();
@@ -225,7 +228,7 @@ function tabTotals(tabs){let tot=0,own=0;const per={};const keep=active;try{if(p
   const o=all.filter(it=>getOwn(it,key,mk)).length;per[t]={tot:all.length,own:o};tot+=all.length;own+=o}}}catch{}finally{active=keep}return {tot,own,per}}
 function stats(){let caught=0,shiny=0,special=0;for(let i=1;i<=1025;i++){const d=data[i]||data[String(i)];if(!d)continue;if(d.caught)caught++;shiny+=shinyCount(d);const extras=specialExtras(d);special+=extras;caught+=extras}
 {const vb=validBgKeys();for(const k in (data.bgs||{}))if(data.bgs[k]&&(!vb||vb.has(k.replace(/^shiny_/,'')))){special++;caught++;if(k.startsWith('shiny_'))shiny++}}
-const tt=tabTotals(ALL_TABS),tp=tt.tot?tt.own/tt.tot*100:0;
+const tt=tabTotals(TOT_TABS),tp=tt.tot?tt.own/tt.tot*100:0;
 document.querySelector('#caughtCount').textContent=`${tt.own} / ${tt.tot}`;
 {const nm=t=>{const sh=t.startsWith('shiny');const b=sh?t.slice(6):t;const base=b===''?'Standard':b==='caught'?'Standard':b==='location'?'Location Background':b==='special'?'Special Background':(VARIANT_NAMES[b]||b);return (sh?'Shiny ':'')+base};const el=document.querySelector('#caughtCount'),box=el&&el.closest('.stat');if(box&&tt.per)box.title='Max = every card on every Track tab (released only):\n'+Object.keys(tt.per).map(t=>nm(t)+': '+tt.per[t].own+' / '+tt.per[t].tot).join('\n')}document.querySelector('#percent').textContent=tp.toFixed(1)+'%';document.querySelector('#shinyCount').textContent=shiny;document.querySelector('#specialCount').textContent=special;
 document.querySelector('#caughtBar').style.width=tp+'%';document.querySelector('#percentBar').style.width=tp+'%';document.querySelector('#shinyBar').style.width=(shiny/TOTAL*100)+'%';document.querySelector('#specialBar').style.width=Math.min(100,special/(TOTAL*3)*100)+'%'}
@@ -247,7 +250,8 @@ async function loadSprites(){sprites=cloneSprites(DEFAULT_SPRITES);for(const v o
  await Promise.all([grab('/pokemon_images.txt',async s=>{const m=parseImages(s);if(!m.idx.size)throw Error('empty');if(String(s).trim()!==String(EMB.images||'').trim()){IMG=m;spChanged=true}},EMB.images),grab('/background.json',async s=>{const j=JSON.parse(s);if(JSON.stringify(j)!==JSON.stringify(EMB.background)){BGJ=j;spChanged=true}},EMB.background==null?null:JSON.stringify(EMB.background))]);
  if(spChanged){sprites.backgrounds=buildBackgrounds(BGJ);goIdx=null;_cat=null}return spChanged}
 function inTab(p,d){
- const b=baseTab();if(b==='regional'){const REG=/\b(ALOLA|ALOLAN|GALAR|GALARIAN|HISUI|HISUIAN|PALDEA|PALDEAN)\b/i;return formStems(p.id,isShiny()).some(it=>(it.f||[]).some(x=>REG.test(x))||REG.test(it.label||''));}
+ const b=baseTab();if(b==='national')return true;
+ if(b==='regional'){const sh=isShiny();return (IMG.byId.get(p.id)||[]).some(it=>(sh?it.s:it.n)&&isRegionalStem(it))}
  if(!['mega','dynamax','gigantamax','costume'].includes(b))return true;
  const h=sprites.has||{},n=dbName(p),ov=(sprites.overrides||{}),own=ov[n]||ov[p.id]||{};
  const inList=IMG.idx.size&&b==='dynamax'?(()=>{const x=IMG.idx.get('pm'+p.id+'.fDYNAMAX');return !!x&&(isShiny()?x.s:x.n)})():IMG.idx.size&&b==='mega'?megaStems(p.id,isShiny()).length>0:IMG.idx.size&&b==='gigantamax'?IMG.idx.has('pm'+p.id+'.fGIGANTAMAX'):IMG.idx.size&&b==='costume'?(IMG.byId.get(p.id)||[]).some(x=>stemCat(x)==='costume'):(h[b]||[]).includes(n);
@@ -255,7 +259,7 @@ function inTab(p,d){
  return inList}
 function megaN(d){return Object.keys(d).filter(k=>k.startsWith('mega_')&&d[k]).length}
 const isBgTab=()=>baseTab()==='location'||baseTab()==='special';
-const isListTab=()=>isBgTab()||baseTab()==='costume';
+const isListTab=()=>isBgTab()||['costume','national','regional'].includes(baseTab());
 /* Costumes tab: one card per costume image in pokemon_images.txt (same idea as the background tabs: every entry has its own checkbox).
    Normal tab = costumes with a normal image, Shiny tab = costumes with a shiny image. Ownership is stored per Pokémon under cos_<stem> / shiny_cos_<stem>.
    Pokémon that already have a hand-made costume checklist (or the old single 'owned' tick) keep their old card too, so no saved data is hidden. */
@@ -265,6 +269,35 @@ function costumeItems(){const sh=isShiny(),out=[];
  const lk=(sh?'shiny_':'')+'costumeOwned';
  for(const p of pokemon){const d=data[p.id];if(d&&((d.costumes||[]).length||d[lk]))out.push({p,form:null})}
  return out.sort((a,b)=>a.p.id-b.p.id||(a.entry?1:0)-(b.entry?1:0)||(a.entry&&b.entry?(a.entry.stem<b.entry.stem?-1:a.entry.stem>b.entry.stem?1:0):0))}
+/* National Dex tab: ONE card for EVERY image in pokemon_images.txt - base, regional/alternate forms, female variants, Megas/Primals, Dynamax, Gigantamax and every costume.
+   The first card of each species is the same card the Standard tab shows (same 'caught'/'shiny' key). Megas, Dynamax/Gigantamax and costumes reuse the keys of their own
+   tabs, so ticking a card here ticks it there too. Every other form gets its own nd_<stem> key (shared with the Regional tab). */
+const NAT_RANK={base:0,form:1,mega:2,dmax:3,gmax:4,costume:5};
+const REG_TOKEN=/(ALOLA|GALAR|HISUI|PALDEA)N?/i;
+const isRegionalStem=it=>stemCat(it)==='form'&&(it.f||[]).some(t=>REG_TOKEN.test(t));
+function standardStem(p,sh){const all=IMG.byId.get(p.id)||[];
+ const baseIt=all.find(it=>stemCat(it)==='base'&&!it.g2&&(sh?it.s:it.n))||all.find(it=>stemCat(it)==='base'&&(sh?it.s:it.n));
+ if(baseIt)return baseIt.stem;
+ const def=formStems(p.id,sh).find(it=>(it.f||[]).some(t=>DEFAULT_FORM_RE.test(String(t).replace(/^F/,'')))||DEFAULT_FORM_RE.test(String(it.label||'').replace(/ /g,'_')));
+ return def?def.stem:baseStem(p.id)}
+function natKey(it,sh,cnt){const P=sh?'shiny_':'',c=stemCat(it);
+ if(c==='mega')return cnt.mega===1?P+'mega':P+'mega_'+megaFormOf(it);
+ if(c==='dmax'&&cnt.dmax===1)return P+'dynamax';
+ if(c==='gmax'&&cnt.gmax===1)return P+'gigantamax';
+ if(c==='costume')return P+'cos_'+it.stem.replace(/^(pm\d+)\.c/,'$1.f');
+ return P+'nd_'+it.stem}
+const natItem=(p,it,key,label)=>({p,form:null,stem:it.stem,entry:{key,url:'',remote:'',label,form:'',event:'',stem:it.stem,sprite:[]}});
+function nationalItems(list){const sh=isShiny(),out=[];
+ for(const p of list){const all=(IMG.byId.get(p.id)||[]).filter(it=>sh?it.s:it.n),std=standardStem(p,sh);
+  out.push({p,form:null,stem:std,entry:{key:sh?'shiny':'caught',url:'',remote:'',label:'',form:'',event:'',stem:std,sprite:[]}});
+  const cnt={mega:0,dmax:0,gmax:0};for(const it of all){const c=stemCat(it);if(cnt[c]!==undefined)cnt[c]++}
+  all.filter(it=>it.stem!==std).sort((a,b)=>(NAT_RANK[stemCat(a)]-NAT_RANK[stemCat(b)])||(a.stem<b.stem?-1:a.stem>b.stem?1:0))
+   .forEach(it=>{const c=stemCat(it);out.push(natItem(p,it,natKey(it,sh,cnt),it.label||(c==='gmax'?'Gigantamax':c==='dmax'?'Dynamax':c==='mega'?'Mega':c==='costume'?'Costume':'Form')))})}
+ return out}
+/* Regional tab: Alolan / Galarian / Hisuian / Paldean forms (same nd_<stem> keys as the National Dex). */
+function regionalItems(list){const sh=isShiny(),out=[];
+ for(const p of list)for(const it of (IMG.byId.get(p.id)||[]).filter(x=>(sh?x.s:x.n)&&isRegionalStem(x)).sort((a,b)=>a.stem<b.stem?-1:a.stem>b.stem?1:0))out.push(natItem(p,it,(sh?'shiny_':'')+'nd_'+it.stem,it.label||'Regional'));
+ return out}
 function ik(it,key,mk){
  if(it.entry)return it.entry.key;
  if(!it.form)return key;
@@ -299,8 +332,8 @@ function bgItemsBuild(kind){const cfg=(sprites.backgrounds||{})[kind]||{},base=c
   const q=String(e.pokemon).toLowerCase(),p=pkMap.get(q);if(!p)return null;
   const slug=String(e.key||p.id+'_'+img).replace(/[^a-zA-Z0-9_-]+/g,'_');
   return {p,form:null,entry:{key:(isShiny()?'shiny_':'')+'bg_'+kind+'_'+slug,url,remote,label:e.label||'',form:e.form||'',event:e.event||'',stem:e.stem||'',sprite:Array.isArray(e.sprite)?e.sprite:[]}}}).filter(Boolean)}
-function expand(list){if(baseTab()==='costume')return costumeItems();if(isBgTab())return bgItems(baseTab()).map((it,i)=>[it,i]).sort((a,b)=>((a[0].p?a[0].p.id:1e9)-(b[0].p?b[0].p.id:1e9))||a[1]-b[1]).map(x=>x[0]);/* Regional dex: only Alolan / Galarian / Hisuian / Paldean form cards */
-if(baseTab()==='regional'&&IMG.idx.size){const sh=isShiny();const REG=/\b(ALOLA|ALOLAN|GALAR|GALARIAN|HISUI|HISUIAN|PALDEA|PALDEAN)\b/i;return list.flatMap(p=>formStems(p.id,sh).filter(it=>(it.f||[]).some(x=>REG.test(x))||REG.test(it.label||'')).map(it=>({p,form:it.label||(it.f[0]||''),stem:it.stem})));}
+function expand(list){if(baseTab()==='costume')return costumeItems();if(isBgTab())return bgItems(baseTab()).map((it,i)=>[it,i]).sort((a,b)=>((a[0].p?a[0].p.id:1e9)-(b[0].p?b[0].p.id:1e9))||a[1]-b[1]).map(x=>x[0]);if(baseTab()==='national'&&IMG.idx.size)return nationalItems(list);
+if(baseTab()==='regional'&&IMG.idx.size)return regionalItems(list);
 if(baseTab()==='mega'&&IMG.idx.size)return list.flatMap(p=>{const l=megaStems(p.id,isShiny());return l.length>1?l.map(it=>({p,form:megaFormOf(it),stem:it.stem})):[{p,form:null}]});
  /* Standard + Shiny species tabs only: one card per form in GO assets (Unown 28, Oricorio 4, …).
     Variant tabs (shadow, purified, lucky, …) stay one card per species so ownership keys stay correct. */
@@ -357,7 +390,7 @@ let availMode='all';
 const availOk=it=>{if(availMode==='all')return true;if(it.bgOnly)return availMode==='released';return availMode==='released'?!softUnrel(it.p):softUnrel(it.p)};
 function updateGenCount(g,key,mk){const box=document.querySelector('#genCount');if(!box)return;if(g==='all'&&!isListTab()){box.hidden=true;return}
  const all=expand(pokemon).filter(it=>it.bgOnly?g==='all':((g==='all'||String(genFor(it.p.id))===g)&&inTab(it.p,entry(it.p.id))&&!isUnreleased(it.p)));
- const n=all.filter(it=>getOwn(it,key,mk)).length,tot=all.length,gi=gens[+g-1],nm=g==='all'?(baseTab()==='costume'?(isShiny()?'Shiny Costume':'Costume'):baseTab()==='location'?(isShiny()?'Shiny Location Background':'Location Background'):(isShiny()?'Shiny Special Background':'Special Background')):(gi?gi[0]:'Gen '+g);
+ const n=all.filter(it=>getOwn(it,key,mk)).length,tot=all.length,gi=gens[+g-1],nm=g==='all'?(['costume','national','regional'].includes(baseTab())?(isShiny()?'Shiny ':'')+VARIANT_NAMES[baseTab()]:baseTab()==='location'?(isShiny()?'Shiny Location Background':'Location Background'):(isShiny()?'Shiny Special Background':'Special Background')):(gi?gi[0]:'Gen '+g);
  box.hidden=false;document.querySelector('#genCountText').textContent=`${nm}: ${n} / ${tot} checked`;document.querySelector('#genCountBar').style.width=(tot?n/tot*100:0)+'%'}
 function render(){
  if(view==='dashboard'){renderTrade();return}
