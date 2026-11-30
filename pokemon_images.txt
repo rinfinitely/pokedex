@@ -1701,14 +1701,14 @@ pm249.icon.png
 pm249.s.icon.png
 pm249.cGo_Fest_2017.icon.png
 pm249.cGo_Fest_2017.s.icon.png
-pm249.fApex.icon.png
-pm249.fApex.s.icon.png
+pm249.cApex.icon.png
+pm249.cApex.s.icon.png
 
 //* Ho-Oh *//
 pm250.icon.png
 pm250.s.icon.png
-pm250.fApex.icon.png
-pm250.fApex.s.icon.png
+pm250.cApex.icon.png
+pm250.cApex.s.icon.png
 
 //* Celebi *//
 pm251.icon.png
