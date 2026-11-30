@@ -394,6 +394,10 @@ function spriteInfo(p,form,stemHint){
  return {urls:[...new Set(urls.filter(Boolean))],bg:cfg.background||'',scale:cfg.scale||1}
 }
 let visible=[],visKey='caught',visMk='mega_',moreIO=null;
+/* Loading polish: while a tab switch waits for its first sprites, the old grid dims slightly and a thin bar runs above it (both appear only after 120 ms, so quick swaps never flash).
+   Sprites then fade in one by one as they arrive instead of popping in. */
+function gLoad(on){const g=document.querySelector('#grid');if(!g)return;let b=document.querySelector('#gbar');if(!b){b=document.createElement('div');b.id='gbar';b.innerHTML='<i></i>';g.parentNode.insertBefore(b,g)}g.classList.toggle('dim',on);b.classList.toggle('on',on)}
+function markLoaded(imgs){for(const im of imgs)if(!im.classList.contains('ld')&&im.complete&&im.naturalWidth&&!String(im.src).startsWith('data:'))im.classList.add('ld')}
 let fadeNext=false,outTimer=0;   // set when a tab / view is switched: the next grid commit fades in (search & filters stay instant)
 function updateCheckAll(){const b=document.querySelector('#checkAll'),g=document.querySelector('#generation').value;if(!b)return;const rel=visible.filter(it=>!isUnrel(it));if((g==='all'&&!isListTab())||!rel.length){b.hidden=true;return}b.hidden=false;const allOn=rel.every(it=>getOwn(it,visKey,visMk));b.textContent=allOn?'✕ Uncheck all':'✓ Check all';b.dataset.mode=allOn?'off':'on'}
 function isUnreleased(p){return softUnrel(p)}
@@ -434,7 +438,9 @@ function render(){
  document.querySelector('#shown').textContent=`${list.length.toLocaleString()} shown · ${tabTotals().tot.toLocaleString()} total`+formInfo;visible=list;visKey=key;visMk=mk;updateCheckAll();updateGenCount(g,key,mk);stats();
  document.querySelector('#listTitle').textContent=[...categories,...shinyCats].find(x=>x[0]===active)?.[1]||((isShiny()?'Shiny ':'')+(VARIANT_NAMES[baseTab()]||''))||'All Pokémon';
  const grid=document.querySelector('#grid');const rs=++renderSeq;   // old cards stay on screen until the new first screen of sprites is ready
- if(!list.length){fadeNext=false;grid.classList.remove('out');const none=isBgTab()&&!((sprites.backgrounds||{})[baseTab()]||{}).entries?.length;grid.innerHTML=none?`<div class="empty">No ${baseTab()} backgrounds listed yet.<br>${LOAD_ERR.length?'Could not load: <b>'+esc(LOAD_ERR.join('; '))+'</b>.<br>Upload it next to index.html.':'Check that <b>background.json</b> has entries.'}</div>`:(baseTab()==='dynamax'&&!IMG.byId.size?'<div class="empty">Loading…</div>':baseTab()==='dynamax'&&!document.querySelector('#search').value?'<div class="empty">No Dynamax sprites are listed in pokemon_images.txt yet, so this tab has nothing to show.<br>Add <b>pmN.fDYNAMAX.icon.png</b> entries and they will appear here.</div>':'<div class="empty">No Pokémon match these filters.</div>');return}
+ if(!list.length){fadeNext=false;grid.classList.remove('out');const none=isBgTab()&&!((sprites.backgrounds||{})[baseTab()]||{}).entries?.length;gLoad(false);grid.innerHTML=none?`<div class="empty">No ${baseTab()} backgrounds listed yet.<br>${LOAD_ERR.length?'Could not load: <b>'+esc(LOAD_ERR.join('; '))+'</b>.<br>Upload it next to index.html.':'Check that <b>background.json</b> has entries.'}</div>`:(baseTab()==='dynamax'&&!IMG.byId.size?'<div class="empty">Loading…</div>':baseTab()==='dynamax'&&!document.querySelector('#search').value?'<div class="empty">No Dynamax sprites are listed in pokemon_images.txt yet, so this tab has nothing to show.<br>Add <b>pmN.fDYNAMAX.icon.png</b> entries and they will appear here.</div>':'<div class="empty">No Pokémon match these filters.</div>');return}
+ if(fadeNext)gLoad(true);
+ if(!grid._ld){grid._ld=1;grid.classList.add('fadeimgs');grid.addEventListener('load',e=>{const im=e.target;if(im&&im.tagName==='IMG'&&!String(im.src).startsWith('data:'))im.classList.add('ld')},true)}
  let frag=document.createDocumentFragment();
  if(moreIO){moreIO.disconnect();moreIO=null}
  const tick=(card,it,on)=>{card.classList.toggle('caught',on);
@@ -461,9 +467,9 @@ function render(){
  list.slice(0,FIRST).forEach(build);   // first screen now; the rest is appended in the background so the tab opens at once
  /* No-flicker swap: the new cards are built off-screen and their first-screen sprites load there. The current grid stays visible
     until those sprites are loaded and decoded, then the new grid replaces it in one step. Already-cached sprites swap instantly. */
- const commit=()=>{if(rs!==renderSeq)return;console.log('[perf] cards committed',Math.round(performance.now())+'ms since page start,',list.length,'cards');const first=!!grid.querySelector('.skel')||fadeNext;fadeNext=false;grid.replaceChildren(frag);fitTags(grid);lazyBgs(grid);lazyImgs(grid);grid.classList.remove('out');appendRest();if(first){grid.removeAttribute('aria-busy');grid.classList.remove('gin');void grid.offsetWidth;grid.classList.add('gin')}};   // first load only: fade in; later renders (search/filter) stay instant
+ const commit=()=>{if(rs!==renderSeq)return;console.log('[perf] cards committed',Math.round(performance.now())+'ms since page start,',list.length,'cards');const first=!!grid.querySelector('.skel')||fadeNext;fadeNext=false;gLoad(false);markLoaded(frag.querySelectorAll('.sprite>img'));grid.replaceChildren(frag);fitTags(grid);lazyBgs(grid);lazyImgs(grid);grid.classList.remove('out');appendRest();if(first){grid.removeAttribute('aria-busy');grid.classList.remove('gin');void grid.offsetWidth;grid.classList.add('gin')}};   // first load only: fade in; later renders (search/filter) stay instant
  let nextAt=FIRST;
- const appendRest=()=>{if(rs!==renderSeq||nextAt>=list.length)return;setTimeout(()=>{if(rs!==renderSeq)return;frag=document.createDocumentFragment();const end=Math.min(list.length,nextAt+CHUNK);for(;nextAt<end;nextAt++)build(list[nextAt]);const nodes=[...frag.querySelectorAll('.formtag')];lazyBgs(frag);lazyImgs(frag,true);grid.append(frag);fitList(nodes);appendRest()},16)};
+ const appendRest=()=>{if(rs!==renderSeq||nextAt>=list.length)return;setTimeout(()=>{if(rs!==renderSeq)return;frag=document.createDocumentFragment();const end=Math.min(list.length,nextAt+CHUNK);for(;nextAt<end;nextAt++)build(list[nextAt]);const nodes=[...frag.querySelectorAll('.formtag')];lazyBgs(frag);lazyImgs(frag,true);markLoaded(frag.querySelectorAll('.sprite>img'));grid.append(frag);fitList(nodes);appendRest()},16)};
  const firstImgs=[...frag.querySelectorAll('.sprite img')].filter(im=>!im.dataset.src).slice(0,24);
  const ready=im=>im.complete&&im.naturalWidth>0;
  if(firstImgs.every(ready))commit();

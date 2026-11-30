@@ -2047,11 +2047,20 @@ body[data-view=admin] .dexonly { display: none !important }
 @keyframes spin360 { to { transform: rotate(360deg) } }
 @media (prefers-reduced-motion: reduce) { .skel { animation: none; opacity: 1 } .spin { animation: none } }
 
-/* first load: cards fade (and settle up a few px) into place instead of popping in; later renders stay instant */
+/* Loading polish
+   - tab switch: the old grid dims after 120 ms and a thin bar runs above it, then the new grid cross-fades in (opacity only: no transform on a huge grid)
+   - sprites fade in one by one as they load */
 .grid.out { opacity: 0; transition: opacity .12s ease-out; pointer-events: none }
-.grid.gin { animation: gin .3s ease-out both }
-@keyframes gin { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
-@media (prefers-reduced-motion: reduce) { .grid.gin { animation: none } }
+.grid.dim { opacity: .45; transition: opacity .2s ease .12s; pointer-events: none }
+.grid.gin { animation: gin .28s ease-out both }
+@keyframes gin { from { opacity: .35 } to { opacity: 1 } }
+#gbar { position: relative; height: 2px; margin: 0 0 -2px; overflow: hidden; border-radius: 2px; opacity: 0; transition: opacity .15s ease; pointer-events: none; z-index: 3 }
+#gbar.on { opacity: 1; transition-delay: .12s }
+#gbar i { position: absolute; top: 0; bottom: 0; left: -40%; width: 40%; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--cyan, #7fe7ff), transparent); animation: gbar 1s ease-in-out infinite }
+@keyframes gbar { to { left: 100% } }
+.grid.fadeimgs .sprite > img { transition: opacity .28s ease }
+.grid.fadeimgs .sprite > img:not(.ld):not(.bgimg) { opacity: 0 }
+@media (prefers-reduced-motion: reduce) { .grid.gin { animation: none } .grid.dim, .grid.fadeimgs .sprite > img { transition: none } #gbar i { animation: none; left: 0; width: 100% } }
 
 /* =====================================================================================================
    New features (extras.js): nav, views, cloud chip, community, friend codes, chat upgrades, install
