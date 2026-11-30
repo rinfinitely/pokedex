@@ -253,3 +253,15 @@ body[data-skin] { background: var(--bg); }
 /* Shadow aura: the real flame image, shown once, crisp (no blur, no second layer) */
 .shadowaura { inset: 2% 4%; }
 \n@media (max-width: 650px) { .mtracktabs { grid-template-columns: 1fr; } .mseg button { min-width: 0; padding: 8px 12px; } }\n
+/* ---------- Track bar (v2): one row of equal tabs + a Normal / Shiny switch ---------- */
+.toolbar > .moretools .mrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px }
+.toolbar > .moretools .mgroup { display: flex; align-items: center; gap: 10px }
+.toolbar > .moretools .mtrackgroup { flex-direction: column; align-items: stretch; gap: 8px; width: 100% }
+.toolbar > .moretools .mtracktabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; width: 100% }
+.toolbar > .moretools .mtracktabs .mtrackbtn { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 46px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 12px; background: #0e1520; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; line-height: 1.15; text-align: center; cursor: pointer; transition: background .18s, color .18s, border-color .18s, box-shadow .18s, transform .12s }
+.toolbar > .moretools .mtracktabs .mtrackbtn span { min-width: 0; overflow-wrap: anywhere }
+.toolbar > .moretools .mtracktabs .mtrackbtn:hover { color: var(--text); border-color: #3a4d66; background: #121c2b }
+.toolbar > .moretools .mtracktabs .mtrackbtn:active { transform: scale(.98) }
+.toolbar > .moretools .mtracktabs .mtrackbtn.on { color: #fff; border-color: transparent; background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 70%, #15394b)); box-shadow: 0 4px 16px #0006 }
+.toolbar > .moretools .mtracktabs .tico { width: 20px; height: 20px }
+@media (max-width: 650px) { .toolbar > .moretools .mtracktabs { grid-template-columns: repeat(2, minmax(0, 1fr)) } .toolbar > .moretools .mgroup { flex-wrap: wrap } }

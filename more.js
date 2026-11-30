@@ -103,12 +103,16 @@ function buildPanel() {
   <div class="mrow">
     <div class="mgroup" title="In GO = species already released in Pokémon GO. Unreleased = species not in GO yet (works with every generation filter)."><span class="mlabel">Availability</span>
       <span class="mseg" id="mAvail"><button type="button" data-v="all">All</button><button type="button" data-v="released">In GO</button><button type="button" data-v="unreleased">Unreleased</button></span></div>
+    <div class="mgroup" title="Show the normal or the shiny version of every card on the tab you are on."><span class="mlabel">Version</span>
+      <span class="mseg" id="mShinySeg"><button type="button" data-sh="0">Normal</button><button type="button" data-sh="1">✨ Shiny</button></span></div>
+    <span class="minfo" id="mFilterInfo"></span>
+  </div>
+  <div class="mrow">
     <div class="mgroup mtrackgroup"><span class="mlabel">Track</span>
-      <div class="mtracktabs" id="mTrackTabs" role="tablist" aria-label="Track variant">
-        ${VARIANT_GROUPS.map(g => `<div class="mtrackcat"><div class="mtrackseg">${g.items.map(([k, n]) => `<span class="mpair"><button type="button" data-track="${k}" data-shiny="0" class="mtrackbtn">${trackIco(k, false)}${esc(n)}</button><button type="button" data-track="${k}" data-shiny="1" class="mtrackbtn mtrackshiny" title="Shiny ${esc(n)}">${trackIco(k, true)}Shiny ${esc(n)}</button></span>`).join('')}</div></div>`).join('')}
+      <div class="mtracktabs" id="mTrackTabs" role="tablist" aria-label="Track">
+        ${VARIANT_GROUPS.flatMap(g => g.items).map(([k, n]) => `<button type="button" role="tab" data-track="${k}" class="mtrackbtn">${trackIco(k, false)}<span>${esc(n)}</span></button>`).join('')}
       </div>
     </div>
-    <span class="minfo" id="mFilterInfo"></span>
   </div>
   <div class="mrow mtools">
     <button type="button" class="mbtn" id="mProgress">📈 Progress</button>
@@ -122,15 +126,11 @@ function buildPanel() {
 /* ================= filters (DOM level, re-applied after every render) ================= */
 function syncSegs() {
   $$('#mAvail button').forEach(b => b.classList.toggle('on', b.dataset.v === settings.avail));
-  const act = (P() && P().active) || 'caught';
+  const act = (P() && P().active) || 'national';
   const sh = act === 'shiny' || act.startsWith('shiny_');
-  const base = act === 'shiny' ? '' : sh ? act.slice(6) : (act === 'caught' ? '' : act);
-  $$('#mTrackTabs .mtrackbtn').forEach(b => {
-    const tb = b.dataset.track || '';
-    const ts = b.dataset.shiny === '1';
-    const on = (tb === base || (tb === '' && (base === '' || base === 'caught'))) && ts === sh;
-    b.classList.toggle('on', !!on);
-  });
+  const base = act === 'shiny' ? 'caught' : sh ? act.slice(6) : act;
+  $$('#mTrackTabs .mtrackbtn').forEach(b => { const on = b.dataset.track === base; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  $$('#mShinySeg button').forEach(b => b.classList.toggle('on', (b.dataset.sh === '1') === sh));
 }
 function applyFilters() {
   const grid = $('#grid'); if (!grid) return;
@@ -155,9 +155,15 @@ function wireFilters() {
   const trackBox = $('#mTrackTabs');
   if (trackBox) trackBox.addEventListener('click', e => {
     const b = e.target.closest('.mtrackbtn'); if (!b || !P()) return;
-    const v = b.dataset.track || '';
-    const sh = b.dataset.shiny === '1';
-    P().setTab(v ? (sh ? 'shiny_' + v : v) : (sh ? 'shiny' : 'caught'));
+    const act = P().active || 'national', sh = act === 'shiny' || act.startsWith('shiny_');
+    P().setTab(sh ? 'shiny_' + b.dataset.track : b.dataset.track);
+    syncSegs();
+  });
+  const shBox = $('#mShinySeg');
+  if (shBox) shBox.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || !P()) return;
+    const act = P().active || 'national', cur = act === 'shiny' ? 'caught' : act.replace(/^shiny_/, '');
+    P().setTab(b.dataset.sh === '1' ? 'shiny_' + cur : cur);
     syncSegs();
   });
   let raf = 0;
@@ -317,7 +323,6 @@ function openProgress() {
   if (!P() || !P().pokemon.length) { toast('The Pokédex is still loading.'); return; }
   const groups = [
     ['National Dex', ['national', 'shiny_national']],
-    ['Status (Shadow / Purified / Lucky toggles on each card)', ['shadow', 'purified', 'lucky', 'shiny_shadow', 'shiny_purified', 'shiny_lucky']],
     ['Sizes', ['xxl', 'xxs', 'shiny_xxl', 'shiny_xxs']],
     ['Backgrounds', ['location', 'special', 'shiny_location', 'shiny_special']]
   ];
