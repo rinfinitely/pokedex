@@ -394,9 +394,20 @@ function spriteInfo(p,form,stemHint){
  return {urls:[...new Set(urls.filter(Boolean))],bg:cfg.background||'',scale:cfg.scale||1}
 }
 let visible=[],visKey='caught',visMk='mega_',moreIO=null;
-/* Loading polish: while a tab switch waits for its first sprites, the old grid dims slightly and a thin bar runs above it (both appear only after 120 ms, so quick swaps never flash).
-   Sprites then fade in one by one as they arrive instead of popping in. */
-function gLoad(on){const g=document.querySelector('#grid');if(!g)return;let b=document.querySelector('#gbar');if(!b){b=document.createElement('div');b.id='gbar';b.innerHTML='<i></i>';g.parentNode.insertBefore(b,g)}g.classList.toggle('dim',on);b.classList.toggle('on',on)}
+/* Loading sequence for a tab switch (all timings are skipped when the new grid is ready in time, so fast switches have no flicker):
+   0-110 ms   the old grid just stays put
+   110 ms     it fades out (120 ms), then shimmering skeleton cards take its place
+   ready      cards "fill in": each card's frame is already there, its contents rise + fade in with a short cascade
+   per sprite fades + scales in as its image arrives */
+let _ldT1=0,_ldT2=0;
+function gLoad(on){const g=document.querySelector('#grid');if(!g)return;clearTimeout(_ldT1);clearTimeout(_ldT2);g.classList.remove('out');
+ if(!on)return;
+ const r0=g.getBoundingClientRect();if(r0.top<0)window.scrollBy(0,r0.top-70);   // switching tabs while scrolled deep: start the new tab at the top of its list
+ g.style.minHeight=Math.min(g.offsetHeight,innerHeight*.8)+'px';   // hold some height while the grid is swapped so nothing below it jumps
+ g.classList.add('out');
+ _ldT1=setTimeout(()=>{_ldT2=setTimeout(()=>{g.classList.remove('out');g.classList.add('skelmode');
+  const cols=Math.max(1,getComputedStyle(g).gridTemplateColumns.split(' ').length),n=Math.min(40,cols*3);   // about three rows of cards, whatever the screen width
+  g.innerHTML='<i class="skel"><b></b><s></s></i>'.repeat(n)},0)},250)}
 function markLoaded(imgs){for(const im of imgs)if(!im.classList.contains('ld')&&im.complete&&im.naturalWidth&&!String(im.src).startsWith('data:'))im.classList.add('ld')}
 let fadeNext=false,outTimer=0;   // set when a tab / view is switched: the next grid commit fades in (search & filters stay instant)
 function updateCheckAll(){const b=document.querySelector('#checkAll'),g=document.querySelector('#generation').value;if(!b)return;const rel=visible.filter(it=>!isUnrel(it));if((g==='all'&&!isListTab())||!rel.length){b.hidden=true;return}b.hidden=false;const allOn=rel.every(it=>getOwn(it,visKey,visMk));b.textContent=allOn?'✕ Uncheck all':'✓ Check all';b.dataset.mode=allOn?'off':'on'}
@@ -438,7 +449,8 @@ function render(){
  document.querySelector('#shown').textContent=`${list.length.toLocaleString()} shown · ${tabTotals().tot.toLocaleString()} total`+formInfo;visible=list;visKey=key;visMk=mk;updateCheckAll();updateGenCount(g,key,mk);stats();
  document.querySelector('#listTitle').textContent=[...categories,...shinyCats].find(x=>x[0]===active)?.[1]||((isShiny()?'Shiny ':'')+(VARIANT_NAMES[baseTab()]||''))||'All Pokémon';
  const grid=document.querySelector('#grid');const rs=++renderSeq;   // old cards stay on screen until the new first screen of sprites is ready
- if(!list.length){fadeNext=false;grid.classList.remove('out');const none=isBgTab()&&!((sprites.backgrounds||{})[baseTab()]||{}).entries?.length;gLoad(false);grid.innerHTML=none?`<div class="empty">No ${baseTab()} backgrounds listed yet.<br>${LOAD_ERR.length?'Could not load: <b>'+esc(LOAD_ERR.join('; '))+'</b>.<br>Upload it next to index.html.':'Check that <b>background.json</b> has entries.'}</div>`:(baseTab()==='dynamax'&&!IMG.byId.size?'<div class="empty">Loading…</div>':baseTab()==='dynamax'&&!document.querySelector('#search').value?'<div class="empty">No Dynamax sprites are listed in pokemon_images.txt yet, so this tab has nothing to show.<br>Add <b>pmN.fDYNAMAX.icon.png</b> entries and they will appear here.</div>':'<div class="empty">No Pokémon match these filters.</div>');return}
+ if(!list.length){fadeNext=false;grid.classList.remove('out');grid.style.minHeight='';const none=isBgTab()&&!((sprites.backgrounds||{})[baseTab()]||{}).entries?.length;gLoad(false);grid.innerHTML=none?`<div class="empty">No ${baseTab()} backgrounds listed yet.<br>${LOAD_ERR.length?'Could not load: <b>'+esc(LOAD_ERR.join('; '))+'</b>.<br>Upload it next to index.html.':'Check that <b>background.json</b> has entries.'}</div>`:(baseTab()==='dynamax'&&!IMG.byId.size?'<div class="empty">Loading…</div>':baseTab()==='dynamax'&&!document.querySelector('#search').value?'<div class="empty">No Dynamax sprites are listed in pokemon_images.txt yet, so this tab has nothing to show.<br>Add <b>pmN.fDYNAMAX.icon.png</b> entries and they will appear here.</div>':'<div class="empty">No Pokémon match these filters.</div>');return}
+ const isTabSwap=fadeNext,tSwap=performance.now();
  if(fadeNext)gLoad(true);
  if(!grid._ld){grid._ld=1;grid.classList.add('fadeimgs');grid.addEventListener('load',e=>{const im=e.target;if(im&&im.tagName==='IMG'&&!String(im.src).startsWith('data:'))im.classList.add('ld')},true)}
  let frag=document.createDocumentFragment();
@@ -467,15 +479,16 @@ function render(){
  list.slice(0,FIRST).forEach(build);   // first screen now; the rest is appended in the background so the tab opens at once
  /* No-flicker swap: the new cards are built off-screen and their first-screen sprites load there. The current grid stays visible
     until those sprites are loaded and decoded, then the new grid replaces it in one step. Already-cached sprites swap instantly. */
- const commit=()=>{if(rs!==renderSeq)return;console.log('[perf] cards committed',Math.round(performance.now())+'ms since page start,',list.length,'cards');const first=!!grid.querySelector('.skel')||fadeNext;fadeNext=false;gLoad(false);markLoaded(frag.querySelectorAll('.sprite>img'));grid.replaceChildren(frag);fitTags(grid);lazyBgs(grid);lazyImgs(grid);grid.classList.remove('out');appendRest();if(first){grid.removeAttribute('aria-busy');grid.classList.remove('gin');void grid.offsetWidth;grid.classList.add('gin')}};   // first load only: fade in; later renders (search/filter) stay instant
+ const commit=()=>{if(rs!==renderSeq)return;console.log('[perf] cards committed',Math.round(performance.now())+'ms since page start,',list.length,'cards');const first=!!grid.querySelector('.skel')||fadeNext;fadeNext=false;gLoad(false);markLoaded(frag.querySelectorAll('.sprite>img'));grid.classList.remove('skelmode');if(!first)grid.classList.remove('gin');grid.replaceChildren(frag);if(first)grid.querySelectorAll('.card').forEach((c,i)=>{if(i<30)c.style.setProperty('--i',i)});fitTags(grid);lazyBgs(grid);lazyImgs(grid);grid.classList.remove('out');appendRest();setTimeout(()=>{if(rs===renderSeq)grid.style.minHeight=''},500);if(first){grid.removeAttribute('aria-busy');grid.classList.remove('gin');void grid.offsetWidth;grid.classList.add('gin')}};   // first load only: fade in; later renders (search/filter) stay instant
  let nextAt=FIRST;
  const appendRest=()=>{if(rs!==renderSeq||nextAt>=list.length)return;setTimeout(()=>{if(rs!==renderSeq)return;frag=document.createDocumentFragment();const end=Math.min(list.length,nextAt+CHUNK);for(;nextAt<end;nextAt++)build(list[nextAt]);const nodes=[...frag.querySelectorAll('.formtag')];lazyBgs(frag);lazyImgs(frag,true);markLoaded(frag.querySelectorAll('.sprite>img'));grid.append(frag);fitList(nodes);appendRest()},16)};
  const firstImgs=[...frag.querySelectorAll('.sprite img')].filter(im=>!im.dataset.src).slice(0,24);
  const ready=im=>im.complete&&im.naturalWidth>0;
- if(firstImgs.every(ready))commit();
+ const commitSoon=()=>setTimeout(commit,isTabSwap?Math.max(0,130-(performance.now()-tSwap)):0);
+ if(firstImgs.every(ready))commitSoon();
  else{
   const settle=im=>new Promise(res=>{if(ready(im))return res();const fin=()=>{im.removeEventListener('load',fin);im.removeEventListener('error',chk);res()},chk=()=>{if(im.style.opacity==='.15')fin()};im.addEventListener('load',fin);im.addEventListener('error',chk)});
-  Promise.race([Promise.all(firstImgs.map(settle)).then(()=>Promise.all(firstImgs.map(im=>im.decode?im.decode().catch(()=>{}):0))),new Promise(r=>setTimeout(r,300))]).then(commit);
+  Promise.race([Promise.all(firstImgs.map(settle)).then(()=>Promise.all(firstImgs.map(im=>im.decode?im.decode().catch(()=>{}):0))),new Promise(r=>setTimeout(r,isTabSwap?150:200))]).then(commitSoon);   // tab switch: the old grid gets its 120 ms fade-out, sprites already in cache come along, the rest fade in on their own
  }
  try{const w=[];for(const it of list){if(it.bgOnly){w.push(it.entry.url);continue}const si=spriteInfo(it.p,it.form,it.stem);{const u=it.entry?spriteSrc(it.entry.stem||baseStem(it.p.id),isShiny()):si.urls[0],m=/\/(pm[^/]+?)(\.s)?\.icon\.png$/.exec(u);if(!IMG.idx.size||!m||IMG.idx.has(m[1]))w.push(u)}if(it.entry)w.push(it.entry.url)}warmAdd(w.slice(0,PRIORITY*2),true)}catch{}
 }

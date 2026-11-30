@@ -2047,20 +2047,28 @@ body[data-view=admin] .dexonly { display: none !important }
 @keyframes spin360 { to { transform: rotate(360deg) } }
 @media (prefers-reduced-motion: reduce) { .skel { animation: none; opacity: 1 } .spin { animation: none } }
 
-/* Loading polish
-   - tab switch: the old grid dims after 120 ms and a thin bar runs above it, then the new grid cross-fades in (opacity only: no transform on a huge grid)
-   - sprites fade in one by one as they load */
+/* Loading sequence (see gLoad in app.js)
+   1. tab switch: old grid fades out, shimmering skeleton cards appear
+   2. cards "fill in": the card frame is instant (it matches the skeleton), contents rise + fade in with a short cascade
+   3. each sprite fades + scales in when its image arrives (individual `scale` property, so it never fights the inline transform) */
 .grid.out { opacity: 0; transition: opacity .12s ease-out; pointer-events: none }
-.grid.dim { opacity: .45; transition: opacity .2s ease .12s; pointer-events: none }
-.grid.gin { animation: gin .28s ease-out both }
-@keyframes gin { from { opacity: .35 } to { opacity: 1 } }
-#gbar { position: relative; height: 2px; margin: 0 0 -2px; overflow: hidden; border-radius: 2px; opacity: 0; transition: opacity .15s ease; pointer-events: none; z-index: 3 }
-#gbar.on { opacity: 1; transition-delay: .12s }
-#gbar i { position: absolute; top: 0; bottom: 0; left: -40%; width: 40%; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--cyan, #7fe7ff), transparent); animation: gbar 1s ease-in-out infinite }
-@keyframes gbar { to { left: 100% } }
-.grid.fadeimgs .sprite > img { transition: opacity .28s ease }
-.grid.fadeimgs .sprite > img:not(.ld):not(.bgimg) { opacity: 0 }
-@media (prefers-reduced-motion: reduce) { .grid.gin { animation: none } .grid.dim, .grid.fadeimgs .sprite > img { transition: none } #gbar i { animation: none; left: 0; width: 100% } }
+/* skeleton card = the real card's silhouette (sprite disc, name, tag pill) with one soft light sweep running left to right */
+.grid.skelmode .skel { position: relative; overflow: hidden; background: var(--panel); animation: skelin .28s ease forwards; animation-delay: calc(var(--k, 0) * 18ms) }
+.grid.skelmode .skel::before { content: ''; position: absolute; left: 50%; top: 24px; width: 76px; height: 76px; margin-left: -38px; border-radius: 50%; background: rgba(255,255,255,.045) }
+.grid.skelmode .skel b, .grid.skelmode .skel s { position: absolute; left: 50%; display: block; border-radius: 99px; background: rgba(255,255,255,.05) }
+.grid.skelmode .skel b { top: 128px; width: 58%; height: 10px; margin-left: -29%; box-shadow: 0 18px 0 -1px rgba(255,255,255,.035) }
+.grid.skelmode .skel s { top: 172px; width: 34%; height: 12px; margin-left: -17%; background: rgba(127,231,255,.07) }
+.grid.skelmode .skel::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 36%, rgba(127,231,255,.10) 50%, transparent 64%); transform: translateX(-100%); animation: skelsweep 1.6s cubic-bezier(.4,0,.2,1) infinite }
+.grid.skelmode .skel:nth-child(8n+2)::after { animation-delay: .08s } .grid.skelmode .skel:nth-child(8n+3)::after { animation-delay: .16s } .grid.skelmode .skel:nth-child(8n+4)::after { animation-delay: .24s }
+.grid.skelmode .skel:nth-child(8n+5)::after { animation-delay: .32s } .grid.skelmode .skel:nth-child(8n+6)::after { animation-delay: .4s } .grid.skelmode .skel:nth-child(8n+7)::after { animation-delay: .48s } .grid.skelmode .skel:nth-child(8n+8)::after { animation-delay: .56s }
+@keyframes skelsweep { to { transform: translateX(100%) } }
+.grid.gin .card:nth-child(-n+30) > * { animation: cardfill .46s cubic-bezier(.22,.8,.24,1) both; animation-delay: calc(var(--i, 0) * 16ms) }
+@keyframes cardfill { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+.grid.fadeimgs .sprite > img { transition: opacity .4s ease, scale .5s cubic-bezier(.22,.8,.24,1) }
+.grid.fadeimgs .sprite > img:not(.ld):not(.bgimg) { opacity: 0; scale: .88 }
+/* soft shimmer where a sprite is still on its way */
+.grid.fadeimgs .sprite:not(.withbg):has(> img:not(.ld):not(.bgimg)) { background: linear-gradient(100deg, transparent 30%, rgba(127,231,255,.13) 50%, transparent 70%) 200% 0 / 200% 100% no-repeat, radial-gradient(circle, rgba(255,255,255,.05) 0 60%, transparent 61%); border-radius: 50%; animation: skelshim 1.5s linear infinite }
+@media (prefers-reduced-motion: reduce) { .grid.skelmode .skel::after { animation: none } .grid.gin .card > * { animation: none !important } .grid.fadeimgs .sprite > img { transition: none } .grid.fadeimgs .sprite { animation: none !important } .grid.out { transition: none } }
 
 /* =====================================================================================================
    New features (extras.js): nav, views, cloud chip, community, friend codes, chat upgrades, install
