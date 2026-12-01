@@ -321,3 +321,13 @@ body[data-skin] { background: var(--bg); }
 #chat .chatmode { padding: 6px 9px; min-width: 0; flex: none }
 #chat .chatmode .cmico { width: 20px; height: 20px }
 #chat .chatmodes { gap: 4px }
+
+/* Global / DMs tabs: identical square boxes, icons the same size and centred (beats the generic '#chat .chathead button' rule) */
+#chat .chathead .chatmode {
+  width: 36px; height: 36px; min-width: 36px; padding: 0; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 8px; background: transparent; gap: 0;
+}
+#chat .chathead .chatmode.on { background: #1a2030 }
+#chat .chathead .chatmode:hover { background: #151b29 }
+#chat .chathead .chatmode .cmico { display: block; width: 22px; height: 22px; margin: 0; object-fit: contain }
