@@ -12,7 +12,7 @@
           "value": "api.pokedex.world"
         }
       ],
-      "destination": "https://ntietoxpxrmssceavqqw.supabase.co/functions/v1/api"
+      "destination": "https://fxdyjlfplvxkjlfmlclo.supabase.co/functions/v1/api"
     },
     {
       "source": "/:path*",
@@ -22,15 +22,15 @@
           "value": "api.pokedex.world"
         }
       ],
-      "destination": "https://ntietoxpxrmssceavqqw.supabase.co/functions/v1/api/:path*"
+      "destination": "https://fxdyjlfplvxkjlfmlclo.supabase.co/functions/v1/api/:path*"
     },
     {
       "source": "/api",
-      "destination": "https://ntietoxpxrmssceavqqw.supabase.co/functions/v1/api"
+      "destination": "https://fxdyjlfplvxkjlfmlclo.supabase.co/functions/v1/api"
     },
     {
       "source": "/api/:path*",
-      "destination": "https://ntietoxpxrmssceavqqw.supabase.co/functions/v1/api/:path*"
+      "destination": "https://fxdyjlfplvxkjlfmlclo.supabase.co/functions/v1/api/:path*"
     },
     {
       "source": "/u/:path*",

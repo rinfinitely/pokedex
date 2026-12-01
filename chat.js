@@ -130,8 +130,9 @@
 (() => {
 'use strict';
 const CFG = {
-  SUPABASE_URL: 'https://ntietoxpxrmssceavqqw.supabase.co',
-  SUPABASE_KEY: 'sb_publishable_-yS8qgSSHpLznTmqNFUd-w_kN8ozcZ0',
+  // previous project (rollback): https://ntietoxpxrmssceavqqw.supabase.co  /  sb_publishable_-yS8qgSSHpLznTmqNFUd-w_kN8ozcZ0
+  SUPABASE_URL: 'https://fxdyjlfplvxkjlfmlclo.supabase.co',
+  SUPABASE_KEY: 'sb_publishable_eqvyW7LmldwZOSXidKGU7Q_81mTVS6B',
   TURNSTILE_SITE_KEY: '',   // was '0x4AAAAAAAFuxfw0q1aDx4tKe' — disabled so signup works; put the key back after fixing CSP + Supabase Turnstile secret
   EMAIL_DOMAIN: 'users.pokedex.world',
   HISTORY: 100,      // messages loaded when you log in / press "Older"
