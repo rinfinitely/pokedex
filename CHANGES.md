@@ -152,3 +152,14 @@ Files changed: app.js, index.html, sw.js (cache versions bumped), CHANGES.md.
 - Regional tab now actually shows cards (Alolan/Galarian/Hisuian/Paldean incl. Paldean Tauros breeds, Galarian Darmanitan modes), each with its own checkbox.
 - Gigantamax/Dynamax stems are recognised regardless of letter case. The overall "Registered species" total no longer double-counts tabs that National Dex already contains.
 Files changed: app.js, more.js, index.html, sw.js.
+
+# National Dex: no costumes + speed
+- National Dex no longer lists costumes (they stay on the Costume tab); it keeps base, alternate/female forms, Megas/Primals, Dynamax and Gigantamax. The overall total counts the Costume tab separately.
+- Tab switching no longer freezes: fitTags() was forcing a layout per card (~2 s on 1,600 cards). It now batches reads/writes and, on big grids, fits tags only as cards scroll into view; off-screen cards also skip layout (content-visibility). Main-thread stall on National Dex went from ~2000 ms to ~100 ms.
+Files changed: app.js, styles.css, index.html, sw.js.
+
+# Tab-switch loading fix
+- Grids now paint the first 100 cards right away (waiting at most 300 ms for the first 24 sprites, down from 600 ms for ~96) and append the rest in 160-card background chunks, so big tabs no longer sit on a stale/empty grid while all cards are built.
+- Gigantamax tab was always empty (code looked for fGIGANTAMAX, the sprite list has fGigantamax); it now lists the 18 Gigantamax Pokémon, normal and shiny.
+- Dynamax tab: pokemon_images.txt and sprites.json contain no Dynamax entries at all, so it now says so instead of a blank "No Pokémon match".
+Files changed: app.js, index.html, sw.js.

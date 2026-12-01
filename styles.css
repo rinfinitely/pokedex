@@ -2640,6 +2640,7 @@ button.primary:hover { filter: brightness(1.08) }
 
 /* Performance: off-screen cards are not laid out until they get near the viewport (National Dex has 1,300+ cards). */
 #grid .card{content-visibility:auto;contain-intrinsic-size:auto 230px}
+<<<<<<< HEAD
 
 
 /* National Dex: Shadow / Purified / Lucky toggles on each card */
@@ -2651,3 +2652,5 @@ button.primary:hover { filter: brightness(1.08) }
 .nchip.on.nc-purified { background: #17394a; border-color: #62d9ef; color: #c9f5ff }
 .nchip.on.nc-lucky { background: #4a3d12; border-color: #ffd84d; color: #fff0a8 }
 #grid .card { contain-intrinsic-size: auto 250px }
+=======
+>>>>>>> 1e6c122 (Add location backgrounds and update app)
