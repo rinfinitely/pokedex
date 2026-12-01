@@ -269,7 +269,7 @@ body[data-skin] { background: var(--bg); }
 /* ===== Chat: docked right-hand sidebar (Mystic Rips look) ===== */
 @media (min-width: 901px) {
   #chat {
-    top: 0; right: 0; bottom: 0; left: auto;
+    top: var(--chatTop, 78px); right: 0; bottom: 0; left: auto;
     width: 318px; height: auto; max-height: none;
     border: 0; border-left: 1px solid #1c2230; border-radius: 0; box-shadow: none;
     background: #0d1017 !important; transition: width .18s;
@@ -316,3 +316,8 @@ body[data-skin] { background: var(--bg); }
 #chat .chatmode { display: inline-flex; align-items: center; gap: 6px }
 #chat .chatmode .cmico { width: 16px; height: 16px; flex: none; object-fit: contain; opacity: .6; transition: opacity .15s }
 #chat .chatmode.on .cmico, #chat .chatmode:hover .cmico { opacity: 1 }
+
+/* icon-only Global / DMs tabs */
+#chat .chatmode { padding: 6px 9px; min-width: 0; flex: none }
+#chat .chatmode .cmico { width: 20px; height: 20px }
+#chat .chatmodes { gap: 4px }

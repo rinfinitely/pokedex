@@ -153,7 +153,7 @@ root.innerHTML = `
  <div class="chathead">
   <button id="chatMin" type="button" title="Collapse / expand chat">💬</button>
   <div class="chattitlewrap">
-  <div class="chatmodes" id="chatModes"><button type="button" class="chatmode on" data-cmode="global"><img class="cmico" src="/chat-global.png" alt="" width="16" height="16" draggable="false">Global</button><button type="button" class="chatmode" data-cmode="dm"><img class="cmico" src="/chat-dm.svg" alt="" width="16" height="16" draggable="false">DMs</button></div>
+  <div class="chatmodes" id="chatModes"><button type="button" class="chatmode on" data-cmode="global" title="Global chat" aria-label="Global chat"><img class="cmico" src="/chat-global.png" alt="" width="20" height="20" draggable="false"></button><button type="button" class="chatmode" data-cmode="dm" title="Direct messages" aria-label="Direct messages"><img class="cmico" src="/chat-dm.svg" alt="" width="20" height="20" draggable="false"></button></div>
   </div>
   <span id="chatWho" class="chatwho"></span>
   <button id="chatClose" type="button" aria-label="Close chat">✕</button>
@@ -186,6 +186,11 @@ root.innerHTML = `
 document.body.append(...root.children);
 const chat = $('#chat'), bubble = $('#chatBubble'), badge = $('#chatBadge');
 document.body.classList.add('haschat');
+/* the chat starts right below the site header (like mysticrips.com) instead of covering the top of the page */
+(() => { const h = document.querySelector('header'); if (!h) return;
+  const set = () => document.documentElement.style.setProperty('--chatTop', Math.round(h.getBoundingClientRect().height) + 'px');
+  set(); addEventListener('resize', set); addEventListener('load', set);
+  if ('ResizeObserver' in window) new ResizeObserver(set).observe(h); })();
 
 /* open / collapse */
 let unread = 0;
