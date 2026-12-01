@@ -153,7 +153,7 @@ root.innerHTML = `
  <div class="chathead">
   <button id="chatMin" type="button" title="Collapse / expand chat">💬</button>
   <div class="chattitlewrap">
-  <div class="chatmodes" id="chatModes"><button type="button" class="chatmode on" data-cmode="global">Global</button><button type="button" class="chatmode" data-cmode="dm">DMs</button></div>
+  <div class="chatmodes" id="chatModes"><button type="button" class="chatmode on" data-cmode="global"><img class="cmico" src="/chat-global.png" alt="" width="16" height="16" draggable="false">Global</button><button type="button" class="chatmode" data-cmode="dm"><img class="cmico" src="/chat-dm.svg" alt="" width="16" height="16" draggable="false">DMs</button></div>
   </div>
   <span id="chatWho" class="chatwho"></span>
   <button id="chatClose" type="button" aria-label="Close chat">✕</button>
