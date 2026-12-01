@@ -179,7 +179,7 @@ root.innerHTML = `
    <div id="cMsgErr" class="chaterr"></div>
    <div id="chatTyping" class="chattyping" aria-live="polite"></div>
    <div id="chatReply" class="chatreply" hidden></div>
-   <form id="chatSend" class="chatsend"><label class="chatfilebtn" title="Add image or GIF"><input id="cFile" type="file" accept="image/*,.gif,image/gif" hidden><span>+</span></label><input id="cText" maxlength="${CFG.MAX_LEN}" placeholder="Message everyone…" autocomplete="off"><button class="chatprimary" type="submit">Send</button></form>
+   <form id="chatSend" class="chatsend"><label class="chatfilebtn" title="Add image or GIF"><input id="cFile" type="file" accept="image/*,.gif,image/gif" hidden><span>+</span></label><input id="cText" maxlength="${CFG.MAX_LEN}" placeholder="Say something" autocomplete="off"><button class="chatprimary chatplane" type="submit" aria-label="Send"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M2.5 20.5 22 12 2.5 3.5l.01 6.6L15 12 2.51 13.9z"/></svg></button></form>
   </div>
  </div>
 </aside>`;
@@ -450,6 +450,7 @@ function mkMsg(m, cont) {
     btn('🔨', 'Ban this user (username stays claimed)', () => banUser(m.user_id, m.username));
     btn('☠', 'Delete account (frees username)', () => deleteAccount(m.user_id, m.username));
   }
+  if (!cont) { const av = mk('span', 'cav', ((m.username || nameFor(m.user_id) || 'u').trim()[0] || 'u').toUpperCase()); av.setAttribute('aria-hidden', 'true'); row.append(av); }
   row.append(top, quoteEl(m), bodyEl(m.body), act);
   return row;
 }
@@ -1327,7 +1328,7 @@ function setChatMode(m, peer) {
     loadDms();
   } else {
     if (title) title.textContent = 'Global';
-    if (inp) inp.placeholder = 'Message everyone…';
+    if (inp) inp.placeholder = 'Say something';
     render();
   }
 }
