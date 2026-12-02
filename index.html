@@ -1,75 +1,388 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><base href="/"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0a0f"><link rel="manifest" href="/manifest.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="GO Dex"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>GO Pokédex Tracker</title>
-<link rel="icon" type="image/png" href="/favicon.png"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preconnect" href="https://raw.githubusercontent.com"><link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin><link rel="preconnect" href="https://pokeapi.co" crossorigin><link rel="dns-prefetch" href="https://files.catbox.moe"><link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/oxanium/v6/RrQPboN_4yJ0JmiMUW7sIGjd1IA9G81JfkiLD3U.woff2"><link rel="stylesheet" href="/styles.css?v=20261130h"><link rel="stylesheet" href="/features.css?v=20261106p"><link rel="stylesheet" href="/theme.css?v=20261106p"><link rel="stylesheet" href="/pgtrade.css?v=11"><link rel="stylesheet" href="/more.css?v=20261201d"></head>
-<body class="haschat"><script>try{if(localStorage.getItem('pokedexChat.min')==='1')document.body.classList.add('chatmin');var p=location.pathname||'/';if(/^\/u\//.test(p)||/^#u=/.test(location.hash||'')){document.body.dataset.view='social'}}catch(e){}</script>
-<header><div class="brand"><div class="logo"><img src="/favicon.svg" alt="" width="42" height="42"></div><div><h1>GO Pokédex Tracker</h1><div class="sub">Your Pokémon GO collection, organized by National Pokédex</div></div></div><button class="installbtn" id="installBtn" type="button" hidden title="Install this site as an app">📲 Install app</button><a class="donate" id="donateBtn" href="https://www.patreon.com/cw/rinfinite/membership" target="_blank" rel="noopener noreferrer" title="Help cover hosting costs">☕ Support this site</a></header>
-<main class="wrap">
-<nav class="viewbar" id="viewbar"><button class="viewbtn active" data-view="dex" type="button">📖 Pokédex</button><button class="viewbtn" data-view="dashboard" type="button">📊 Dashboard</button><button class="viewbtn" data-view="matches" type="button">🔁 Matches <span class="ttabN" id="matchTabN" hidden></span></button><button class="viewbtn" data-view="list" type="button">🖼 List Generator</button><button class="viewbtn" data-view="community" type="button">🏆 Community</button><button class="viewbtn" data-view="codes" type="button">🤝 Friend codes</button><button class="viewbtn" data-view="suggestions" type="button">💡 Suggestions</button><button class="viewbtn" data-view="social" type="button">🌐 Social</button><span class="viewtools"><button class="cloudstat" id="cloudStat" type="button" data-state="off">☁ Sign in to sync</button></span></nav>
-<div class="stats dexonly">
- <div class="stat"><small>Registered species</small><strong id="caughtCount">0 / 3484</strong><div class="progress"><i id="caughtBar"></i></div></div>
- <div class="stat"><small>Pokédex completion</small><strong id="percent">0%</strong><div class="progress"><i id="percentBar"></i></div></div>
- <div class="stat"><small>Shiny registered</small><strong id="shinyCount">0</strong><div class="progress"><i id="shinyBar"></i></div></div>
- <div class="stat"><small>Special registrations</small><strong id="specialCount">0</strong><div class="progress"><i id="specialBar"></i></div></div>
+  <meta charset="UTF-8" />
+  <base href="/" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>pokedex.world — Pokémon GO Tracker</title>
+  <meta name="description" content="Track National, Shiny, Lucky, XXL/XXS, Location & Special Backgrounds, Dynamax, Gigantamax, Mega, Shadow, Purified, 100%, Costumes and more in Pokémon GO." />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#0b0f1a" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] } } }
+    }
+  </script>
+  <style>
+    :root { color-scheme: dark; }
+    body { background: #0b0f1a; }
+
+    /* ~6 cards/row like dittobase; larger tiles + bigger sprites */
+    .dex-grid    { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: .875rem; }
+    .bg-grid     { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .75rem; }
+    .detail-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; }
+    @media (max-width: 640px) {
+      .dex-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .625rem; }
+      .bg-grid  { grid-template-columns: repeat(2, 1fr); gap: .5rem; }
+    }
+    @media (max-width: 400px) {
+      .dex-grid { grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+    }
+    @media (min-width: 1400px) {
+      .dex-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+    }
+
+    /* Large grids: skip rendering for off-screen cards */
+    .poke-card, .bg-card { content-visibility: auto; contain-intrinsic-size: 168px 200px; }
+    .bg-card { contain-intrinsic-size: 220px 210px; }
+    .poke-card, .bg-card { transition: transform .15s ease, border-color .15s ease, opacity .2s ease; }
+    .poke-card:hover, .bg-card:hover { transform: translateY(-3px); }
+    .dex-grid > .poke-card:hover { border-color: rgba(100, 116, 139, 0.8); background: rgba(30, 41, 59, 0.85); }
+    .poke-card:focus-visible, .bg-card:focus-visible, .chk:focus-visible, .tab-btn:focus-visible {
+      outline: 2px solid #818cf8; outline-offset: 2px;
+    }
+
+    /* Pokémon tiles — dittobase proportions: tall card, large sprite, name under */
+    .dex-grid > .poke-card {
+      height: 200px;
+      padding: 1.5rem .75rem .75rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-sizing: border-box;
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px solid rgba(51, 65, 85, 0.45);
+      border-radius: 1rem;
+    }
+    @media (min-width: 1400px) {
+      .dex-grid > .poke-card { height: 230px; padding-top: 1.75rem; }
+    }
+    .dex-grid > .poke-card .poke-dex {
+      position: absolute;
+      top: .7rem;
+      left: .75rem;
+      font-size: 11px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: #94a3b8;
+      line-height: 1;
+      letter-spacing: 0.01em;
+    }
+    .dex-grid > .poke-card .poke-sprite {
+      width: 120px;
+      height: 120px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: .15rem;
+    }
+    @media (min-width: 1400px) {
+      .dex-grid > .poke-card .poke-sprite { width: 140px; height: 140px; }
+    }
+    @media (max-width: 640px) {
+      .dex-grid > .poke-card { height: 176px; padding: 1.25rem .5rem .625rem; }
+      .dex-grid > .poke-card .poke-sprite { width: 100px; height: 100px; }
+    }
+    .dex-grid > .poke-card .poke-sprite img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      image-rendering: auto;
+      image-rendering: high-quality;
+    }
+    .dex-grid > .poke-card .poke-name {
+      margin-top: auto;
+      width: 100%;
+      min-height: 2.6em;
+      padding: 0 .35rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.3;
+      color: #e2e8f0;
+    }
+    .dex-grid > .poke-card .poke-name span {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+      max-width: 100%;
+    }
+    /* Collect checkbox — subtle corner control */
+    .dex-grid > .poke-card .chk {
+      width: 1.25rem;
+      height: 1.25rem;
+      border-radius: .35rem;
+    }
+
+    /* Background cards — identical height: fixed image ratio + fixed body block */
+    .bg-card {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      height: 100%;
+    }
+    .bg-card .bg-preview {
+      aspect-ratio: 16 / 10;
+      width: 100%;
+      flex-shrink: 0;
+      background: #020617;
+      overflow: hidden;
+    }
+    .bg-card .bg-preview img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      object-position: top;
+      display: block;
+    }
+    .bg-card .bg-body {
+      flex: 1 0 auto;
+      height: 4.5rem;          /* fixed so every card is the same height */
+      min-height: 4.5rem;
+      max-height: 4.5rem;
+      padding: .625rem .75rem .75rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-sizing: border-box;
+    }
+    .bg-card .bg-title {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.25;
+      height: 2.5em;           /* always reserve 2 lines */
+      color: #f1f5f9;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+    .bg-card .bg-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: .35rem;
+      margin-top: .25rem;
+    }
+    .bg-card .bg-count {
+      display: inline-flex;
+      align-items: center;
+      gap: .3rem;
+      font-size: 12px;
+      color: #94a3b8;
+      line-height: 1;
+    }
+    .bg-card .bg-count svg { width: 13px; height: 13px; opacity: .85; flex-shrink: 0; }
+
+    /* Collected state lives in aria-pressed so screen readers and CSS agree */
+    .poke-card[aria-pressed="true"], .bg-card[data-caught="true"] { box-shadow: 0 0 0 2px rgba(16,185,129,.85); opacity: 1; }
+    .poke-card[aria-pressed="false"] { opacity: .7; }
+    .bg-card[data-caught="false"] { opacity: .85; }
+    .chk {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 1.1rem; height: 1.1rem; border-radius: .3rem; border: 1px solid #64748b;
+      background: rgba(15,23,42,.7); color: transparent; font-size: 10px; font-weight: 700;
+    }
+    [aria-pressed="true"] > .chk, [aria-pressed="true"] .chk, .chk[aria-pressed="true"] {
+      background: #10b981; border-color: #34d399; color: #fff;
+    }
+    .bg-card .chk { width: 1.5rem; height: 1.5rem; font-size: 13px; cursor: pointer; }
+
+    .progress-bar { transition: width .35s cubic-bezier(.4,0,.2,1); }
+    .sprite-hq { image-rendering: auto; image-rendering: high-quality; width: 100%; height: 100%; object-fit: contain; }
+    .scrollbar-thin::-webkit-scrollbar { height: 4px; width: 4px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    .toast { animation: slideUp .25s ease; }
+    @keyframes slideUp { from { transform: translateY(16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .tab-btn { white-space: nowrap; border: 1px solid transparent; transition: background .15s, color .15s, border-color .15s; }
+    .tab-btn.active { background: linear-gradient(135deg,#4f46e5,#7c3aed); color: #fff; box-shadow: 0 0 0 1px rgba(99,102,241,.4), 0 4px 14px rgba(79,70,229,.25); }
+    .tab-btn:not(.active):hover { background: #1e293b; border-color: #334155; }
+    .tab-pct { font-size: 9px; opacity: .65; margin-left: .35rem; }
+
+    #appShell { display: flex; min-height: 100vh; }
+    #mainCol { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    #chatPanel { width: 320px; flex-shrink: 0; border-left: 1px solid rgba(51,65,85,.8); background: #0c1220; display: flex; flex-direction: column; height: 100vh; position: sticky; top: 0; }
+    #chatPanel.hidden { display: none; }
+    @media (max-width: 1023px) {
+      #chatPanel { display: none; }
+      #chatPanel.open { display: flex; position: fixed; right: 0; top: 0; bottom: 0; z-index: 60; box-shadow: -8px 0 30px rgba(0,0,0,.5); max-width: 92vw; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  </style>
+</head>
+<body class="font-sans text-slate-100 min-h-screen antialiased">
+
+<!-- Auth gate -->
+<div id="authGate" class="hidden fixed inset-0 z-[100] bg-[#0b0f1a] flex items-center justify-center p-4 overflow-y-auto">
+  <div class="w-full max-w-sm rounded-2xl border border-slate-700/80 bg-slate-900/90 shadow-2xl shadow-black/40 p-6">
+    <div class="flex items-center gap-3 mb-5">
+      <img src="favicon.png" alt="" class="w-10 h-10 rounded-lg" />
+      <div>
+        <div class="text-lg font-bold">pokedex.world</div>
+        <div class="text-xs text-slate-500">Create an account or log in to track your collection</div>
+      </div>
+    </div>
+    <div class="flex gap-1 mb-4 p-1 rounded-xl bg-slate-800/80" role="tablist">
+      <button id="authTabLogin" type="button" role="tab" class="flex-1 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white transition">Log in</button>
+      <button id="authTabRegister" type="button" role="tab" class="flex-1 py-1.5 rounded-lg text-xs font-medium text-slate-300 transition">Create account</button>
+    </div>
+    <p id="authError" role="alert" class="hidden text-xs text-red-400 mb-3"></p>
+    <p id="authInfo" class="hidden text-xs text-emerald-400 mb-3"></p>
+
+    <form id="authLoginForm" class="space-y-3">
+      <div>
+        <label for="loginUser" class="text-[11px] text-slate-500">Username</label>
+        <input id="loginUser" autocomplete="username" required class="mt-1 w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-indigo-500" />
+      </div>
+      <div>
+        <label for="loginPass" class="text-[11px] text-slate-500">Password</label>
+        <input id="loginPass" type="password" autocomplete="current-password" required class="mt-1 w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-indigo-500" />
+      </div>
+      <button id="authLoginBtn" type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold transition disabled:opacity-60">Log in</button>
+    </form>
+
+    <form id="authRegisterForm" class="space-y-3 hidden">
+      <div>
+        <label for="regUser" class="text-[11px] text-slate-500">Username (3–20 letters, numbers, underscore)</label>
+        <input id="regUser" autocomplete="username" required maxlength="20" class="mt-1 w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-indigo-500" />
+      </div>
+      <div>
+        <label for="regPass" class="text-[11px] text-slate-500">Password (min 6 characters)</label>
+        <input id="regPass" type="password" autocomplete="new-password" required class="mt-1 w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-indigo-500" />
+      </div>
+      <div>
+        <label for="regPass2" class="text-[11px] text-slate-500">Confirm password</label>
+        <input id="regPass2" type="password" autocomplete="new-password" required class="mt-1 w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-indigo-500" />
+      </div>
+      <button id="authRegisterBtn" type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold transition disabled:opacity-60">Create account</button>
+    </form>
+
+    <button id="authGuestBtn" type="button" class="hidden mt-4 w-full py-2 rounded-xl border border-slate-700 text-xs text-slate-300 hover:bg-slate-800 transition">Continue as guest (saved on this device only)</button>
+    <p class="mt-3 text-[10px] text-slate-600 text-center">No email required · There is no password recovery, so keep your password safe</p>
+  </div>
 </div>
-<div class="panel toolbar dexonly">
- <input id="search" placeholder="Search Pokémon or Pokédex number…">
- <select id="generation"><option value="all">All generations</option></select>
- <select id="type"><option value="all">All types</option></select>
- <select id="status"><option value="all">All Pokémon</option><option value="caught">Registered</option><option value="missing">Not registered</option><option value="shiny">Shiny registered</option><option value="special">Has special registration</option><option value="shadow">Shadow</option><option value="purified">Purified</option><option value="mega">Mega</option><option value="dynamax">Dynamax / Gigantamax</option><option value="lucky">Lucky</option><option value="nundo">Nundo (0% IV)</option><option value="costume">Costume / special form</option></select>
- <select id="formView" title="Show forms"><option value="all">Forms: all cards</option><option value="forms">Forms only</option><option value="base">Base only (no form)</option></select>
- <select id="formSort" title="Sort"><option value="dex">Sort: Pokédex order</option><option value="form">Sort: by form name</option><option value="missing">Sort: missing first</option><option value="owned">Sort: registered first</option></select>
- <button id="export">Export backup</button><button id="import">Import backup</button><button id="reset">Reset</button>
- <input id="file" type="file" accept="application/json" hidden>
+
+<div id="appShell" class="hidden">
+  <div id="mainCol">
+
+  <div id="announceBar" class="hidden"></div>
+
+  <header class="sticky top-0 z-50 bg-[#0b0f1a]/95 backdrop-blur-md border-b border-slate-800/80">
+    <div class="w-full px-2 sm:px-3 lg:px-4 pt-3">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <div class="flex items-center gap-3">
+          <img src="favicon.png" alt="" class="w-9 h-9 rounded-lg shadow" />
+          <div>
+            <div class="text-lg font-bold tracking-tight leading-none">pokedex.world</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Pokémon GO collection tracker</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="syncStatus" class="text-[11px] text-slate-500 hidden sm:inline" aria-live="polite"></span>
+          <span id="currentUser" class="text-xs text-slate-300 hidden sm:inline"></span>
+          <button id="btnChatToggle" class="lg:hidden px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">Chat</button>
+          <div class="relative">
+            <button id="btnMenu" aria-haspopup="true" aria-expanded="false" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">Menu ▾</button>
+            <div id="menuPanel" class="hidden absolute right-0 mt-1 w-44 rounded-xl border border-slate-700 bg-slate-900 shadow-xl p-1 z-50">
+              <button id="btnExport" class="w-full text-left px-3 py-2 text-xs rounded-lg hover:bg-slate-800">Export backup</button>
+              <button id="btnImport" class="w-full text-left px-3 py-2 text-xs rounded-lg hover:bg-slate-800">Import backup</button>
+              <button id="btnReset" class="w-full text-left px-3 py-2 text-xs rounded-lg hover:bg-red-900/50 text-red-300">Reset all progress</button>
+            </div>
+          </div>
+          <button id="btnLogout" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-600 hover:bg-indigo-500 transition">Log out</button>
+        </div>
+      </div>
+      <nav id="viewNav" class="flex gap-1 overflow-x-auto scrollbar-thin pb-2" aria-label="Sections"></nav>
+      <div id="dexFilters" class="flex flex-wrap items-center gap-2 pb-2">
+        <div class="relative flex-1 min-w-[180px]">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm" aria-hidden="true">⌕</span>
+          <input id="search" type="search" aria-label="Search" placeholder="Search Pokémon, background, or number..."
+            class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900/80 border border-slate-700/80 focus:border-indigo-500 focus:outline-none text-sm placeholder:text-slate-500" />
+        </div>
+        <select id="genFilter" aria-label="Generation" class="px-3 py-2 rounded-xl bg-slate-900/80 border border-slate-700/80 text-sm focus:outline-none focus:border-indigo-500">
+          <option value="all">All generations</option>
+          <option value="1">Gen 1</option><option value="2">Gen 2</option><option value="3">Gen 3</option>
+          <option value="4">Gen 4</option><option value="5">Gen 5</option><option value="6">Gen 6</option>
+          <option value="7">Gen 7</option><option value="8">Gen 8</option><option value="9">Gen 9</option>
+        </select>
+        <label class="flex items-center gap-2 text-sm cursor-pointer select-none px-3 py-2 rounded-xl bg-slate-900/80 border border-slate-700/80 hover:border-slate-600 transition">
+          <input id="missingOnly" type="checkbox" class="rounded border-slate-600 bg-slate-800 text-indigo-500 focus:ring-indigo-500" />
+          Missing only
+        </label>
+        <div class="flex items-center gap-2 ml-auto min-w-[160px]">
+          <div class="text-right">
+            <div id="progressLabel" class="text-[10px] text-slate-500">National Dex</div>
+            <div class="text-xs font-medium"><span id="progressText">0 / 0</span> <span id="progressPct" class="text-slate-500">0%</span></div>
+          </div>
+          <div class="w-24 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="progressBar" class="progress-bar h-full bg-gradient-to-r from-indigo-500 to-violet-400 rounded-full" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="dexTabsWrap" class="w-full px-2 sm:px-3 lg:px-4 border-t border-slate-800/50">
+      <div id="trackTabs" role="tablist" class="flex gap-1 overflow-x-auto scrollbar-thin py-2"></div>
+    </div>
+  </header>
+
+  <div id="status" class="w-full px-4 py-20 text-center text-slate-400 hidden">
+    <div class="inline-block w-9 h-9 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mb-3"></div>
+    <p class="text-sm">Loading pokedex.world…</p>
+  </div>
+
+  <main class="w-full px-2 sm:px-3 lg:px-4 py-4 pb-24 flex-1">
+    <div id="grid" class="dex-grid"></div>
+    <div id="viewRoot" class="hidden max-w-5xl mx-auto"></div>
+  </main>
+
+  <footer class="border-t border-slate-800/80 py-4 text-center text-xs text-slate-600">
+    <span class="font-medium text-slate-400">pokedex.world</span>
+    · GitHub sprites + background catalog · Not affiliated with Niantic
+  </footer>
+  </div><!-- /mainCol -->
+
+  <aside id="chatPanel" class="hidden" aria-label="Global chat">
+    <div class="px-3 py-3 border-b border-slate-800/80 flex items-center justify-between">
+      <div>
+        <div class="text-sm font-semibold">Global Chat</div>
+        <div class="text-[10px] text-slate-500">pokedex.world community</div>
+      </div>
+      <button id="chatClose" class="lg:hidden text-slate-400 hover:text-white text-lg leading-none px-2" aria-label="Close chat">×</button>
+    </div>
+    <div id="chatMessages" class="flex-1 overflow-y-auto scrollbar-thin px-3 py-3 space-y-2.5" aria-live="polite"></div>
+    <form id="chatForm" class="p-3 border-t border-slate-800/80 flex gap-2">
+      <input id="chatInput" type="text" maxlength="300" aria-label="Message" placeholder="Say something…" autocomplete="off"
+        class="flex-1 min-w-0 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm focus:outline-none focus:border-indigo-500" />
+      <button id="chatSend" type="submit" class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-medium transition">Send</button>
+    </form>
+  </aside>
 </div>
-<div class="sectionhead dexonly"><b id="listTitle">All Pokémon</b><div class="headright"><span id="genCount" class="gencount" hidden><span id="genCountText"></span><i class="genbar"><i id="genCountBar"></i></i></span><button id="checkAll" class="checkall" type="button" hidden>✓ Check all</button><span id="shown"><i class="spin"></i>Loading Pokédex…</span></div></div>
-<div class="grid dexonly" id="grid" aria-busy="true"><i class="skel"></i><i class="skel"></i><i class="skel"></i><i class="skel"></i><i class="skel"></i><i class="skel"></i><i class="skel"></i><i class="skel"></i><i class="skel"></i><i class="skel"></i><i class="skel"></i><i class="skel"></i><i class="skel"></i><i class="skel"></i></div>
-<div id="tradeView" class="tradeonly">
- <div id="sharedBox"></div>
- <div class="panel tradebar"><div><b>Trade lists</b><div class="muted">Keep track of what you’re hunting for and what you can trade away. Saved in this browser.</div></div><div class="tradebtns"><button id="tCopy" type="button">Copy as text</button><button id="tLink" type="button">Copy share link</button><button id="tImg" type="button">Save as image</button><button id="tClear" type="button">Clear lists</button></div></div>
- <div class="tdashhead"><div><h2>Dashboard</h2><div class="muted">Manage your trade pair and find matches</div></div><button class="pgbtn js-openpair" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> New Trade Pair</button></div>
- <div class="tstats"><div class="tstat"><small>TRADE PAIRS</small><div><b id="tsPairs">0</b> <span>/ 10</span></div></div><div class="tstat"><small>TOTAL POKEMON</small><div><b id="tsTotal">0</b></div></div><div class="tstat"><small>LAST ACTIVE</small><div><b id="tsLast">—</b></div></div></div>
- <div id="pairBoard"></div>
- <div id="listGen"></div>
- <datalist id="tdl"></datalist>
-</div>
-<div id="adminView" class="adminonly"></div>
-<div id="communityView" class="xonly"></div>
-<div id="codesView" class="xonly"></div>
-<div id="suggestionsView" class="xonly"></div>
-<div id="socialView" class="xonly"></div>
-</main>
-<div class="modalback" id="modal"><div class="modal"><h2 id="modalTitle">Custom entry</h2><p id="modalDesc">Add a form or costume to this Pokémon's personal checklist.</p><input id="customName" placeholder="e.g. Alolan form / Party Hat"><div class="modalactions"><button id="cancel">Cancel</button><button class="primary" id="saveCustom">Add entry</button></div></div></div>
-<div class="pairback" id="pairModal" hidden><div class="pairmodal" role="dialog" aria-modal="true" aria-labelledby="pairTitle">
- <div class="pairhead"><h2 id="pairTitle">Create Trade Pair</h2><button class="pairx" id="pairX" type="button" aria-label="Close">✕</button></div>
- <div class="pairbody">
-  <section class="dsec" data-dlist="offer">
-   <div class="dhead"><h2>For Trade</h2><span class="dcount" id="offerN"></span></div>
-   <label class="dsearch"><svg class="dsico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="pk-search" type="search" placeholder="Search by name or dex number…" autocomplete="off" aria-label="Search For Trade"></label>
-   <div class="chips pk-chips"></div>
-   <div class="pickgrid pk-grid" aria-label="For Trade picker"></div>
-   <div class="pickfoot"><span class="pk-count"></span><button class="pk-clear" type="button">Clear all</button></div>
-  </section>
-  <div class="dswap" aria-hidden="true"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg></span></div>
-  <section class="dsec" data-dlist="want">
-   <div class="dhead"><h2>Looking For</h2><span class="dcount" id="wantN"></span></div>
-   <label class="dsearch"><svg class="dsico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="pk-search" type="search" placeholder="Search by name or dex number…" autocomplete="off" aria-label="Search Looking For"></label>
-   <div class="chips pk-chips"></div>
-   <div class="pickgrid pk-grid" aria-label="Looking For picker"></div>
-   <div class="pickfoot"><span class="pk-count"></span><button class="pk-clear" type="button">Clear all</button></div>
-  </section>
-  <label class="pairlabel" for="pairNote">Note <span class="muted">(optional)</span><span class="pairmax" id="pairNoteN">200</span></label>
-  <textarea id="pairNote" maxlength="200" rows="2" placeholder="e.g. Trinket for trinket only, lucky trades preferred"></textarea>
-  <div class="muted pairhelp">Shown on this pair wherever people see it — matches and your profile.</div>
-  <div class="pairactions"><button class="pgbtn" id="pairCreate" type="button">Create</button><button class="pgbtn ghost" id="pairCancel" type="button">Cancel</button></div>
- </div>
-</div></div>
-<script src="/data.js?v=20261127b"></script><script src="/app.js?v=20261130h"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
-<script src="/chat.js?v=20261201e"></script><script src="/extras.js?v=20261129b"></script><script src="/features.js?v=20261201e"></script><script src="/more.js?v=20261130h"></script>
-<script src="/background.js?v=3"></script>
-<script src="/particles.js?v=5"></script></body></html>
+
+<!-- Banned screen (shown by social.js) -->
+<div id="banScreen" class="hidden fixed inset-0 z-[120] bg-[#0b0f1a] flex items-center justify-center p-4 overflow-y-auto"></div>
+<div id="modalRoot"></div>
+
+<input type="file" id="importFile" accept="application/json,.json" class="hidden" />
+<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[110] hidden"></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script defer src="app.js"></script>
+<script defer src="social.js"></script>
+<script defer src="trading.js"></script>
+<script defer src="admin.js"></script>
+</body>
+</html>

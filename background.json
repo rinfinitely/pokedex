@@ -646,10 +646,10 @@
     "pm914.s.icon.png"
   ],
   "Special/Dia_De_Muertos.png": [
-    "pm104.cCempasúchil_Crown.icon.png",
-    "pm104.cCempasúchil_Crown.s.icon.png",
-    "pm105.cCempasúchil_Crown.icon.png",
-    "pm105.cCempasúchil_Crown.s.icon.png"
+    "pm104.cCempas\u00fachil_Crown.icon.png",
+    "pm104.cCempas\u00fachil_Crown.s.icon.png",
+    "pm105.cCempas\u00fachil_Crown.icon.png",
+    "pm105.cCempas\u00fachil_Crown.s.icon.png"
   ],
   "Special/Duel_Destiny.png": [
     "pm280.icon.png",
@@ -1887,8 +1887,8 @@
     "pm9.fMega.s.icon.png",
     "pm20.cParty_Hat.icon.png",
     "pm20.cParty_Hat.s.icon.png",
-    "pm25.cProfessor_Willow’s_Assistant.icon.png",
-    "pm25.cProfessor_Willow’s_Assistant.s.icon.png",
+    "pm25.cProfessor_Willow\u2019s_Assistant.icon.png",
+    "pm25.cProfessor_Willow\u2019s_Assistant.s.icon.png",
     "pm25.cLeaf's_Hat.icon.png",
     "pm25.cLeaf's_Hat.s.icon.png",
     "pm25.cRed's_Hat.icon.png",
@@ -2117,8 +2117,8 @@
     "pm9.fMega.s.icon.png",
     "pm20.cParty_Hat.icon.png",
     "pm20.cParty_Hat.s.icon.png",
-    "pm25.cProfessor_Willow’s_Assistant.icon.png",
-    "pm25.cProfessor_Willow’s_Assistant.s.icon.png",
+    "pm25.cProfessor_Willow\u2019s_Assistant.icon.png",
+    "pm25.cProfessor_Willow\u2019s_Assistant.s.icon.png",
     "pm25.cLeaf's_Hat.icon.png",
     "pm25.cLeaf's_Hat.s.icon.png",
     "pm25.cRed's_Hat.icon.png",
@@ -2343,8 +2343,8 @@
     "pm9.fMega.s.icon.png",
     "pm20.cParty_Hat.icon.png",
     "pm20.cParty_Hat.s.icon.png",
-    "pm25.cProfessor_Willow’s_Assistant.icon.png",
-    "pm25.cProfessor_Willow’s_Assistant.s.icon.png",
+    "pm25.cProfessor_Willow\u2019s_Assistant.icon.png",
+    "pm25.cProfessor_Willow\u2019s_Assistant.s.icon.png",
     "pm25.cLeaf's_Hat.icon.png",
     "pm25.cLeaf's_Hat.s.icon.png",
     "pm25.cRed's_Hat.icon.png",
@@ -3110,7 +3110,7 @@
     "pm700.cExplorer_Hat.icon.png",
     "pm700.cExplorer_Hat.s.icon.png"
   ],
-  "Location/Cité_de_l'Espace.png": [
+  "Location/Cit\u00e9_de_l'Espace.png": [
     "pm25.icon.png",
     "pm25.s.icon.png",
     "pm25.cAstronaut.icon.png",
@@ -5025,8 +5025,8 @@
   "Location/Pokemon_Center_GO_Lab.png": [
     "pm25.icon.png",
     "pm25.s.icon.png",
-    "pm25.cProfessor_Willow’s_Assistant.icon.png",
-    "pm25.cProfessor_Willow’s_Assistant.s.icon.png",
+    "pm25.cProfessor_Willow\u2019s_Assistant.icon.png",
+    "pm25.cProfessor_Willow\u2019s_Assistant.s.icon.png",
     "pm26.icon.png",
     "pm26.s.icon.png",
     "pm26.fMega_X.icon.png",
