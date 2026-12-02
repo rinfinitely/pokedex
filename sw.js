@@ -1,72 +1,90 @@
-/* pokedex.world service worker — offline shell + sprite cache.
-   Bump VERSION when you deploy changes. Never touches Supabase (auth/API/realtime) traffic. */
-const VERSION = 'v1';
-const SHELL_CACHE = 'pdx-shell-' + VERSION;
-const DATA_CACHE = 'pdx-data-' + VERSION;
-const IMG_CACHE = 'pdx-img-v1';
-const IMG_MAX = 4000;
-const SHELL = ['/', '/index.html', '/app.js', '/social.js', '/trading.js', '/admin.js', '/config.js',
-  '/favicon.png', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/manifest.webmanifest'];
-const DATA = ['/pokemon_catalog.json', '/background.json', '/unreleased_data.json'];
+/* Service worker.
+   1) Image cache: sprites/backgrounds from the image host are saved the first time they load, so later visits need no network.
+   2) App shell cache: the site's own files are kept so the installed app opens instantly and still opens offline
+      (stale-while-revalidate: you get the saved copy immediately and the fresh one is stored for next time).
+   Supabase / Discord and every other API request is never touched. Bump SHELL / CACHE to force a refresh. */
+const CACHE = 'pokedex-images-v5';
+<<<<<<< HEAD
+const SHELL = 'pokedex-shell-v20261130h';
+=======
+const SHELL = 'pokedex-shell-v20261130a';
+>>>>>>> 1e6c122 (Add location backgrounds and update app)
+const IMG_PATH = /^\/(rinfinitely\/pokedex\/main\/(sprites|backgrounds)|Normal|Shiny|Backgrounds|normal|shiny|backgrounds|icons?)\//i;
+const PRECACHE = ['/', '/index.html', '/styles.css', '/theme.css', '/pgtrade.css', '/more.css', '/manifest.webmanifest', '/favicon.svg', '/favicon.png', '/icon-192.png', '/icon-512.png', '/shadow-aura.png', '/lucky-aura.png'];
 
-self.addEventListener('install', (e) => {
-  e.waitUntil((async () => {
-    const s = await caches.open(SHELL_CACHE), d = await caches.open(DATA_CACHE);
-    await Promise.all([...SHELL.map(u => s.add(u).catch(() => {})), ...DATA.map(u => d.add(u).catch(() => {}))]);
-    self.skipWaiting();
-  })());
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(SHELL).then(c => Promise.all(PRECACHE.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
 });
+self.addEventListener('activate', e => e.waitUntil(
+  caches.keys().then(ks => Promise.all(ks.filter(k => (k.startsWith('pokedex-images-') && k !== CACHE) || (k.startsWith('pokedex-shell-') && k !== SHELL)).map(k => caches.delete(k))))
+    .then(() => self.clients.claim())
+));
 
-self.addEventListener('activate', (e) => {
-  e.waitUntil((async () => {
-    const keep = [SHELL_CACHE, DATA_CACHE, IMG_CACHE];
-    for (const k of await caches.keys()) if (!keep.includes(k)) await caches.delete(k);
-    await self.clients.claim();
-  })());
-});
-
-async function networkFirst(req, cacheName, fallbackUrl) {
-  const c = await caches.open(cacheName);
-  try {
-    const res = await fetch(req);
-    if (res.ok) c.put(req, res.clone());
-    return res;
-  } catch (err) {
-    return (await c.match(req)) || (fallbackUrl && (await c.match(fallbackUrl))) || Response.error();
-  }
-}
-async function staleWhileRevalidate(req, cacheName) {
-  const c = await caches.open(cacheName);
-  const hit = await c.match(req);
-  const net = fetch(req).then(res => { if (res.ok) c.put(req, res.clone()); return res; }).catch(() => null);
-  return hit || (await net) || Response.error();
-}
-async function trimImages(c) {
-  const keys = await c.keys();
-  if (keys.length > IMG_MAX) for (const k of keys.slice(0, keys.length - IMG_MAX)) await c.delete(k);
-}
-async function cacheFirstImage(req) {
-  const c = await caches.open(IMG_CACHE);
-  const hit = await c.match(req);
-  if (hit) return hit;
-  try {
-    const res = await fetch(req);
-    if (res.ok || res.type === 'opaque') { c.put(req, res.clone()); trimImages(c); }
-    return res;
-  } catch { return Response.error(); }
-}
-
-self.addEventListener('fetch', (e) => {
+self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.hostname.endsWith('supabase.co') || url.hostname.endsWith('supabase.in')) return;
 
-  if (url.origin === location.origin) {
-    if (req.mode === 'navigate') return e.respondWith(networkFirst(new Request('/index.html'), SHELL_CACHE, '/index.html'));
-    if (url.pathname.endsWith('.json')) return e.respondWith(staleWhileRevalidate(req, DATA_CACHE));
-    if (url.pathname.endsWith('.png')) return e.respondWith(staleWhileRevalidate(req, SHELL_CACHE));
-    return e.respondWith(networkFirst(req, SHELL_CACHE));
+  // same-origin: the app itself
+  if (url.origin === self.location.origin) {
+    if (req.mode === 'navigate') {          // pages: network first (always fresh when online), saved copy when offline
+      e.respondWith(fetch(req).then(res => { const copy = res.clone(); caches.open(SHELL).then(c => c.put('index.html', copy)).catch(() => {}); return res; })
+        .catch(() => caches.match('index.html').then(r => r || caches.match('./'))));
+      return;
+    }
+    /* Versioned JS/CSS (…js?v=123): the URL changes whenever the file changes, so the saved copy is always the right one.
+       Serve it straight from cache (no network wait); a new ?v= number is simply a cache miss and gets downloaded once. */
+    if (/\.(js|css)$/i.test(url.pathname) && url.searchParams.has('v')) {
+      e.respondWith(caches.open(SHELL).then(async c => {
+        const hit = await c.match(req);
+        if (hit) return hit;
+        try { const res = await fetch(req); if (res && res.ok) c.put(req, res.clone()).catch(() => {}); return res; }
+        catch { return Response.error(); }
+      }));
+      return;
+    }
+    if (/\.(js|css|png|svg|json|webmanifest|txt|woff2?)$/i.test(url.pathname)) {
+      /* Network-first for JS/CSS so code updates always apply; fall back to cache offline */
+      e.respondWith(caches.open(SHELL).then(async c => {
+        try {
+          const res = await fetch(req);
+          if (res && res.ok) c.put(req, res.clone()).catch(() => {});
+          return res;
+        } catch {
+          return (await c.match(req)) || Response.error();
+        }
+      }));
+    }
+    return;
   }
-  if (url.hostname === 'raw.githubusercontent.com' && req.destination === 'image') return e.respondWith(cacheFirstImage(req));
+
+  // cross-origin: only the sprite/background host
+  if (!IMG_PATH.test(url.pathname)) return;
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const hit = await cache.match(url.href);
+    if (hit) return hit;
+    try {
+      const res = await fetch(url.href, { mode: 'cors', credentials: 'omit' });   // CORS copy = normal (not opaque) response, small to store
+      if (res.ok) cache.put(url.href, res.clone()).catch(() => {});
+      return res;
+    } catch (err) {
+      return fetch(req);   // CORS not available: just load it normally, uncached
+    }
+  })());
+});
+
+/* ---- Web Push (sent by the push-notify edge function) ---- */
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { title: 'GO Dex', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'GO Dex', { body: d.body || '', icon: '/icon-192.png', badge: '/icon-192.png', tag: d.tag || 'godex', data: { url: d.url || './' } }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const c of list) if (c.url.startsWith(self.registration.scope) && 'focus' in c) return (c.navigate ? c.navigate(url).then(x => (x || c).focus()) : c.focus()).catch(() => c.focus());
+    return self.clients.openWindow(url);
+  }));
 });

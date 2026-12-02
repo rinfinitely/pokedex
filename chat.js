@@ -130,9 +130,8 @@
 (() => {
 'use strict';
 const CFG = {
-  // previous project (rollback): https://ntietoxpxrmssceavqqw.supabase.co  /  sb_publishable_-yS8qgSSHpLznTmqNFUd-w_kN8ozcZ0
-  SUPABASE_URL: 'https://fxdyjlfplvxkjlfmlclo.supabase.co',
-  SUPABASE_KEY: 'sb_publishable_eqvyW7LmldwZOSXidKGU7Q_81mTVS6B',
+  SUPABASE_URL: 'https://ntietoxpxrmssceavqqw.supabase.co',
+  SUPABASE_KEY: 'sb_publishable_-yS8qgSSHpLznTmqNFUd-w_kN8ozcZ0',
   TURNSTILE_SITE_KEY: '',   // was '0x4AAAAAAAFuxfw0q1aDx4tKe' — disabled so signup works; put the key back after fixing CSP + Supabase Turnstile secret
   EMAIL_DOMAIN: 'users.pokedex.world',
   HISTORY: 100,      // messages loaded when you log in / press "Older"
@@ -154,7 +153,7 @@ root.innerHTML = `
  <div class="chathead">
   <button id="chatMin" type="button" title="Collapse / expand chat">💬</button>
   <div class="chattitlewrap">
-  <div class="chatmodes" id="chatModes"><button type="button" class="chatmode on" data-cmode="global" title="Global chat" aria-label="Global chat"><img class="cmico" src="/chat-global.png" alt="" width="20" height="20" draggable="false"></button><button type="button" class="chatmode" data-cmode="dm" title="Direct messages" aria-label="Direct messages"><img class="cmico" src="/chat-dm.svg" alt="" width="20" height="20" draggable="false"></button></div>
+  <div class="chatmodes" id="chatModes"><button type="button" class="chatmode on" data-cmode="global">Global</button><button type="button" class="chatmode" data-cmode="dm">DMs</button></div>
   </div>
   <span id="chatWho" class="chatwho"></span>
   <button id="chatClose" type="button" aria-label="Close chat">✕</button>
@@ -180,18 +179,13 @@ root.innerHTML = `
    <div id="cMsgErr" class="chaterr"></div>
    <div id="chatTyping" class="chattyping" aria-live="polite"></div>
    <div id="chatReply" class="chatreply" hidden></div>
-   <form id="chatSend" class="chatsend"><label class="chatfilebtn" title="Add image or GIF"><input id="cFile" type="file" accept="image/*,.gif,image/gif" hidden><span>+</span></label><input id="cText" maxlength="${CFG.MAX_LEN}" placeholder="Say something" autocomplete="off"><button class="chatprimary chatplane" type="submit" aria-label="Send"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M2.5 20.5 22 12 2.5 3.5l.01 6.6L15 12 2.51 13.9z"/></svg></button></form>
+   <form id="chatSend" class="chatsend"><label class="chatfilebtn" title="Add image or GIF"><input id="cFile" type="file" accept="image/*,.gif,image/gif" hidden><span>+</span></label><input id="cText" maxlength="${CFG.MAX_LEN}" placeholder="Message everyone…" autocomplete="off"><button class="chatprimary" type="submit">Send</button></form>
   </div>
  </div>
 </aside>`;
 document.body.append(...root.children);
 const chat = $('#chat'), bubble = $('#chatBubble'), badge = $('#chatBadge');
 document.body.classList.add('haschat');
-/* the chat starts right below the site header (like mysticrips.com) instead of covering the top of the page */
-(() => { const h = document.querySelector('header'); if (!h) return;
-  const set = () => document.documentElement.style.setProperty('--chatTop', Math.round(h.getBoundingClientRect().height) + 'px');
-  set(); addEventListener('resize', set); addEventListener('load', set);
-  if ('ResizeObserver' in window) new ResizeObserver(set).observe(h); })();
 
 /* open / collapse */
 let unread = 0;
@@ -456,7 +450,6 @@ function mkMsg(m, cont) {
     btn('🔨', 'Ban this user (username stays claimed)', () => banUser(m.user_id, m.username));
     btn('☠', 'Delete account (frees username)', () => deleteAccount(m.user_id, m.username));
   }
-  if (!cont) { const av = mk('span', 'cav', ((m.username || nameFor(m.user_id) || 'u').trim()[0] || 'u').toUpperCase()); av.setAttribute('aria-hidden', 'true'); row.append(av); }
   row.append(top, quoteEl(m), bodyEl(m.body), act);
   return row;
 }
@@ -1334,7 +1327,7 @@ function setChatMode(m, peer) {
     loadDms();
   } else {
     if (title) title.textContent = 'Global';
-    if (inp) inp.placeholder = 'Say something';
+    if (inp) inp.placeholder = 'Message everyone…';
     render();
   }
 }

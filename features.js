@@ -1000,7 +1000,7 @@ document.addEventListener('click', async e => {
       const { data: sessWrap } = await client.auth.getSession();
       const token = sessWrap && sessWrap.session && sessWrap.session.access_token;
       if (!token) throw new Error('Sign in again, then retry Sync.');
-      const base = (client.supabaseUrl || 'https://fxdyjlfplvxkjlfmlclo.supabase.co').replace(/\/$/, '');
+      const base = (client.supabaseUrl || 'https://ntietoxpxrmssceavqqw.supabase.co').replace(/\/$/, '');
       const res = await fetch(base + '/functions/v1/patreon-sync', {
         method: 'POST',
         headers: {
