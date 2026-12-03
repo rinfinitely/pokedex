@@ -704,6 +704,13 @@ async function startChat2() {
     if (pr || (error && error.code === 'PGRST116')) break;
     await new Promise(r => setTimeout(r, 800 * (i + 1)));
   }
+  if (!pr && error && error.code === 'PGRST116') {   // signup trigger didn't make a profile row: create it ourselves, then re-read
+    try {
+      const uname = (me.user_metadata && me.user_metadata.username) || String(me.email || '').split('@')[0];
+      await sb.from('profiles').upsert({ id: me.id, username: uname }, { onConflict: 'id' });
+      ({ data: pr, error } = await selProf('username,is_admin,is_mod,banned,ban_reason,banned_until', q => q.eq('id', me.id).single()));
+    } catch {}
+  }
   if (!pr && error && error.code !== 'PGRST116') { me = null; showAuth(); return; }   // still offline: show login, keep the saved session
   if (error || !pr) { store.set('pokedexChat.in', '0'); await sb.auth.signOut(); showAuth(); $('#cErr').textContent = 'Your account is missing its chat profile. Run the database setup script in Supabase, then sign up again.'; return; }
   if (pr.banned) {
