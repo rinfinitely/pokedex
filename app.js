@@ -29,15 +29,22 @@ function spriteDirs(stem,sh){
  stem=realStem(stem);
  const id=stemId(stem),it=IMG.idx.get(stem)||parseStem(stem),cat=stemCat(it),root=`${SPRITE_BASE}/${sh?'shiny':'normal'}`,g=genOf(id),rg=regionGenOf(it);
  const d=(gen,sub)=>`${root}/gen%20${gen}/${sub?sub+'/':''}`;
+ /* Unreleased art lives outside gen folders:
+    sprites/unreleased/normal/ and sprites/unreleased/shiny/ (flat). */
+ const unrelDir=`${SPRITE_BASE}/unreleased/${sh?'shiny':'normal'}/`;
+ const isUnrelStem=!!((IMG.unrel||[]).some(u=>u.stem===stem));
  let list;
- if(cat==='mega')list=[d(g,'mega')];
+ if(isUnrelStem){
+  list=[unrelDir];
+ } else if(cat==='mega')list=[d(g,'mega')];
  else if(cat==='gmax')list=[d(g,'gigantamax')];
  else if(cat==='dmax')list=[d(g,'dynamax')];
  else if(cat==='costume')list=rg?[d(rg,'costume'),d(g,'costume')]:[d(g,'costume')];   // e.g. Galarian Zigzagoon's costume sits in gen 8/costume
  else if(cat==='form'){list=rg?[d(rg,'regional'),d(g,'regional'),d(g,'forms'),d(rg,'forms')]:[d(g,'forms'),d(g,'regional')]}
  else list=[];
- if(list.length)for(const sub of ['forms','costume','regional','mega','dynamax','gigantamax'])list.push(d(g,sub));   // a file filed under a neighbouring subfolder is still found
- list.push(d(g,''));   // base sprites, and a last-resort check of the gen folder itself for any file that was dropped there
+ if(list.length && !isUnrelStem)for(const sub of ['forms','costume','regional','mega','dynamax','gigantamax'])list.push(d(g,sub));   // a file filed under a neighbouring subfolder is still found
+ if(!isUnrelStem)list.push(d(g,''));   // base sprites, and a last-resort check of the gen folder itself for any file that was dropped there
+ list.push(unrelDir);   // always try unreleased folders as a final fallback
  return [...new Set(list)]}
 const stemId=stem=>{const m=/^pm(\d+)/.exec(String(stem));return m?+m[1]:0};
 /* Shiny icon (yellow disc + white sparkles), embedded so it works everywhere, including the exported trade picture. File copy: ic_shiny.png */

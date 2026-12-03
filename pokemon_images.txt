@@ -5100,15 +5100,6 @@ pm1013.fMasterpiece.s.icon.png
 pm1019.icon.png
 pm1019.s.icon.png
 
-//* Unreleased *//
-pm133.fGigantamax.icon.png
-pm154.fMega.icon.png
-pm160.fMega.icon.png
-pm358.fMega.icon.png
-pm489.icon.png
-pm490.icon.png
-pm493.icon.png
-pm801.icon.png
 
 //* Dynamax *//
 pm1.fDynamax.icon.png
@@ -5272,3 +5263,12 @@ pm891.fDynamax.icon.png
 pm892.fRAPID_STRIKE_Dynamax.icon.png
 pm892.fSINGLE_STRIKE_Dynamax.icon.png
 pm895.fDynamax.icon.png
+//* unreleased *//
+pm133.fGigantamax.icon.png
+pm154.fMega.icon.png
+pm160.fMega.icon.png
+pm358.fMega.icon.png
+pm489.icon.png
+pm490.icon.png
+pm493.icon.png
+pm801.icon.png

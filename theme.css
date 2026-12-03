@@ -338,25 +338,22 @@ html {
 body {
   overflow-x: hidden;
   max-width: 100vw;
-}
-.wrap, main, header, .viewbar, .toolbar, .stats, .grid {
-  max-width: 100%;
-  box-sizing: border-box;
-}
-img, video, canvas, svg { max-width: 100%; height: auto; }
-
-/* Safe areas (notch / home indicator) */
-body {
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
 }
+*, *::before, *::after { box-sizing: border-box; }
+.wrap, main, header, .viewbar, .toolbar, .stats, .grid, .sectionhead, .panel {
+  max-width: 100%;
+  min-width: 0;
+}
+img, video, canvas, svg { max-width: 100%; height: auto; }
+
 header {
   padding-left: max(12px, env(safe-area-inset-left, 0px)) !important;
   padding-right: max(12px, env(safe-area-inset-right, 0px)) !important;
 }
 
 @media (max-width: 900px) {
-  /* Header: keep brand, shrink actions so nothing clips */
   header {
     flex-wrap: wrap;
     gap: 8px 10px;
@@ -367,18 +364,19 @@ header {
   header .brand { flex: 1 1 auto; min-width: 0; gap: 8px; }
   header .logo { width: 36px; height: 36px; }
   header h1 { font-size: 16px !important; line-height: 1.2; }
-  header .sub { display: none; } /* long subtitle causes overflow on phones */
+  header .sub { display: none; }
   .installbtn, .donate {
     flex: 0 0 auto;
     font-size: 12px !important;
     padding: 7px 10px !important;
     margin: 0 !important;
-    max-width: 42vw;
+    max-width: 46vw;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  /* Tabs: swipe horizontally instead of wrapping into a tall mess */
+
+  /* Main nav: horizontal scroll */
   .viewbar, #viewbar {
     display: flex !important;
     flex-wrap: nowrap !important;
@@ -397,42 +395,116 @@ header {
     padding: 8px 12px !important;
     font-size: 12px !important;
   }
-  .viewtools {
-    flex: 0 0 auto !important;
-    margin-left: 0 !important;
-    width: auto !important;
-  }
+  .viewtools { flex: 0 0 auto !important; margin-left: 0 !important; width: auto !important; }
   .cloudstat { font-size: 11px !important; padding: 7px 10px !important; }
 
   .wrap {
-    padding: 12px 10px 80px !important;
-    padding-bottom: max(80px, calc(60px + env(safe-area-inset-bottom, 0px))) !important;
+    padding: 12px 10px max(72px, calc(56px + env(safe-area-inset-bottom, 0px))) !important;
   }
 
-  /* Stats: 2×2 */
+  /* Variant / filter chip rows (Location, Progress, etc.) */
+  .tabs, .filters, .chiprow, .vartabs, #variantTabs, .dexTabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 8px;
+    max-width: 100%;
+  }
+  .tabs::-webkit-scrollbar, .filters::-webkit-scrollbar { display: none; }
+
+  /* Stats cards: 2×2, no overflow */
   .stats {
     grid-template-columns: 1fr 1fr !important;
     gap: 8px !important;
   }
-  .stat { padding: 12px !important; }
-  .stat strong { font-size: 20px !important; }
+  .stat {
+    padding: 10px !important;
+    min-width: 0;
+  }
+  .stat small {
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  .stat strong {
+    font-size: 18px !important;
+    word-break: break-word;
+  }
 
-  /* Toolbar: full-width controls */
+  /* Toolbar: stack cleanly */
   .toolbar {
     padding: 10px !important;
     gap: 8px !important;
+    display: flex;
+    flex-wrap: wrap;
   }
   .toolbar input {
     min-width: 0 !important;
-    width: 100%;
     flex: 1 1 100%;
+    width: 100%;
   }
   .toolbar select, .toolbar button {
     min-width: 0 !important;
-    flex: 1 1 auto;
+    flex: 1 1 calc(50% - 8px);
   }
 
-  /* Equal 3-column card grid on phones (matches screenshot width) */
+  /* CRITICAL: section head was overlapping on phones */
+  .sectionhead {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    margin: 12px 0 10px !important;
+  }
+  .sectionhead > b,
+  .sectionhead #listTitle {
+    font-size: 15px !important;
+    line-height: 1.3;
+    min-width: 0;
+    word-break: break-word;
+  }
+  .headright {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: 100%;
+    min-width: 0;
+  }
+  .gencount {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    font-size: 12px !important;
+  }
+  .gencount #genCountText,
+  #genCountText {
+    display: block;
+    line-height: 1.35;
+    white-space: normal !important;
+    word-break: break-word;
+  }
+  .genbar {
+    display: block;
+    width: 100%;
+    max-width: 160px;
+    margin-top: 4px;
+  }
+  .checkall {
+    flex: 0 0 auto;
+    font-size: 12px !important;
+    padding: 8px 10px !important;
+  }
+  #shown, .sectionhead #shown {
+    flex: 1 1 100%;
+    font-size: 11px !important;
+    color: var(--muted);
+    line-height: 1.35;
+    white-space: normal !important;
+  }
+
+  /* Card grid: 3 equal columns, room for names */
   .grid {
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 8px !important;
@@ -440,53 +512,86 @@ header {
   .card {
     padding: 8px 6px !important;
     border-radius: 12px !important;
+    min-width: 0;
   }
   .cardtop { font-size: 10px; }
   .sprite {
-    height: 72px !important;
+    height: 76px !important;
   }
   .sprite img {
-    width: 80px !important;
-    height: 72px !important;
+    width: 84px !important;
+    height: 76px !important;
+    object-fit: contain;
   }
   .pname {
     font-size: 11px !important;
     white-space: normal !important;
-    line-height: 1.2;
+    line-height: 1.25;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    min-height: 2.4em;
+    min-height: 2.5em;
+    text-align: center;
   }
   .types { margin: 3px 0 4px; }
   .type { font-size: 8px; padding: 1px 4px; }
   .pill { font-size: 9px; padding: 3px 5px; }
 
   .fgrid2, .xcols { grid-template-columns: 1fr !important; }
-  .lgcard { width: 100% !important; }
-  .lgh { font-size: 22px !important; }
-  .lgst { font-size: 18px !important; }
+  .lgcard { width: 100% !important; max-width: 100%; }
   .admrow, .admacts { flex-wrap: wrap; }
   .xrow { flex-direction: column; align-items: stretch; }
 
-  /* Chat sheet shouldn't force page wider */
   #chat { max-width: 100vw !important; }
   #chatBubble { bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
 }
 
-@media (max-width: 380px) {
-  /* Very narrow phones: 2 columns so cards stay readable */
+@media (max-width: 400px) {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
   }
-  .sprite { height: 88px !important; }
-  .sprite img { width: 96px !important; height: 88px !important; }
+  .sprite { height: 92px !important; }
+  .sprite img { width: 100px !important; height: 92px !important; }
   .pname { font-size: 12px !important; }
   header h1 { font-size: 15px !important; }
-  .installbtn, .donate { max-width: 38vw; font-size: 11px !important; }
+  .installbtn, .donate { max-width: 42vw; font-size: 11px !important; }
+  .stat strong { font-size: 16px !important; }
 }
 
 @media (max-width: 320px) {
-  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 6px !important; }
+  .grid { gap: 6px !important; }
+  .card { padding: 6px 4px !important; }
+}
+
+/* chat viewport lock */
+@media (min-width: 901px) {
+  #chat {
+    position: fixed !important;
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    transform: none !important;
+    height: auto !important;
+  }
+  #chat.min {
+    top: auto !important;
+    bottom: 5px !important;
+    right: 5px !important;
+  }
+}
+@media (max-width: 900px) {
+  #chat {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    top: auto !important;
+  }
+  #chatBubble {
+    position: fixed !important;
+    right: 14px !important;
+    bottom: max(14px, env(safe-area-inset-bottom, 0px)) !important;
+  }
 }
