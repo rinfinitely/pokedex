@@ -4000,9 +4000,7 @@ pm719.fMega.s.icon.png
 
 //* Hoopa *//
 pm720.icon.png
-pm720.s.icon.png
 pm720.fUnbound.icon.png
-pm720.fUnbound.s.icon.png
 
 //* Volcanion *//
 pm721.icon.png
