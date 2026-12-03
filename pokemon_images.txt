@@ -5099,3 +5099,13 @@ pm1013.fMasterpiece.s.icon.png
 //* Hydrapple *//
 pm1019.icon.png
 pm1019.s.icon.png
+
+//* Unreleased *//
+pm133.fGigantamax.icon.png
+pm154.fMega.icon.png
+pm160.fMega.icon.png
+pm358.fMega.icon.png
+pm489.icon.png
+pm490.icon.png
+pm493.icon.png
+pm801.icon.png

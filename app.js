@@ -75,7 +75,7 @@ function bgSplit(file){const m=/^(Location|Special)\/(.+)$/.exec(file);
  if(m){const nested=m[2].includes('/');   // "Special/Events/Name.png": subfolders inside location/ and special/ work too
   return {kind:m[1].toLowerCase(),image:m[2],name:bgBase(m[2]).replace(/\.[a-z0-9]+$/i,''),path:m[2].replace(/\.[a-z0-9]+$/i,''),nested,legacy:false}}
  const name=String(file).replace(/\.[a-z0-9]+$/i,'');return {kind:SPECIAL_BG.test(name)?'special':'location',image:bgPng(file),name,legacy:true}}
-let IMG={byId:new Map(),idx:new Map()}, BGJ={}, LOAD_ERR=[];
+let IMG={byId:new Map(),idx:new Map(),unrel:[]}, BGJ={}, LOAD_ERR=[];
 const STEM_RE=/^pm(\d+)((?:\.[A-Za-z0-9_']+)*?)(\.s)?\.icon\.png$/;
 const titleCase=s=>String(s).split(/[_\-\s]+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1).toLowerCase()).join(' ');
 /* Display name for a Location/Special background file: "10th_Anniversary_Times_Square.png" -> "10th Anniversary, Times Square".
@@ -97,18 +97,11 @@ function fitNow(els){
   todo=m.map(x=>x[0])}}
 /* Big grids (National Dex): cards skip layout until near the screen (content-visibility), and their tags are fitted only when the card scrolls into range. */
 let _fitIO=null;
-<<<<<<< HEAD
 let _fitQ=[],_fitRaf=0,_gridBusy=false;
 const _fitFlushSoon=()=>{if(_fitQ.length&&!_fitRaf)_fitRaf=requestAnimationFrame(()=>{_fitRaf=0;const b=_fitQ.filter(e=>e.isConnected);_fitQ=[];if(b.length)fitNow(b)})};
 function fitList(els){if(!els.length)return;
  if(els.length<150||!('IntersectionObserver' in window)){fitNow(els);return}
  const flush=()=>{_fitRaf=0;if(_gridBusy)return;const b=_fitQ.filter(e=>e.isConnected);_fitQ=[];if(b.length)fitNow(b)};
-=======
-let _fitQ=[],_fitRaf=0;
-function fitList(els){if(!els.length)return;
- if(els.length<150||!('IntersectionObserver' in window)){fitNow(els);return}
- const flush=()=>{_fitRaf=0;const b=_fitQ.filter(e=>e.isConnected);_fitQ=[];if(b.length)fitNow(b)};
->>>>>>> 1e6c122 (Add location backgrounds and update app)
  if(!_fitIO)_fitIO=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){_fitIO&&_fitIO.unobserve(e.target);_fitQ.push(e.target)}if(_fitQ.length&&!_fitRaf)_fitRaf=requestAnimationFrame(flush)},{rootMargin:'600px 0px'});
  els.forEach(e=>_fitIO.observe(e))}
 function fitTags(root){const els=[...(root||document).querySelectorAll('.formtag')];if(_fitIO){_fitIO.disconnect();_fitIO=null}_fitQ=[];fitList(els)}
@@ -134,11 +127,15 @@ function bgLabel(name,kind){
  return join(w.slice(0,cut+1))+', '+rest.map((x,i)=>cap(x,i+1)).join(' ');
 }
 function parseStem(stem){const m=/^pm(\d+)((?:\.[A-Za-z0-9_']+)*)$/.exec(stem)||[0,0,''];const it={id:+m[1],stem,f:[],c:'',g2:false,n:false,s:false};for(const t of m[2].split('.').filter(Boolean)){if(t==='g2')it.g2=true;else if(t[0]==='f')it.f.push(t.slice(1));else if(t[0]==='c')it.c=t.slice(1)}it.label=[...it.f.map(x=>titleCase(x.replace(/_?NOEVOLVE/,''))),it.c?titleCase(it.c.replace(/_?NOEVOLVE/,'')):'',it.g2?'Female':''].filter(Boolean).join(' ');return it}
-function parseImages(txt){const byId=new Map(),idx=new Map();
- for(const raw of String(txt).split(/\r?\n/)){const m=STEM_RE.exec(raw.trim());if(!m)continue;const stem='pm'+m[1]+m[2];let it=idx.get(stem);
+function parseImages(txt){const byId=new Map(),idx=new Map(),unrel=[];let inUnrel=false;
+ for(const raw of String(txt).split(/\r?\n/)){const line=raw.trim(),hd=/^\/\/\*\s*(.+?)\s*\*\/\/$/.exec(line);if(hd){inUnrel=/^unreleased$/i.test(hd[1]);continue}
+  const m=STEM_RE.exec(line);if(!m)continue;const stem='pm'+m[1]+m[2];
+  /* The "Unreleased" block feeds the Unreleased tabs only: those sprites never enter the released index (so they cannot change totals or the In GO / Unreleased filter). */
+  if(inUnrel){let u=unrel.find(x=>x.stem===stem);if(!u){u=parseStem(stem);unrel.push(u)}if(m[3])u.s=true;else u.n=true;continue}
+  let it=idx.get(stem);
   if(!it){it=parseStem(stem);idx.set(stem,it);if(!byId.has(it.id))byId.set(it.id,[]);byId.get(it.id).push(it)}
   if(m[3])it.s=true;else it.n=true}
- return {byId,idx}}
+ return {byId,idx,unrel}}
 const baseStem=id=>IMG.idx.has('pm'+id)||!IMG.byId.has(id)?'pm'+id:IMG.byId.get(id)[0].stem;
 /* Megas: every pm<id>.fMega / .fMega_X / .fMega_Y / .fPRIMAL... entry in pokemon_images.txt is one Mega card.
    A Pokemon with a single mega keeps the plain 'mega' key (old saves still work); several megas use mega-x, mega-y, ... */
@@ -220,7 +217,7 @@ const categories=[['caught','Standard'],['location','Location Background'],['spe
 const VT_LABEL={xxl:'XXL',xxs:'XXS',perfect:'Hundo',nundo:'Nundo',purified:'Purified'};
 const vtBadge=t=>{if(!VT_LABEL[t])return '';const ic=TAB_ICO[t]?`<img class="vbico" src="${TAB_ICO[t]}" alt="" draggable="false">`:(t==='xxl'?'<span class="vbem">🐘</span>':t==='xxs'?'<span class="vbem">🐭</span>':'');return `<span class="vbadge vb-${t}">${ic}${VT_LABEL[t]}</span>`};
 const tabKey={all:'caught',caught:'caught',shiny:'shiny',shadow:'shadow',purified:'purified',lucky:'lucky',perfect:'perfect',nundo:'nundo',mega:'mega',dynamax:'dynamax',gigantamax:'gigantamax',xxl:'xxl',xxs:'xxs',costume:'costumeOwned'};
-const VARIANT_NAMES={mega:'Mega',dynamax:'Dynamax',gigantamax:'Gigantamax',shadow:'Shadow',purified:'Purified',lucky:'Lucky',perfect:'Hundo (100% IV)',nundo:'Nundo (0% IV)',xxl:'XXL',xxs:'XXS',costume:'Costume',regional:'Regional',national:'National Dex'};
+const VARIANT_NAMES={mega:'Mega',dynamax:'Dynamax',gigantamax:'Gigantamax',shadow:'Shadow',purified:'Purified',lucky:'Lucky',perfect:'Hundo (100% IV)',nundo:'Nundo (0% IV)',xxl:'XXL',xxs:'XXS',costume:'Costume',regional:'Regional',national:'National Dex',unreleased:'Unreleased'};
 const shinyBase=['location','special'];
 const shinyCats=[['shiny','Shiny'],...shinyBase.map(k=>['shiny_'+k,'Shiny '+categories.find(c=>c[0]===k)[1]])];
 const isShiny=()=>active==='shiny'||active.startsWith('shiny_'), baseTab=()=>active==='shiny'?'caught':isShiny()?active.slice(6):active;
@@ -232,19 +229,11 @@ function entry(id){return data[id]||(data[id]={caught:false,shiny:false,shadow:f
 function specialExtras(d){if(!d)return 0;const base=['shadow','purified','lucky','perfect','nundo','mega','dynamax','gigantamax','xxl','xxs','costumeOwned'];const shinyBase=base.map(k=>'shiny_'+k);let n=0;for(const k of Object.keys(d)){if(!d[k])continue;if(base.includes(k)||shinyBase.includes(k))n++;else if(k.startsWith('nd_')||k.startsWith('shiny_nd_')||k.startsWith('mega_')||k.startsWith('shiny_mega_')||k.startsWith('bg_')||k.startsWith('shiny_bg_')||k.startsWith('cos_')||k.startsWith('shiny_cos_'))n++}n+=(d.costumes||[]).filter(x=>x.caught||x.shiny).length;return n}
 function shinyCount(d){if(!d)return 0;let n=d.shiny?1:0;for(const k of Object.keys(d)){if(k.startsWith('shiny_')&&d[k]===true)n++}n+=(d.costumes||[]).filter(x=>x.shiny).length;return n}
 /* Cards generated on a tab (ignores search/generation/type/status filters): how many exist and how many are checked off.
-<<<<<<< HEAD
    tabTotals() = current tab only; tabTotals(ALL_TABS) = every card on every tab (National Dex covers everything the old Standard / form / Mega / Costume tabs did) added together. */
 const TRACK_BASES=['national','regional','mega','dynamax','gigantamax','costume','shadow','purified','lucky','xxl','xxs','perfect','location','special'];
 const ALL_TABS=['caught','shiny',...TRACK_BASES,...TRACK_BASES.map(k=>'shiny_'+k)];
 /* Cards on these tabs are all also on the National Dex tab (same save keys), so they are left out of the overall total to avoid counting them twice. */
 const IN_NATIONAL=new Set(['caught','shiny','regional','mega','dynamax','gigantamax','costume','shadow','purified','lucky','perfect']);   // 'perfect' (Hundo) tab was removed
-=======
-   tabTotals() = current tab only; tabTotals(ALL_TABS) = every card on every tab (National Dex covers Standard/forms/Mega/Dynamax/Gigantamax) added together. */
-const TRACK_BASES=['national','regional','mega','dynamax','gigantamax','costume','shadow','purified','lucky','xxl','xxs','perfect','location','special'];
-const ALL_TABS=['caught','shiny',...TRACK_BASES,...TRACK_BASES.map(k=>'shiny_'+k)];
-/* Cards on these tabs are all also on the National Dex tab (same save keys), so they are left out of the overall total to avoid counting them twice. */
-const IN_NATIONAL=new Set(['caught','shiny','regional','mega','dynamax','gigantamax']);
->>>>>>> 1e6c122 (Add location backgrounds and update app)
 const TOT_TABS=ALL_TABS.filter(t=>!IN_NATIONAL.has(t.replace(/^shiny_/,'')));
 /* Max for "Registered species" = every card that exists on every Track tab (released species only). The card list per tab is cached
    and rebuilt only when the sprite lists / Pokédex data change, so save() stays fast. */
@@ -255,7 +244,7 @@ function tabTotals(tabs){let tot=0,own=0;const per={};const keep=active;try{if(p
  for(const t of (tabs||[keep])){active=t;
   const key=isShiny()?'shiny_'+(tabKey[baseTab()]||'caught'):(tabKey[active]||'caught'),mk=isShiny()?'shiny_mega_':'mega_';
   let all=_ttLists.get(t);
-  if(!all){all=expand(pokemon).filter(it=>{if(it.bgOnly)return true;if(isUnreleased(it.p)||!inTab(it.p,entry(it.p.id)))return false;if(isShiny()){const stem=it.stem||(it.entry&&it.entry.stem)||baseStem(it.p.id);if(!IMG.idx.get(realStem(stem))?.s)return false}if(fv==='base'&&it.form)return false;if(fv==='forms'&&!it.form)return false;return true});_ttLists.set(t,all)}
+  if(!all){all=expand(pokemon).filter(it=>{if(it.bgOnly||it.unrel)return true;if(isUnreleased(it.p)||!inTab(it.p,entry(it.p.id)))return false;if(isShiny()){const stem=it.stem||(it.entry&&it.entry.stem)||baseStem(it.p.id);if(!IMG.idx.get(realStem(stem))?.s)return false}if(fv==='base'&&it.form)return false;if(fv==='forms'&&!it.form)return false;return true});_ttLists.set(t,all)}
   const o=all.filter(it=>getOwn(it,key,mk)).length;per[t]={tot:all.length,own:o};tot+=all.length;own+=o}}}catch{}finally{active=keep}return {tot,own,per}}
 function stats(){let caught=0,shiny=0,special=0;for(let i=1;i<=1025;i++){const d=data[i]||data[String(i)];if(!d)continue;if(d.caught)caught++;shiny+=shinyCount(d);const extras=specialExtras(d);special+=extras;caught+=extras}
 {const vb=validBgKeys();for(const k in (data.bgs||{}))if(data.bgs[k]&&(!vb||vb.has(k.replace(/^shiny_/,'')))){special++;caught++;if(k.startsWith('shiny_'))shiny++}}
@@ -290,7 +279,7 @@ function inTab(p,d){
  return inList}
 function megaN(d){return Object.keys(d).filter(k=>k.startsWith('mega_')&&d[k]).length}
 const isBgTab=()=>baseTab()==='location'||baseTab()==='special';
-const isListTab=()=>isBgTab()||['costume','national','regional'].includes(baseTab());
+const isListTab=()=>isBgTab()||['costume','national','regional','unreleased'].includes(baseTab());
 /* Costumes tab: one card per costume image in pokemon_images.txt (same idea as the background tabs: every entry has its own checkbox).
    Normal tab = costumes with a normal image, Shiny tab = costumes with a shiny image. Ownership is stored per Pokémon under cos_<stem> / shiny_cos_<stem>.
    Pokémon that already have a hand-made costume checklist (or the old single 'owned' tick) keep their old card too, so no saved data is hidden. */
@@ -300,13 +289,8 @@ function costumeItems(){const sh=isShiny(),out=[];
  const lk=(sh?'shiny_':'')+'costumeOwned';
  for(const p of pokemon){const d=data[p.id];if(d&&((d.costumes||[]).length||d[lk]))out.push({p,form:null})}
  return out.sort((a,b)=>a.p.id-b.p.id||(a.entry?1:0)-(b.entry?1:0)||(a.entry&&b.entry?(a.entry.stem<b.entry.stem?-1:a.entry.stem>b.entry.stem?1:0):0))}
-<<<<<<< HEAD
 /* National Dex tab: ONE card for EVERY image in pokemon_images.txt - base, regional/alternate forms, female variants, Megas/Primals, Dynamax, Gigantamax and every costume. It replaces the old Standard / Mega / Dynamax / Gigantamax / Costume / Shadow / Purified / Lucky / Regional tabs.
    The first card of each species is the same card the Standard tab shows (same 'caught'/'shiny' key). Megas, Dynamax/Gigantamax and costumes reuse the keys of their old
-=======
-/* National Dex tab: ONE card for EVERY image in pokemon_images.txt - base, regional/alternate forms, female variants, Megas/Primals, Dynamax and Gigantamax (costumes live on the Costume tab).
-   The first card of each species is the same card the Standard tab shows (same 'caught'/'shiny' key). Megas and Dynamax/Gigantamax reuse the keys of their own
->>>>>>> 1e6c122 (Add location backgrounds and update app)
    tabs, so ticking a card here ticks it there too. Every other form gets its own nd_<stem> key (shared with the Regional tab). */
 const NAT_RANK={base:0,form:1,mega:2,dmax:3,gmax:4,costume:5};
 const REG_TOKEN=/(ALOLA|GALAR|HISUI|PALDEA)N?/i;
@@ -353,7 +337,7 @@ function bgOwn(k){return !!(data.bgs&&data.bgs[k])}
 function setBgOwn(k,v){(data.bgs=data.bgs||{})[k]=v}
 function getOwn(it,key,mk){return it.bgOnly?bgOwn(it.entry.key):!!entry(it.p.id)[ik(it,key,mk)]}
 function setOwn(it,key,mk,v){if(it.bgOnly)setBgOwn(it.entry.key,v);else entry(it.p.id)[ik(it,key,mk)]=v}
-const isUnrel=it=>!it.bgOnly&&isUnreleased(it.p);
+const isUnrel=it=>!it.bgOnly&&!it.unrel&&isUnreleased(it.p);
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 let bgObs=null;
 function lazyBgs(root){const els=root.querySelectorAll('[data-bg]');const set=el=>{el.style.setProperty('--bgimg',"url('"+el.dataset.bg.replace(/'/g,'%27')+"')");el.removeAttribute('data-bg')};els.forEach(set)}
@@ -368,11 +352,17 @@ function bgItems(kind){const k=kind+(isShiny()?':s':':n'),bg=sprites.backgrounds
 function bgItemsBuild(kind){const cfg=(sprites.backgrounds||{})[kind]||{},base=cfg.base||'';
  const pkMap=new Map();for(const x of pokemon){const i=String(x.id);if(!pkMap.has(i))pkMap.set(i,x);const d=dbName(x);if(!pkMap.has(d))pkMap.set(d,x)}
  return withEvos(cfg.entries||[]).map(e=>{if(!e.image)return null;if(e.stem&&(isShiny()?!e.s:!e.n))return null;const img=String(e.image),url=/^(https?:|\.?\/|bg\/)/i.test(img)?img:base+(img.includes('%')?img:bgEnc(img)),remote=e.remote||'';
-  if(e.pokemon==null||e.pokemon===''){const slug=String(e.key||img).replace(/[^a-zA-Z0-9_-]+/g,'_');return {bgOnly:true,p:null,form:null,entry:{key:(isShiny()?'shiny_':'')+'bg_'+kind+'_'+slug,url,remote,label:e.label||'',sub:e.sub||'',event:e.event||'',year:e.year||''}}}
+  if(e.pokemon==null||e.pokemon===''){const slug=String(e.key||img).replace(/[^a-zA-Z0-9_-]+/g,'_');return {bgOnly:true,p:null,form:null,entry:{key:(isShiny()?'shiny_':'')+'bg_'+kind+'_'+slug,url,img,remote,label:e.label||'',sub:e.sub||'',event:e.event||'',year:e.year||''}}}
   const q=String(e.pokemon).toLowerCase(),p=pkMap.get(q);if(!p)return null;
   const slug=String(e.key||p.id+'_'+img).replace(/[^a-zA-Z0-9_-]+/g,'_');
-  return {p,form:null,entry:{key:(isShiny()?'shiny_':'')+'bg_'+kind+'_'+slug,url,remote,label:e.label||'',form:e.form||'',event:e.event||'',stem:e.stem||'',sprite:Array.isArray(e.sprite)?e.sprite:[]}}}).filter(Boolean)}
-function expand(list){if(baseTab()==='costume')return costumeItems();if(isBgTab())return bgItems(baseTab()).map((it,i)=>[it,i]).sort((a,b)=>((a[0].p?a[0].p.id:1e9)-(b[0].p?b[0].p.id:1e9))||a[1]-b[1]).map(x=>x[0]);if(baseTab()==='national'&&IMG.idx.size)return nationalItems(list);
+  return {p,form:null,entry:{key:(isShiny()?'shiny_':'')+'bg_'+kind+'_'+slug,url,img,remote,label:e.label||'',form:e.form||'',event:e.event||'',stem:e.stem||'',sprite:Array.isArray(e.sprite)?e.sprite:[]}}}).filter(Boolean)}
+/* Unreleased tabs: one card per sprite in the "Unreleased" block of pokemon_images.txt (the Shiny version shows the same list with shiny art).
+   Ownership is saved per Pokémon under unrel_<stem> / unrel_s_<stem> (kept out of the registered / shiny / special counters). */
+function unrelItems(){const sh=isShiny(),out=[];
+ for(const u of (IMG.unrel||[])){const p=pokemon[u.id-1];if(!p)continue;
+  out.push({p,form:null,stem:u.stem,unrel:true,entry:{key:'unrel_'+(sh?'s_':'')+u.stem,url:'',remote:'',label:u.label||'',form:'',event:'',stem:u.stem,sprite:[]}})}
+ return out.sort((a,b)=>a.p.id-b.p.id||(a.entry.stem<b.entry.stem?-1:a.entry.stem>b.entry.stem?1:0))}
+function expand(list){if(baseTab()==='costume')return costumeItems();if(baseTab()==='unreleased')return unrelItems();if(isBgTab())return bgItems(baseTab()).map((it,i)=>[it,i]).sort((a,b)=>((a[0].p?a[0].p.id:1e9)-(b[0].p?b[0].p.id:1e9))||a[1]-b[1]).map(x=>x[0]);if(baseTab()==='national'&&IMG.idx.size)return nationalItems(list);
 if(baseTab()==='regional'&&IMG.idx.size)return regionalItems(list);
 if(baseTab()==='mega'&&IMG.idx.size)return list.flatMap(p=>{const l=megaStems(p.id,isShiny());return l.length>1?l.map(it=>({p,form:megaFormOf(it),stem:it.stem})):[{p,form:null}]});
  /* Standard + Shiny species tabs only: one card per form in GO assets (Unown 28, Oricorio 4, …).
@@ -435,30 +425,57 @@ function gLoad(on){const g=document.querySelector('#grid');if(!g)return;clearTim
   g.innerHTML='<i class="skel"><b></b><s></s></i>'.repeat(n)},0)},250)}
 function markLoaded(imgs){for(const im of imgs)if(!im.classList.contains('ld')&&im.complete&&im.naturalWidth&&!String(im.src).startsWith('data:'))im.classList.add('ld')}
 let fadeNext=false,outTimer=0;   // set when a tab / view is switched: the next grid commit fades in (search & filters stay instant)
-function updateCheckAll(){const b=document.querySelector('#checkAll'),g=document.querySelector('#generation').value;if(!b)return;const rel=visible.filter(it=>!isUnrel(it));if((g==='all'&&!isListTab())||!rel.length){b.hidden=true;return}b.hidden=false;const allOn=rel.every(it=>getOwn(it,visKey,visMk));b.textContent=allOn?'✕ Uncheck all':'✓ Check all';b.dataset.mode=allOn?'off':'on'}
+function updateCheckAll(){const b=document.querySelector('#checkAll'),g=document.querySelector('#generation').value;if(!b)return;if(bgTop){b.hidden=true;return}const rel=visible.filter(it=>!isUnrel(it));if((g==='all'&&!isListTab())||!rel.length){b.hidden=true;return}b.hidden=false;const allOn=rel.every(it=>getOwn(it,visKey,visMk));b.textContent=allOn?'✕ Uncheck all':'✓ Check all';b.dataset.mode=allOn?'off':'on'}
 function isUnreleased(p){return softUnrel(p)}
 /* Soft "unreleased" flag used ONLY by the Availability filter (never by totals/progress): a species with no base sprite in pokemon_images.txt isn't in GO yet. Works for every generation 1-9. */
 let _relIds=null,_relFor=null;
 const relIds=()=>{if(_relFor!==IMG.idx){_relFor=IMG.idx;_relIds=new Set();for(const k of IMG.idx.keys()){const m=/^pm(\d+)/.exec(k);if(m)_relIds.add(+m[1])}}return _relIds};
 const softUnrel=p=>!!p&&!!p.id&&IMG.idx.size>0&&!relIds().has(+p.id);   /* released = has ANY sprite (base or form-only species like Unown) */
 let availMode='all';
-const availOk=it=>{if(availMode==='all')return true;if(it.bgOnly)return availMode==='released';return availMode==='released'?!softUnrel(it.p):softUnrel(it.p)};
+const availOk=it=>{if(availMode==='all'||it.unrel)return true;if(it.bgOnly)return availMode==='released';return availMode==='released'?!softUnrel(it.p):softUnrel(it.p)};
 function updateGenCount(g,key,mk){const box=document.querySelector('#genCount');if(!box)return;if(g==='all'&&!isListTab()){box.hidden=true;return}
- const all=expand(pokemon).filter(it=>it.bgOnly?g==='all':((g==='all'||String(genFor(it.p.id))===g)&&inTab(it.p,entry(it.p.id))&&!isUnreleased(it.p)));
- const n=all.filter(it=>getOwn(it,key,mk)).length,tot=all.length,gi=gens[+g-1],nm=g==='all'?(['costume','national','regional'].includes(baseTab())?(isShiny()?'Shiny ':'')+VARIANT_NAMES[baseTab()]:baseTab()==='location'?(isShiny()?'Shiny Location Background':'Location Background'):(isShiny()?'Shiny Special Background':'Special Background')):(gi?gi[0]:'Gen '+g);
+ const all=expand(pokemon).filter(it=>it.bgOnly?g==='all':((g==='all'||String(genFor(it.p.id))===g)&&inTab(it.p,entry(it.p.id))&&(it.unrel||!isUnreleased(it.p))));
+ const n=all.filter(it=>getOwn(it,key,mk)).length,tot=all.length,gi=gens[+g-1],nm=g==='all'?(['costume','national','regional','unreleased'].includes(baseTab())?(isShiny()?'Shiny ':'')+VARIANT_NAMES[baseTab()]:baseTab()==='location'?(isShiny()?'Shiny Location Background':'Location Background'):(isShiny()?'Shiny Special Background':'Special Background')):(gi?gi[0]:'Gen '+g);
  box.hidden=false;document.querySelector('#genCountText').textContent=`${nm}: ${n} / ${tot} checked`;document.querySelector('#genCountBar').style.width=(tot?n/tot*100:0)+'%'}
+/* ===== Location / Special background tabs =====
+   The tab lists one card per BACKGROUND (picture, name, how many Pokémon can have it). Opening a background shows the Pokémon that can have it,
+   each with its own checkbox (the same per-Pokémon save keys as before). The tick on a background card is a separate "background collected" mark. */
+let selBg=null,selTab='',bgTop=false;
+const bgcKey=img=>(isShiny()?'shiny_':'')+'bgc_'+baseTab()+'_'+String(img||'').replace(/[^a-zA-Z0-9_-]+/g,'_');
+function groupBgs(list){const m=new Map();
+ for(const it of list){const e=it.entry;if(!e||!e.url)continue;let g=m.get(e.url);if(!g){g={bgGroup:true,items:[],entry:{url:e.url,img:e.img,remote:e.remote,label:e.label,bgOnlyKey:''}};m.set(e.url,g)}g.items.push(it);if(it.bgOnly)g.entry.bgOnlyKey=e.key}
+ return [...m.values()].sort((a,b)=>String(a.entry.label).localeCompare(String(b.entry.label),undefined,{numeric:true,sensitivity:'base'}))}
+function openBg(url){selBg=url;selTab=active;fadeNext=true;render();const h=document.querySelector('.sectionhead.dexonly');if(h)h.scrollIntoView({block:'start'})}
+function closeBg(){selBg=null;fadeNext=true;render()}
+function syncBgBar(list){let bar=document.querySelector('#bgBar');const grid=document.querySelector('#grid');
+ if(!selBg||!isBgTab()){if(bar)bar.hidden=true;return}
+ if(!bar){bar=document.createElement('div');bar.id='bgBar';bar.className='bgbar dexonly';grid.before(bar);
+  bar.addEventListener('click',ev=>{if(ev.target.closest('#bgBack'))closeBg()});
+  bar.addEventListener('change',ev=>{if(ev.target.id==='bgMark'){setBgOwn(bar.dataset.ck,ev.target.checked);save();bar.classList.toggle('on',ev.target.checked)}})}
+ const f=list[0]&&list[0].entry,own=f?bgOwn(f.bgOnlyKey||bgcKey(f.img)):false;
+ bar.dataset.ck=f?(f.bgOnlyKey||bgcKey(f.img)):'';bar.hidden=false;bar.classList.toggle('on',own);
+ bar.innerHTML=`<button type="button" id="bgBack" class="bgback">← Back</button><div class="bgbartxt"><b>${esc(f?f.label:'Background')}</b><span>${list.length} Pokémon</span></div><label class="bgmark"><input type="checkbox" id="bgMark" ${own?'checked':''}><span>${own?'✓ Background collected':'Mark background collected'}</span></label>`}
+function imgFallback(e){const im=e.currentTarget,l=(im.dataset.fallbacks||'').split('|').filter(Boolean),i=+(im.dataset.fb||0);if(i<l.length){im.dataset.fb=i+1;im.src=l[i]}else{im.style.opacity='.15'}}
+/* Card name, written the way the cards read: "Mega Charizard X", "Alolan Raichu", "Gigantamax Venusaur", "Shadow Bulbasaur", "Pikachu (Party Hat)". */
+function cardName(p,it,fname){const base=p.name,f=String((it.entry&&!it.entry.url&&it.entry.label)||fname||'').trim();if(!f)return base;
+ const mega=/^Mega(?:\s+([XYZ]))?$/i.exec(f);if(mega)return mega[1]?`Mega ${base} ${mega[1].toUpperCase()}`:`Mega ${base}`;
+ if(/^(Gigantamax|G-?Max)$/i.test(f))return 'Gigantamax '+base;
+ if(/^(Dynamax|Primal|Shadow|Purified|Lucky|Apex)$/i.test(f))return f[0].toUpperCase()+f.slice(1).toLowerCase()+' '+base;
+ const reg=/^(Alolan|Galarian|Hisuian|Paldean)(?:\s+(.+))?$/i.exec(f);if(reg)return reg[2]?`${reg[1]} ${reg[2]} ${base}`:`${reg[1]} ${base}`;
+ return `${base} (${f})`}
 function render(){
  if(view==='dashboard'){renderTrade();return}
  if(view==='list'){renderListGen();return}
  if(view==='matches')return;
+ if(selBg&&selTab!==active)selBg=null;
  const q=document.querySelector('#search').value.trim().toLowerCase(),g=document.querySelector('#generation').value,t=document.querySelector('#type').value,s=document.querySelector('#status').value;
  const key=isShiny()?'shiny_'+(tabKey[baseTab()]||'caught'):(tabKey[active]||'caught'),mk=isShiny()?'shiny_mega_':'mega_',prop=isShiny()?'shiny':'caught';
  let list=expand(pokemon).filter(it=>{
  /* Shiny views must contain only entries with an actual shiny asset. Do not let
     spriteInfo's normal fallback turn a missing shiny into a regular Pokémon card. */
  if(!availOk(it))return false;
- if(isShiny()&&!it.bgOnly){const stem=it.stem||(it.entry&&it.entry.stem)||baseStem(it.p.id);if(!IMG.idx.get(realStem(stem))?.s)return false}
- if(it.bgOnly){const own=bgOwn(it.entry.key),txt=(it.entry.label+' '+it.entry.sub+' '+it.entry.event).toLowerCase();return (!q||txt.includes(q))&&g==='all'&&t==='all'&&(s==='all'||(s==='caught'&&own)||(s==='missing'&&!own))}const {p,form}=it;let d=entry(p.id),own=!!d[ik(it,key,mk)];return inTab(p,d)&&(!q||p.name.toLowerCase().includes(q)||String(p.id)===q||String(p.id).padStart(3,'0')===q||(it.entry&&it.entry.label&&it.entry.label.toLowerCase().includes(q)))&&(g==='all'||String(genFor(p.id))===g)&&(t==='all'||p.types.includes(t))&&(s==='all'||(s==='caught'&&own)||(s==='missing'&&!own&&!isUnreleased(p))||(s==='shiny'&&shinyCount(d)>0)||(s==='special'&&(specialExtras(d)>0))||(s==='shadow'&&(it.vt?it.vt==='shadow'&&own:d.shadow))||(s==='purified'&&(it.vt?it.vt==='purified'&&own:d.purified))||(s==='lucky'&&(it.vt?it.vt==='lucky'&&own:d.lucky))||(s==='mega'&&(d.mega||Object.keys(d).some(k=>k.startsWith('mega_')&&d[k])))||(s==='dynamax'&&(d.dynamax||d.gigantamax))||(s==='hundo'&&d.perfect)||(s==='nundo'&&d.nundo)||(s==='costume'&&((d.costumes||[]).length>0||d.costumeOwned||Object.keys(d).some(k=>k.startsWith('cos_')&&d[k]))))});
+ if(isShiny()&&!it.bgOnly&&!it.unrel){const stem=it.stem||(it.entry&&it.entry.stem)||baseStem(it.p.id);if(!IMG.idx.get(realStem(stem))?.s)return false}
+ if(it.bgOnly){const own=bgOwn(it.entry.key),txt=(it.entry.label+' '+it.entry.sub+' '+it.entry.event).toLowerCase();return (!q||txt.includes(q))&&g==='all'&&t==='all'&&(s==='all'||(s==='caught'&&own)||(s==='missing'&&!own))}const {p,form}=it;let d=entry(p.id),own=!!d[ik(it,key,mk)];return inTab(p,d)&&(!q||p.name.toLowerCase().includes(q)||String(p.id)===q||String(p.id).padStart(3,'0')===q||(it.entry&&it.entry.label&&it.entry.label.toLowerCase().includes(q)))&&(g==='all'||String(genFor(p.id))===g)&&(t==='all'||p.types.includes(t))&&(s==='all'||(s==='caught'&&own)||(s==='missing'&&!own&&(it.unrel||!isUnreleased(p)))||(s==='shiny'&&shinyCount(d)>0)||(s==='special'&&(specialExtras(d)>0))||(s==='shadow'&&(it.vt?it.vt==='shadow'&&own:d.shadow))||(s==='purified'&&(it.vt?it.vt==='purified'&&own:d.purified))||(s==='lucky'&&(it.vt?it.vt==='lucky'&&own:d.lucky))||(s==='mega'&&(d.mega||Object.keys(d).some(k=>k.startsWith('mega_')&&d[k])))||(s==='dynamax'&&(d.dynamax||d.gigantamax))||(s==='hundo'&&d.perfect)||(s==='nundo'&&d.nundo)||(s==='costume'&&((d.costumes||[]).length>0||d.costumeOwned||Object.keys(d).some(k=>k.startsWith('cos_')&&d[k]))))});
  /* Form view + sort: "Forms only" / "Base only", then optionally order by form name or by registered / missing.
     Combine with the Status filter above (Registered / Not registered) to see which forms you have and which you don't. */
  const fv=(document.querySelector('#formView')||{}).value||'all',fsrt=(document.querySelector('#formSort')||{}).value||'dex';
@@ -471,17 +488,17 @@ function render(){
     if(fsrt==='form'){const A=!!a.form,B=!!b.form;if(A!==B)return A?-1:1;return nm(a)<nm(b)?-1:nm(a)>nm(b)?1:idx.get(a)-idx.get(b)}
     const oa=own(a),ob=own(b);if(oa!==ob)return (fsrt==='owned')===oa?-1:1;return idx.get(a)-idx.get(b)})}
   if(fv!=='all'){const r=list.filter(own).length;formInfo=` · ${r.toLocaleString()} registered, ${(list.length-r).toLocaleString()} missing`}}
- document.querySelector('#shown').textContent=`${list.length.toLocaleString()} shown · ${tabTotals().tot.toLocaleString()} total`+formInfo;visible=list;visKey=key;visMk=mk;updateCheckAll();updateGenCount(g,key,mk);stats();
+ let bgGroups=null;
+ if(isBgTab()){if(selBg)list=list.filter(it=>it.entry&&it.entry.url===selBg);else bgGroups=groupBgs(list)}
+ bgTop=!!bgGroups;
+ document.querySelector('#shown').textContent=`${list.length.toLocaleString()} shown · ${tabTotals().tot.toLocaleString()} total`+formInfo;if(bgGroups)document.querySelector('#shown').textContent=`${bgGroups.length.toLocaleString()} backgrounds · ${list.length.toLocaleString()} Pokémon shown · ${tabTotals().tot.toLocaleString()} total`;visible=list;visKey=key;visMk=mk;updateCheckAll();updateGenCount(g,key,mk);stats();
  document.querySelector('#listTitle').textContent=[...categories,...shinyCats].find(x=>x[0]===active)?.[1]||((isShiny()?'Shiny ':'')+(VARIANT_NAMES[baseTab()]||''))||'All Pokémon';
  const grid=document.querySelector('#grid');const rs=++renderSeq;   // old cards stay on screen until the new first screen of sprites is ready
-<<<<<<< HEAD
+ syncBgBar(list);grid.classList.toggle('bggrid',!!bgGroups);grid.classList.toggle('bgdetail',!!selBg&&isBgTab());if(bgGroups)list=bgGroups;
  if(!list.length){fadeNext=false;grid.classList.remove('out');grid.style.minHeight='';const none=isBgTab()&&!((sprites.backgrounds||{})[baseTab()]||{}).entries?.length;gLoad(false);grid.innerHTML=none?`<div class="empty">No ${baseTab()} backgrounds listed yet.<br>${LOAD_ERR.length?'Could not load: <b>'+esc(LOAD_ERR.join('; '))+'</b>.<br>Upload it next to index.html.':'Check that <b>background.json</b> has entries.'}</div>`:(baseTab()==='dynamax'&&!IMG.byId.size?'<div class="empty">Loading…</div>':baseTab()==='dynamax'&&!document.querySelector('#search').value?'<div class="empty">No Dynamax sprites are listed in pokemon_images.txt yet, so this tab has nothing to show.<br>Add <b>pmN.fDYNAMAX.icon.png</b> entries and they will appear here.</div>':'<div class="empty">No Pokémon match these filters.</div>');return}
  const isTabSwap=fadeNext,tSwap=performance.now();
  if(fadeNext)gLoad(true);
  if(!grid._ld){grid._ld=1;grid.classList.add('fadeimgs');grid.addEventListener('load',e=>{const im=e.target;if(im&&im.tagName==='IMG'&&!String(im.src).startsWith('data:'))im.classList.add('ld')},true)}
-=======
- if(!list.length){fadeNext=false;grid.classList.remove('out');const none=isBgTab()&&!((sprites.backgrounds||{})[baseTab()]||{}).entries?.length;grid.innerHTML=none?`<div class="empty">No ${baseTab()} backgrounds listed yet.<br>${LOAD_ERR.length?'Could not load: <b>'+esc(LOAD_ERR.join('; '))+'</b>.<br>Upload it next to index.html.':'Check that <b>background.json</b> has entries.'}</div>`:(baseTab()==='dynamax'&&!IMG.byId.size?'<div class="empty">Loading…</div>':baseTab()==='dynamax'&&!document.querySelector('#search').value?'<div class="empty">No Dynamax sprites are listed in pokemon_images.txt yet, so this tab has nothing to show.<br>Add <b>pmN.fDYNAMAX.icon.png</b> entries and they will appear here.</div>':'<div class="empty">No Pokémon match these filters.</div>');return}
->>>>>>> 1e6c122 (Add location backgrounds and update app)
  let frag=document.createDocumentFragment();
  if(moreIO){moreIO.disconnect();moreIO=null}
  const tick=(card,it,on)=>{card.classList.toggle('caught',on);
@@ -490,10 +507,19 @@ function render(){
  const PRIORITY=48;
  let buildIdx=0;
  const build=it=>{const hi=buildIdx<PRIORITY;buildIdx++;
-  if(it.bgOnly){const e=it.entry,own=bgOwn(e.key),card=document.createElement('article');card.className='card bgonly bgcard'+(own?' caught':'');card.innerHTML=`<div class="cardtop"><span>${esc(e.year)}</span><div class="gencol"><label class="own"><input type="checkbox" ${own?'checked':''}>Owned</label></div></div><div class="sprite withbg bgfill"><img class="bgimg" loading="eager" decoding="async" referrerpolicy="no-referrer" alt="" data-fallbacks="${esc(e.remote||'')}" ${LZ(esc(e.url),hi)}${hi?' fetchpriority="high"':''}></div><div class="pname" title="${esc(e.label+(e.event?' · '+e.event:''))}">${esc(e.label)}</div>${e.sub?`<div class="formtag">${esc(e.sub)}</div>`:''}`;card.querySelector('input').addEventListener('change',ev=>{setBgOwn(e.key,ev.target.checked);save();tick(card,it,ev.target.checked)});frag.append(card);return}const {p,form}=it;const V=it.vt||baseTab();let kk=ik(it,key,mk),d=entry(p.id),un=isUnreleased(p),own=!un&&!!d[kk],card=document.createElement('article');card.className='card'+(own?' caught':'')+(un?' unreleased':'')+(it.entry&&!it.vt?' bgcard':'')+(VT_LABEL[V]&&(!it.entry||it.vt)?' vtcard-'+V:'');card.dataset.id=p.id;if(form)card.dataset.form=form;const si=spriteInfo(p,form,it.stem);if(it.entry){si.bg=it.entry.url;{const st=it.entry.stem||baseStem(p.id);si.urls=[spriteSrc(st,isShiny()),...spriteSrcFb(st,isShiny())]}}const fname=form?formLabel(form):(it.entry&&it.entry.form)||'';
+  if(it.bgGroup){const e=it.entry,only=it.items.length===1&&it.items[0].bgOnly,ck=only?e.bgOnlyKey:bgcKey(e.img),own=bgOwn(ck),n=only?0:it.items.length,got=only?0:it.items.filter(x=>getOwn(x,key,mk)).length,
+   card=document.createElement('article');card.className='card bgtile'+(own?' caught':'');card.tabIndex=0;card.setAttribute('role','button');card.title=e.label;
+   card.innerHTML=`<div class="sprite withbg bgfill"><img class="bgimg" loading="eager" decoding="async" referrerpolicy="no-referrer" alt="" data-fallbacks="${esc(e.remote||'')}" ${LZ(esc(e.url),hi)}${hi?' fetchpriority="high"':''}></div><label class="own" title="Mark this background as collected"><input type="checkbox" ${own?'checked':''} aria-label="Mark ${esc(e.label)} as collected"><i class="chk" aria-hidden="true">✓</i></label><div class="bgbody"><p class="bgtitle">${esc(e.label)}</p><div class="bgfoot"><span class="bgcount"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>${only?'':got+' / '}${n}</span></div></div>`;
+   card.querySelectorAll('.sprite img').forEach(im=>im.addEventListener('error',imgFallback));
+   card.querySelector('input').addEventListener('change',ev=>{setBgOwn(ck,ev.target.checked);save();card.classList.toggle('caught',ev.target.checked)});
+   card.addEventListener('click',ev=>{if(ev.target.closest('.own'))return;openBg(e.url)});
+   card.addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target===card){ev.preventDefault();openBg(e.url)}});
+   frag.append(card);return}
+  if(it.bgOnly){const e=it.entry,own=bgOwn(e.key),card=document.createElement('article');card.className='card bgonly bgcard'+(own?' caught':'');card.innerHTML=`<div class="cardtop"><span class="poke-dex">${esc(e.year)}</span><div class="gencol"><label class="own"><input type="checkbox" ${own?'checked':''}><i class="chk" aria-hidden="true">✓</i></label></div></div><div class="sprite withbg bgfill"><img class="bgimg" loading="eager" decoding="async" referrerpolicy="no-referrer" alt="" data-fallbacks="${esc(e.remote||'')}" ${LZ(esc(e.url),hi)}${hi?' fetchpriority="high"':''}></div><div class="pname" title="${esc(e.label+(e.event?' · '+e.event:''))}"><span>${esc(e.label)}</span></div>${e.sub?`<div class="formtag">${esc(e.sub)}</div>`:''}`;card.querySelector('input').addEventListener('change',ev=>{setBgOwn(e.key,ev.target.checked);save();tick(card,it,ev.target.checked)});frag.append(card);return}const {p,form}=it;const V=it.vt||baseTab();let kk=ik(it,key,mk),d=entry(p.id),un=!it.unrel&&isUnreleased(p),own=!un&&!!d[kk],card=document.createElement('article');card.className='card'+(own?' caught':'')+(un?' unreleased':'')+(it.entry&&!it.vt?' bgcard':'')+(it.entry&&it.entry.url?' bgd':'')+(VT_LABEL[V]&&(!it.entry||it.vt)?' vtcard-'+V:'');card.dataset.id=p.id;if(form)card.dataset.form=form;const si=spriteInfo(p,form,it.stem);if(it.entry){si.bg=it.entry.url;{const st=it.entry.stem||baseStem(p.id);si.urls=[spriteSrc(st,isShiny()),...spriteSrcFb(st,isShiny())]}}const fname=form?formLabel(form):(it.entry&&it.entry.form)||'';
   const imgHtml=`<img loading="eager" decoding="async" referrerpolicy="no-referrer" ${LZ(si.urls[0],hi)} data-fallbacks="${si.urls.slice(1).join('|')}" alt="${esc(p.name+(fname?' '+fname:''))}"${hi?' fetchpriority="high"':''}${si.scale!==1?` style="transform:scale(${si.scale})"`:''}>`;
   const custom=(baseTab()==='costume'&&!un&&!it.entry)?(()=>{const lk='costumes';return `<div class="customs"><div style="color:#8fa2b8;font-size:11px">Costumes</div><div class="checkgrid" style="margin-top:5px">${(d[lk]||[]).map((x,i)=>`<label class="check"><input type="checkbox" data-list="${lk}" data-index="${i}" data-prop="${prop}" ${x[prop]?'checked':''}><span>${x.name}</span></label>`).join('')||'<span style="font-size:10px;color:#71869b">No entries yet.</span>'}</div><button class="detailbtn" data-add="${lk}">＋ Costume</button></div>`})():'';
-  card.innerHTML=`<div class="cardtop"><span>#${String(p.id).padStart(4,'0')}</span><div class="gencol"><span class="genlbl">${isShiny()?SHINY_HTML('shico')+' ':''}GEN ${genFor(p.id)}</span>${un?'<span class="unrel">🔒 Unreleased</span>':`<label class="own"><input type="checkbox" data-key="${kk}" ${own?'checked':''}>Owned</label>`}</div></div>${un?'<div class="lock" aria-hidden="true">🔒</div>':''}<div class="sprite${si.bg?' withbg':''}${it.entry&&it.entry.url?' bgfill':''}${(V==='shadow'||V==='lucky')&&!si.bg?' hasaura':''}${V==='xxl'?' size-xxl':''}${V==='xxs'?' size-xxs':''}${VT_LABEL[V]&&(!it.entry||it.vt)?' vt vt-'+V:''}">${VT_LABEL[V]&&(!it.entry||it.vt)?vtBadge(V):''}${V==='shadow'&&!si.bg?'<span class="shadowaura"></span>':''}${V==='lucky'&&!si.bg?'<span class="luckyaura"></span>':''}${si.bg?`<img class="bgimg" loading="eager" decoding="async" referrerpolicy="no-referrer" alt="" data-fallbacks="${esc((it.entry&&it.entry.remote)||'')}" ${LZ(esc(si.bg),hi)}${hi?' fetchpriority="high"':''}>`:''}${imgHtml}</div><div class="pname" title="${esc(p.name+(fname?' '+fname:'')+(it.entry&&it.entry.event?' · '+it.entry.event:''))}">${p.name}</div>${fname?`<div class="formtag">${esc(fname)}</div>`:''}${it.entry&&it.entry.label?`<div class="formtag bgname">${esc(it.entry.label)}</div>`:''}<div class="types">${p.types.map(x=>`<span class="type t-${esc(x)}">${x}</span>`).join('')}</div>${custom}`;
+  const bgd=!!(it.entry&&it.entry.url);
+  card.innerHTML=`<div class="cardtop"><span class="poke-dex">#${p.id}</span><div class="gencol">${bgd?`<span class="genlbl">GEN ${genFor(p.id)}</span>`:''}${un?'<span class="unrel">🔒 Unreleased</span>':`<label class="own"><input type="checkbox" data-key="${kk}" ${own?'checked':''}><i class="chk" aria-hidden="true">✓</i></label>`}</div></div>${un?'<div class="lock" aria-hidden="true">🔒</div>':''}<div class="sprite${si.bg?' withbg':''}${it.entry&&it.entry.url?' bgfill':''}${(V==='shadow'||V==='lucky')&&!si.bg?' hasaura':''}${V==='xxl'?' size-xxl':''}${V==='xxs'?' size-xxs':''}${VT_LABEL[V]&&(!it.entry||it.vt)?' vt vt-'+V:''}">${VT_LABEL[V]&&(!it.entry||it.vt)?vtBadge(V):''}${V==='shadow'&&!si.bg?'<span class="shadowaura"></span>':''}${V==='lucky'&&!si.bg?'<span class="luckyaura"></span>':''}${si.bg?`<img class="bgimg" loading="eager" decoding="async" referrerpolicy="no-referrer" alt="" data-fallbacks="${esc((it.entry&&it.entry.remote)||'')}" ${LZ(esc(si.bg),hi)}${hi?' fetchpriority="high"':''}>`:''}${imgHtml}</div><div class="pname" title="${esc(p.name+(fname?' '+fname:'')+(it.entry&&it.entry.event?' · '+it.entry.event:''))}"><span>${esc(cardName(p,it,fname))}</span></div>${bgd&&it.entry.label?`<div class="bgname">${esc(it.entry.label)}</div>`:''}${custom}`;
   const onErr=e=>{let im=e.currentTarget,list=(im.dataset.fallbacks||'').split('|').filter(Boolean),i=+(im.dataset.fb||0);if(i<list.length){im.dataset.fb=i+1;im.src=list[i]}else{im.style.opacity='.15'}};
   card.querySelectorAll('.sprite img').forEach(im=>im.addEventListener('error',onErr));
   card.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>openCustom(p.id,b.dataset.add)));
@@ -502,37 +528,27 @@ function render(){
   frag.append(card)};
  /* Warm browser cache for the first screen of sprites before painting cards */
  list.slice(0,PRIORITY).forEach(it=>{
-  try{const si=it.bgOnly?null:spriteInfo(it.p,it.form,it.stem);const urls=[];if(it.bgOnly&&it.entry&&it.entry.url)urls.push(it.entry.url);if(si){if(si.urls[0])urls.push(si.urls[0]);if(si.bg)urls.push(si.bg);if(it.entry&&it.entry.url)urls.push(it.entry.url)}
+  try{const si=(it.bgOnly||it.bgGroup)?null:spriteInfo(it.p,it.form,it.stem);const urls=[];if((it.bgOnly||it.bgGroup)&&it.entry&&it.entry.url)urls.push(it.entry.url);if(si){if(si.urls[0])urls.push(si.urls[0]);if(si.bg)urls.push(si.bg);if(it.entry&&it.entry.url)urls.push(it.entry.url)}
   urls.forEach(u=>{if(!u)return;const im=new Image();im.referrerPolicy='no-referrer';im.decoding='async';im.src=u})}catch{}});
  const FIRST=100,CHUNK=160;
  list.slice(0,FIRST).forEach(build);   // first screen now; the rest is appended in the background so the tab opens at once
  /* No-flicker swap: the new cards are built off-screen and their first-screen sprites load there. The current grid stays visible
     until those sprites are loaded and decoded, then the new grid replaces it in one step. Already-cached sprites swap instantly. */
-<<<<<<< HEAD
  const commit=()=>{if(rs!==renderSeq)return;console.log('[perf] cards committed',Math.round(performance.now())+'ms since page start,',list.length,'cards');const first=!!grid.querySelector('.skel')||fadeNext;fadeNext=false;gLoad(false);markLoaded(frag.querySelectorAll('.sprite>img'));grid.classList.remove('skelmode');if(!first)grid.classList.remove('gin');grid.replaceChildren(frag);if(first)grid.querySelectorAll('.card').forEach((c,i)=>{if(i<30)c.style.setProperty('--i',i)});fitTags(grid);lazyBgs(grid);lazyImgs(grid);grid.classList.remove('out');appendRest();setTimeout(()=>{if(rs===renderSeq)grid.style.minHeight=''},500);if(first){grid.removeAttribute('aria-busy');grid.classList.remove('gin');void grid.offsetWidth;grid.classList.add('gin')}};   // first load only: fade in; later renders (search/filter) stay instant
  let nextAt=FIRST;
  /* The rest of the cards arrive in growing batches (each append costs one layout of the whole grid, so a few big batches beat many small ones),
    and label-fitting (which forces a layout) waits until the last batch is in. */
  _gridBusy=nextAt<list.length;
  const appendRest=()=>{if(rs!==renderSeq)return;if(nextAt>=list.length){_gridBusy=false;_fitFlushSoon();return}setTimeout(()=>{if(rs!==renderSeq)return;frag=document.createDocumentFragment();const end=Math.min(list.length,nextAt+Math.min(1400,Math.max(200,nextAt)));for(;nextAt<end;nextAt++)build(list[nextAt]);const nodes=[...frag.querySelectorAll('.formtag')];lazyBgs(frag);lazyImgs(frag,true);markLoaded(frag.querySelectorAll('.sprite>img'));grid.append(frag);fitList(nodes);appendRest()},40)};
-=======
- const commit=()=>{if(rs!==renderSeq)return;console.log('[perf] cards committed',Math.round(performance.now())+'ms since page start,',list.length,'cards');const first=!!grid.querySelector('.skel')||fadeNext;fadeNext=false;grid.replaceChildren(frag);fitTags(grid);lazyBgs(grid);lazyImgs(grid);grid.classList.remove('out');appendRest();if(first){grid.removeAttribute('aria-busy');grid.classList.remove('gin');void grid.offsetWidth;grid.classList.add('gin')}};   // first load only: fade in; later renders (search/filter) stay instant
- let nextAt=FIRST;
- const appendRest=()=>{if(rs!==renderSeq||nextAt>=list.length)return;setTimeout(()=>{if(rs!==renderSeq)return;frag=document.createDocumentFragment();const end=Math.min(list.length,nextAt+CHUNK);for(;nextAt<end;nextAt++)build(list[nextAt]);const nodes=[...frag.querySelectorAll('.formtag')];lazyBgs(frag);lazyImgs(frag,true);grid.append(frag);fitList(nodes);appendRest()},16)};
->>>>>>> 1e6c122 (Add location backgrounds and update app)
  const firstImgs=[...frag.querySelectorAll('.sprite img')].filter(im=>!im.dataset.src).slice(0,24);
  const ready=im=>im.complete&&im.naturalWidth>0;
  const commitSoon=()=>setTimeout(commit,isTabSwap?Math.max(0,130-(performance.now()-tSwap)):0);
  if(firstImgs.every(ready))commitSoon();
  else{
   const settle=im=>new Promise(res=>{if(ready(im))return res();const fin=()=>{im.removeEventListener('load',fin);im.removeEventListener('error',chk);res()},chk=()=>{if(im.style.opacity==='.15')fin()};im.addEventListener('load',fin);im.addEventListener('error',chk)});
-<<<<<<< HEAD
   Promise.race([Promise.all(firstImgs.map(settle)).then(()=>Promise.all(firstImgs.map(im=>im.decode?im.decode().catch(()=>{}):0))),new Promise(r=>setTimeout(r,isTabSwap?150:200))]).then(commitSoon);   // tab switch: the old grid gets its 120 ms fade-out, sprites already in cache come along, the rest fade in on their own
-=======
-  Promise.race([Promise.all(firstImgs.map(settle)).then(()=>Promise.all(firstImgs.map(im=>im.decode?im.decode().catch(()=>{}):0))),new Promise(r=>setTimeout(r,300))]).then(commit);
->>>>>>> 1e6c122 (Add location backgrounds and update app)
  }
- try{const w=[];for(const it of list){if(it.bgOnly){w.push(it.entry.url);continue}const si=spriteInfo(it.p,it.form,it.stem);{const u=it.entry?spriteSrc(it.entry.stem||baseStem(it.p.id),isShiny()):si.urls[0],m=/\/(pm[^/]+?)(\.s)?\.icon\.png$/.exec(u);if(!IMG.idx.size||!m||IMG.idx.has(m[1]))w.push(u)}if(it.entry)w.push(it.entry.url)}warmAdd(w.slice(0,PRIORITY*2),true)}catch{}
+ try{const w=[];for(const it of list){if(it.bgOnly||it.bgGroup){w.push(it.entry.url);continue}const si=spriteInfo(it.p,it.form,it.stem);{const u=it.entry?spriteSrc(it.entry.stem||baseStem(it.p.id),isShiny()):si.urls[0],m=/\/(pm[^/]+?)(\.s)?\.icon\.png$/.exec(u);if(!IMG.idx.size||!m||IMG.idx.has(m[1]))w.push(u)}if(it.entry)w.push(it.entry.url)}warmAdd(w.slice(0,PRIORITY*2),true)}catch{}
 }
 function openCustom(id,kind){pending={id,kind};document.querySelector('#modalTitle').textContent='Add costume';document.querySelector('#modalDesc').textContent='This creates a personal checklist entry for this Pokémon. It will be included in your backup.';document.querySelector('#customName').value='';document.querySelector('#modal').classList.add('show');document.querySelector('#customName').focus()}
 document.querySelector('#cancel').onclick=()=>document.querySelector('#modal').classList.remove('show');
@@ -770,8 +786,8 @@ function genProgress(){const key=isShiny()?'shiny_'+(tabKey[baseTab()]||'caught'
 window.PDX={
  get active(){return active}, get TAB_ICO(){return TAB_ICO}, get SHINY_ICO(){return SHINY_ICO}, setAvail(v,quiet){availMode=(v==='released'||v==='unreleased')?v:'all';if(!quiet)render()}, tabTotals, genProgress, isUnreleased, genFor, entry,
  get IMG(){return IMG},
- setTab(t){{const sh=t==='shiny'||t.startsWith('shiny_'),b=t==='shiny'?'caught':sh?t.slice(6):t;if(!['national','xxl','xxs','location','special'].includes(b))t=(sh?'shiny_':'')+'national'}   // the old Standard / Mega / Costume / Shadow ... tabs now live inside National Dex
-  active=t;fadeNext=true;render();document.dispatchEvent(new Event('pdx:tab'))},
+ setTab(t){{const sh=t==='shiny'||t.startsWith('shiny_'),b=t==='shiny'?'caught':sh?t.slice(6):t;if(!['national','xxl','xxs','location','special','unreleased'].includes(b))t=(sh?'shiny_':'')+'national'}   // the old Standard / Mega / Costume / Shadow ... tabs now live inside National Dex
+  active=t;selBg=null;fadeNext=true;render();document.dispatchEvent(new Event('pdx:tab'))},
  get data(){return data}, get trade(){return trade}, get pokemon(){return pokemon}, TOTAL,
  setData(d){data=(d&&typeof d==='object')?d:{};try{localStorage.setItem(KEY,JSON.stringify(data))}catch{}stats();render()},
  setTrade(t){trade={want:cleanItems(t&&t.want),offer:cleanItems(t&&t.offer,true)};try{localStorage.setItem(TKEY,JSON.stringify(trade))}catch{}renderTrade()},

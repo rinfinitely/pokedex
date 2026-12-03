@@ -4,13 +4,9 @@
       (stale-while-revalidate: you get the saved copy immediately and the fresh one is stored for next time).
    Supabase / Discord and every other API request is never touched. Bump SHELL / CACHE to force a refresh. */
 const CACHE = 'pokedex-images-v5';
-<<<<<<< HEAD
-const SHELL = 'pokedex-shell-v20261130h';
-=======
-const SHELL = 'pokedex-shell-v20261130a';
->>>>>>> 1e6c122 (Add location backgrounds and update app)
+const SHELL = 'pokedex-shell-v20261202a';
 const IMG_PATH = /^\/(rinfinitely\/pokedex\/main\/(sprites|backgrounds)|Normal|Shiny|Backgrounds|normal|shiny|backgrounds|icons?)\//i;
-const PRECACHE = ['/', '/index.html', '/styles.css', '/theme.css', '/pgtrade.css', '/more.css', '/manifest.webmanifest', '/favicon.svg', '/favicon.png', '/icon-192.png', '/icon-512.png', '/shadow-aura.png', '/lucky-aura.png'];
+const PRECACHE = ['/', '/index.html', '/styles.css', '/theme.css', '/pgtrade.css', '/more.css', '/cards.css', '/manifest.webmanifest', '/favicon.svg', '/favicon.png', '/icon-192.png', '/icon-512.png', '/shadow-aura.png', '/lucky-aura.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => Promise.all(PRECACHE.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
