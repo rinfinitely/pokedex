@@ -269,3 +269,17 @@ body[data-skin] { background: var(--bg); }
 /* Track tabs: 16 tabs as 4 rows of 4 */
 .toolbar > .moretools .mtracktabs { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
 @media (max-width: 650px) { .toolbar > .moretools .mtracktabs { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+
+/* Suggestions board cards */
+#sugList { display: flex; flex-direction: column; gap: 10px; }
+.sugcard { display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; transition: border-color .15s ease; }
+.sugcard:hover { border-color: #3a4d66; }
+.sugav { flex: none; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: var(--panel2); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; color: var(--muted); }
+.sugav img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sugmain { flex: 1; min-width: 0; }
+.sugtop { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sugwho { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; min-width: 0; }
+.sugname { font-size: 15px; color: var(--text); overflow-wrap: anywhere; }
+.sugclan { font-size: 11px; font-weight: 800; letter-spacing: .04em; padding: 2px 7px; border: 1px solid var(--line); border-radius: 999px; color: var(--cyan); }
+.sugtime { font-size: 12px; color: var(--muted); }
+.sugbody { margin-top: 6px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }

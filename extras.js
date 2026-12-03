@@ -1116,12 +1116,39 @@ async function loadSuggestions() {
   const { data, error } = await sb().from('suggestions').select('id,user_id,username,body,created_at').order('created_at', { ascending: false }).limit(200);
   sug.err = error ? (tableMissing(error) ? 'Suggestions aren’t set up yet. Run suggestions.sql in the Supabase SQL Editor.' : error.message) : '';
   if (!error) sug.rows = data || []; else sug.rows = sug.rows || [];
+  if (!error) { try { await loadSugMeta(); } catch {} }
+}
+/* avatar + clan + name colour for everyone who posted (3 small batched queries) */
+async function loadSugMeta() {
+  const ids = [...new Set((sug.rows || []).map(r => r.user_id).filter(Boolean))].filter(id => !(sug.meta && sug.meta[id]));
+  sug.meta = sug.meta || {};
+  if (!ids.length || !sb()) return;
+  const [pr, tc] = await Promise.all([
+    sb().from('profiles').select('id,clan,name_color').in('id', ids),
+    sb().from('trainer_cards').select('user_id,avatar_url').in('user_id', ids)
+  ]);
+  const tags = [...new Set(((pr.data) || []).map(p => p.clan).filter(Boolean))];
+  const cl = tags.length ? ((await sb().from('clans').select('tag,color').in('tag', tags)).data || []) : [];
+  const cc = {}; cl.forEach(c => { cc[c.tag] = c.color; });
+  ids.forEach(id => { sug.meta[id] = {}; });
+  ((pr.data) || []).forEach(p => { sug.meta[p.id] = { clan: p.clan || '', clanColor: p.clan ? (cc[p.clan] || '#7fe7ff') : '', nameColor: p.name_color || '' }; });
+  ((tc.data) || []).forEach(c => { sug.meta[c.user_id] = Object.assign(sug.meta[c.user_id] || {}, { avatar: safeImg((c.avatar_url || '').trim()) }); });
+}
+const hexOk = c => /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : '';
+function sugCard(s) {
+  const m = (sug.meta && sug.meta[s.user_id]) || {};
+  const name = s.username || 'Trainer';
+  const av = m.avatar ? `<img src="${esc(m.avatar)}" alt="" loading="lazy" draggable="false">` : `<span>${esc(name.slice(0, 1).toUpperCase())}</span>`;
+  const nc = hexOk(m.nameColor), cc = hexOk(m.clanColor);
+  const clan = m.clan ? `<span class="sugclan" style="${cc ? 'color:' + cc + ';border-color:' + cc + '55;background:' + cc + '1a' : ''}">${esc(m.clan)}</span>` : '';
+  const del = user && user.is_admin ? `<button class="xbtn danger" type="button" data-delsug="${esc(s.id)}">Delete</button>` : '';
+  return `<article class="sugcard"><div class="sugav">${av}</div><div class="sugmain"><div class="sugtop"><div class="sugwho"><b class="sugname"${nc ? ` style="color:${nc}"` : ''}>${esc(name)}</b>${clan}<span class="sugtime" title="${esc(new Date(s.created_at).toLocaleString())}">${esc(ago(s.created_at))}</span></div>${del}</div><div class="sugbody">${esc(s.body)}</div></div></article>`;
 }
 function paintSuggestionList() {
   const box = $('#sugList'); if (!box) return;
   if (sug.err) { box.innerHTML = `<div class="empty small">${esc(sug.err)}</div>`; return; }
   if (sug.rows === null) { box.innerHTML = SKEL(3); return; }
-  box.innerHTML = sug.rows.map(s => `<div class="panel" style="padding:12px 14px;margin-bottom:8px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px;color:var(--muted);margin-bottom:4px"><span>${s.username ? '<b>' + esc(s.username) + '</b> · ' : ''}<span title="${esc(new Date(s.created_at).toLocaleString())}">${esc(ago(s.created_at))}</span></span>${user && user.is_admin ? `<button class="xbtn danger" type="button" data-delsug="${esc(s.id)}">Delete</button>` : ''}</div><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(s.body)}</div></div>`).join('') || '<div class="empty small">No suggestions yet. Be the first!</div>';
+  box.innerHTML = sug.rows.map(sugCard).join('') || '<div class="empty small">No suggestions yet. Be the first!</div>';
 }
 function listenSuggestions() {
   if (sug.ch || !sb()) return;

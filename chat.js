@@ -862,7 +862,16 @@ $('#cRules').onclick = () => {
   document.body.appendChild(back);
   back.querySelector('.crgot').focus();
 };
-$('#cAdmin').onclick = () => { if (typeof openAdmin === 'function') openAdmin(); };
+$('#cAdmin').onclick = () => {
+  if (!profile || !profile.is_admin) return;
+  /* the admin panel only shows on the Admin view, so switch to it (this also paints it), and close the mobile chat sheet */
+  const tb = document.getElementById('adminTabBtn');
+  if (window.PDX && typeof window.PDX.setView === 'function') window.PDX.setView('admin');
+  else if (tb) tb.click();
+  else openAdmin();
+  $('#chat').classList.remove('open');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
 $('#cText').addEventListener('blur', () => pingTyping(false));
 $('#cFile').addEventListener('change', async e => {
   const file = e.target.files && e.target.files[0];
