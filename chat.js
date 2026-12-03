@@ -172,14 +172,16 @@ root.innerHTML = `
    <p class="chatnote">Log in to read and join the chat.</p>
   </div>
   <div id="chatMain" hidden>
-   <div class="chattools"><button id="cOlder" type="button" hidden>↑ Older</button><button id="cBlocked" type="button">Blocked</button><label class="chatcolor" title="Change the color of your name"><input id="cColor" type="color" value="#7fe7ff"><span>Name color</span></label><button id="cColorReset" type="button" title="Back to the default color">↺</button><button id="cOut" type="button">Log out</button></div>
+   <button id="cOlder" class="chatolder" type="button" hidden>↑ Older</button>
+   <div class="chattools" id="chatTools"><button id="cBlocked" type="button">Blocked</button><label class="chatcolor" title="Change the color of your name"><input id="cColor" type="color" value="#7fe7ff"><span>Name color</span></label><button id="cColorReset" type="button" title="Back to the default color">↺</button><button id="cOut" type="button">Log out</button></div>
    <div id="chatLog" class="chatlog"></div>
    <button id="chatNew" class="chatnew" type="button" hidden>↓ New messages</button>
    <div id="chatX" class="chatx" hidden></div>
    <div id="cMsgErr" class="chaterr"></div>
    <div id="chatTyping" class="chattyping" aria-live="polite"></div>
    <div id="chatReply" class="chatreply" hidden></div>
-   <form id="chatSend" class="chatsend"><label class="chatfilebtn" title="Add image or GIF"><input id="cFile" type="file" accept="image/*,.gif,image/gif" hidden><span>+</span></label><input id="cText" maxlength="${CFG.MAX_LEN}" placeholder="Message everyone…" autocomplete="off"><button class="chatprimary" type="submit">Send</button></form>
+   <div class="chatfoot"><span class="chatonline" title="People in chat now"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 12Q10.35 12 9.18 10.83T8 8 9.18 5.18 12 4 14.83 5.18 16 8 14.83 10.83 12 12M4 18V17.2Q4 16.36 4.43 15.67T5.6 14.58Q7.15 13.8 8.74 13.4T12 13 15.26 13.4 18.4 14.58Q19.14 14.95 19.57 15.67T20 17.2V18Q20 18.83 19.41 19.41T18 20H6Q5.18 20 4.59 19.41T4 18"/></svg><b id="chatOnline">0</b></span><span class="chatfootbtns"><button id="cAdmin" type="button" class="chatfbtn" aria-label="Admin tools" title="Admin tools"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M14.5 3.2 20.8 9.5 18.7 11.6 17.3 10.2 15.9 11.6 18 13.7 8.9 22.8 2.6 16.5 11.7 7.4 13.8 9.5 15.2 8.1 13.8 6.7z"/></svg></button><button id="cBlockedBtn" type="button" class="chatfbtn" aria-label="Blocked users" title="Blocked users"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M19.1 21.9L15.6 18.45Q14.72 18.73 13.83 18.86T12 19Q8.65 19 5.88 17.2T1.53 12.45Q1.41 12.22 1.34 11.99T1.28 11.5 1.34 11.01 1.53 10.55Q2.08 9.58 2.71 8.65T4.15 7L2.08 4.9Q1.8 4.62 1.8 4.21T2.1 3.5Q2.38 3.22 2.8 3.22T3.5 3.5L20.5 20.5Q20.78 20.78 20.79 21.19T20.5 21.9Q20.22 22.18 19.8 22.18T19.1 21.9M12 16Q12.28 16 12.53 15.97T13.03 15.87L7.63 10.47Q7.56 10.72 7.53 10.97T7.5 11.5Q7.5 13.38 8.81 14.69T12 16M12 4Q15.35 4 18.14 5.81T22.5 10.57Q22.62 10.77 22.69 11.01T22.75 11.5 22.7 11.99 22.53 12.43Q22.06 13.36 21.47 14.18T20.16 15.73Q19.81 16.08 19.34 16.06T18.52 15.68L16.52 13.68Q16.35 13.51 16.29 13.27T16.32 12.78Q16.42 12.45 16.47 12.16T16.52 11.51Q16.52 9.63 15.21 8.32T12 7Q11.65 7 11.35 7.05T10.73 7.2Q10.48 7.27 10.23 7.23T9.8 7L8.98 6.18Q8.51 5.71 8.67 5.08T9.46 4.28Q10.08 4.16 10.72 4.08T12 4"/></svg></button><button id="cSettings" type="button" class="chatfbtn" aria-label="Chat settings" title="Chat settings" aria-expanded="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M10.82 22Q10.14 22 9.66 21.55T9.07 20.45L8.85 18.8Q8.52 18.68 8.24 18.5T7.68 18.12L6.13 18.77Q5.51 19.05 4.88 18.82T3.91 18.02L2.73 15.97Q2.38 15.4 2.53 14.74T3.21 13.67L4.53 12.67Q4.5 12.5 4.5 12.34V11.66Q4.5 11.5 4.53 11.32L3.21 10.32Q2.67 9.9 2.52 9.25T2.72 8.02L3.9 5.97Q4.25 5.4 4.87 5.17T6.12 5.22L7.67 5.87Q7.95 5.67 8.24 5.49T8.84 5.19L9.07 3.54Q9.17 2.89 9.66 2.44T10.82 2H13.17Q13.85 2 14.33 2.45T14.92 3.55L15.15 5.2Q15.48 5.32 15.76 5.5T16.32 5.88L17.87 5.23Q18.49 4.95 19.12 5.18T20.09 5.98L21.27 8.03Q21.62 8.6 21.47 9.26T20.79 10.33L19.47 11.33Q19.5 11.5 19.5 11.67V12.34Q19.5 12.5 19.45 12.68L20.77 13.68Q21.3 14.1 21.45 14.75T21.25 15.98L20.05 18.03Q19.7 18.6 19.08 18.83T17.83 18.78L16.33 18.13Q16.05 18.33 15.76 18.51T15.16 18.81L14.93 20.46Q14.83 21.11 14.34 21.56T13.18 22.01ZM12.05 15.5Q13.5 15.5 14.53 14.48T15.55 12 14.53 9.52 12.05 8.5Q10.57 8.5 9.56 9.52T8.55 12 9.56 14.48 12.05 15.5"/></svg></button></span></div>
+   <form id="chatSend" class="chatsend"><div class="chatbox"><textarea id="cText" rows="2" maxlength="${CFG.MAX_LEN}" placeholder="Say something" aria-label="Chat message" autocomplete="off"></textarea><div class="chatboxbtns"><label class="chatfilebtn" title="Add image or GIF"><input id="cFile" type="file" accept="image/*,.gif,image/gif" hidden><span>+</span></label><button class="chatsendbtn" id="cSendBtn" type="submit" aria-label="Send" disabled><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M1.95 9.31C1.43 9.14 1.42 8.85 1.96 8.68L21.04 2.32C21.57 2.14 21.87 2.44 21.72 2.96L16.27 22.05C16.12 22.58 15.81 22.6 15.59 22.09L12 14 18 6 10 12Z"/></svg></button></div></div></form>
   </div>
  </div>
 </aside>`;
@@ -450,7 +452,11 @@ function mkMsg(m, cont) {
     btn('🔨', 'Ban this user (username stays claimed)', () => banUser(m.user_id, m.username));
     btn('☠', 'Delete account (frees username)', () => deleteAccount(m.user_id, m.username));
   }
-  row.append(top, quoteEl(m), bodyEl(m.body), act);
+  const who = m.username || nameFor(m.user_id) || 'user';
+  const av = mk('span', 'cav'); av.setAttribute('aria-hidden', 'true'); av.dataset.initials = (who.trim()[0] || '?').toUpperCase();
+  const tm = mk('time', 'ctimehov', fmtTime(m.created_at)); tm.title = fmtFull(m.created_at); act.prepend(tm);
+  const main = mk('div', 'cmain'); main.append(top, quoteEl(m), bodyEl(m.body));
+  row.append(av, main, act);
   return row;
 }
 /* light formatting: **bold**  *italic*  ~~strike~~  `code`  and @mentions (plain text only, never HTML) */
@@ -614,11 +620,12 @@ async function loadBlocks() {
 function subscribe() {
   if (channel) sb.removeChannel(channel);
   typers.forEach(t => clearTimeout(t.timer)); typers.clear(); renderTyping();
-  channel = sb.channel('global-chat', { config: { broadcast: { self: false } } })
+  channel = sb.channel('global-chat', { config: { broadcast: { self: false }, presence: { key: me ? me.id : undefined } } })
+    .on('presence', { event: 'sync' }, () => { const o = $('#chatOnline'); if (o) o.textContent = Object.keys(channel.presenceState()).length; })
     .on('broadcast', { event: 'typing' }, p => onTyping(p && p.payload))
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, p => addLive(p.new))
     .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, p => { if (msgs.delete(p.old.id)) render(); })
-    .subscribe();
+    .subscribe(st => { if (st === 'SUBSCRIBED' && me) { try { channel.track({ u: me.id }); } catch {} } });
 }
 
 /* ---------- typing indicator (Realtime broadcast; nothing is stored) ---------- */
@@ -835,10 +842,14 @@ let sendLock = false;
 $('#chatSend').addEventListener('submit', async e => {
   e.preventDefault(); if (sendLock) return;
   const inp = $('#cText'); sendLock = true;
-  if (await send(inp.value)) inp.value = '';
+  if (await send(inp.value)) { inp.value = ''; $('#cSendBtn').disabled = true; }
   setTimeout(() => { sendLock = false; }, 800); inp.focus();
 });
-$('#cText').addEventListener('input', e => pingTyping(!!e.target.value.trim()));
+$('#cText').addEventListener('input', e => { pingTyping(!!e.target.value.trim()); $('#cSendBtn').disabled = !e.target.value.trim(); });
+$('#cText').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#chatSend').requestSubmit(); } });
+$('#cBlockedBtn').onclick = () => $('#cBlocked').click();
+$('#cSettings').onclick = () => { const on = $('#chat').classList.toggle('showtools'); $('#cSettings').setAttribute('aria-expanded', on ? 'true' : 'false'); };
+$('#cAdmin').onclick = () => { if (typeof openAdmin === 'function') openAdmin(); };
 $('#cText').addEventListener('blur', () => pingTyping(false));
 $('#cFile').addEventListener('change', async e => {
   const file = e.target.files && e.target.files[0];
@@ -1327,7 +1338,7 @@ function setChatMode(m, peer) {
     loadDms();
   } else {
     if (title) title.textContent = 'Global';
-    if (inp) inp.placeholder = 'Message everyone…';
+    if (inp) inp.placeholder = 'Say something';
     render();
   }
 }

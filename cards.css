@@ -19,19 +19,22 @@
   padding: 1.5rem .75rem .75rem;
   display: flex; flex-direction: column; align-items: center;
   box-sizing: border-box;
-  background: rgba(30, 41, 59, .55) !important;
-  border: 1px solid rgba(51, 65, 85, .45) !important;
+  /* solid (not see-through) so the animated page background never shows through the cards */
+  background: #151d2c !important;
+  border: 1px solid #263246 !important;
   border-radius: 1rem !important;
   box-shadow: none;
-  opacity: .7;
+  opacity: 1;
   contain-intrinsic-size: auto 200px;
   transition: transform .15s ease, border-color .15s ease, background .15s ease, opacity .2s ease;
 }
 @media (min-width: 1400px) { #grid .card { height: 230px; padding-top: 1.75rem; contain-intrinsic-size: auto 230px; } }
 @media (max-width: 640px)  { #grid .card { height: 176px; padding: 1.25rem .5rem .625rem; contain-intrinsic-size: auto 176px; } }
-#grid .card:hover { transform: translateY(-3px); border-color: rgba(100, 116, 139, .8) !important; background: rgba(30, 41, 59, .85) !important; box-shadow: none; }
-#grid .card.caught { opacity: 1; box-shadow: 0 0 0 2px rgba(16, 185, 129, .85); background: rgba(30, 41, 59, .55) !important; border-color: rgba(51, 65, 85, .45) !important; }
-#grid .card.caught:hover { box-shadow: 0 0 0 2px rgba(16, 185, 129, .85); }
+#grid .card:not(.caught) > :not(.cardtop):not(.own) { opacity: .72; }
+#grid .card:hover { transform: translateY(-3px); border-color: #64748b !important; background: #1b2639 !important; box-shadow: none; }
+/* collected: green ring drawn inside the card, so every card keeps exactly the same size */
+#grid .card.caught { background: #151d2c !important; border-color: rgba(16, 185, 129, .85) !important; box-shadow: inset 0 0 0 1px rgba(16, 185, 129, .85); }
+#grid .card.caught:hover { background: #1b2639 !important; border-color: rgba(16, 185, 129, .85) !important; box-shadow: inset 0 0 0 1px rgba(16, 185, 129, .85); }
 #grid .card:focus-visible, #grid .card:has(input:focus-visible) { outline: 2px solid #818cf8; outline-offset: 2px; }
 
 /* dex number (top-left) + tick box (top-right) */
@@ -60,7 +63,7 @@
 }
 @media (min-width: 1400px) { #grid .card .sprite { width: 140px; height: 140px; } }
 @media (max-width: 640px)  { #grid .card .sprite { width: 100px; height: 100px; } }
-#grid .card .sprite img:not(.bgimg) { width: 100%; height: 100%; object-fit: contain; image-rendering: auto; image-rendering: high-quality; }
+#grid .card .sprite > img:not(.bgimg) { width: 100%; height: 100%; object-fit: contain; image-rendering: auto; image-rendering: high-quality; }
 #grid .card .lock { top: 6.2rem; }
 
 /* name */
@@ -81,11 +84,12 @@
 /* ---------- background card (one per background) ---------- */
 #grid .card.bgtile {
   height: auto; padding: 0; align-items: stretch; overflow: hidden; cursor: pointer;
-  background: rgba(30, 41, 59, .7) !important; border-color: rgba(51, 65, 85, .5) !important; opacity: .85;
+  background: #18212f !important; border-color: #2a374b !important; opacity: 1;
   contain-intrinsic-size: auto 210px;
 }
-#grid .card.bgtile:hover { border-color: #64748b !important; background: rgba(30, 41, 59, .7) !important; }
-#grid .card.bgtile.caught { opacity: 1; background: rgba(30, 41, 59, .7) !important; }
+#grid .card.bgtile:hover { border-color: #64748b !important; background: #18212f !important; }
+#grid .card.bgtile:not(.caught) > :not(.own) { opacity: .88; }
+#grid .card.bgtile.caught { background: #18212f !important; }
 #grid .card.bgtile .sprite {
   width: 100%; height: auto; aspect-ratio: 16 / 10; margin: 0; flex-shrink: 0; display: block; position: relative; overflow: hidden;
   background: #020617; border-radius: 0;
@@ -122,10 +126,11 @@
 /* ---------- Pokémon on a background (scene card) ---------- */
 #grid .card.bgd {
   height: auto; padding: 0; align-items: stretch; overflow: hidden; text-align: left;
-  background: rgba(15, 23, 42, .9) !important; border-color: rgba(51, 65, 85, .6) !important;
+  background: #0f1729 !important; border-color: #2a374b !important;
   contain-intrinsic-size: auto 260px;
 }
-#grid .card.bgd:hover { background: rgba(15, 23, 42, .9) !important; }
+#grid .card.bgd:hover { background: #0f1729 !important; }
+#grid .card.bgd:not(.caught) > .sprite, #grid .card.bgd:not(.caught) > .pname, #grid .card.bgd:not(.caught) > .bgname { opacity: .8; }
 #grid .card.bgd .cardtop {
   display: flex; align-items: center; justify-content: space-between; order: 0;
   padding: .625rem .75rem .25rem; font-size: 10px; color: #94a3b8;

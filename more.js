@@ -73,11 +73,12 @@ const VARIANTS = [['mega', 'Mega'], ['dynamax', 'Dynamax'], ['gigantamax', 'Giga
   ['perfect', 'Hundo (100% IV)'], ['nundo', 'Nundo (0% IV)'], ['xxl', 'XXL'], ['xxs', 'XXS'], ['costume', 'Costume']];
 /* Grouped for the Track tabs UI */
 const VARIANT_GROUPS = [
-  { label: 'Dex', items: [['national', 'National Dex']] },
+  { label: 'Dex', items: [['national', 'National Dex'], ['form', 'Forms']] },
+  { label: 'Variants', items: [['lucky', 'Lucky'], ['dynamax', 'Dynamax'], ['gigantamax', 'Gigantamax'], ['mega', 'Mega'], ['shadow', 'Shadow'], ['purified', 'Purified'], ['perfect', '100%'], ['nundo', '0%'], ['costume', 'Costume']] },
   { label: 'Size / Backgrounds', items: [['xxl', 'XXL'], ['xxs', 'XXS'], ['location', 'Location Background'], ['special', 'Special Background'], ['unreleased', 'Unreleased']] }
 ];
 /* Icons for every Track tab: the site's own PNG icons where they exist, an emoji otherwise. */
-const TRACK_EMOJI = { '': '⚪', national: '📖', regional: '🌍', dynamax: '💥', costume: '🎩', lucky: '🍀', xxl: '🐘', xxs: '🐭', unreleased: '🔒' };
+const TRACK_EMOJI = { '': '⚪', national: '📖', regional: '🌍', form: '🧬', dynamax: '💥', costume: '🎩', lucky: '🍀', xxl: '🐘', xxs: '🐭', unreleased: '🔒' };
 function trackIco(k, shiny) {
   const T = (P() && P().TAB_ICO) || {};
   const one = T[k] ? `<img class="tico" src="${T[k]}" alt="" draggable="false">` : `<span class="tico emo" aria-hidden="true">${TRACK_EMOJI[k] || '•'}</span>`;
@@ -85,7 +86,7 @@ function trackIco(k, shiny) {
   const sh = P() && P().SHINY_ICO;
   return (sh ? `<img class="tico shi" src="${sh}" alt="" draggable="false">` : '') + (k ? one : '');
 }
-const TAB_LABEL = { caught: 'Standard', location: 'Location Background', special: 'Special Background', shiny: 'Shiny', shiny_location: 'Shiny Location Background', shiny_special: 'Shiny Special Background', national: 'National Dex', shiny_national: 'Shiny National Dex', regional: 'Regional', shiny_regional: 'Shiny Regional', unreleased: 'Unreleased', shiny_unreleased: 'Shiny Unreleased' };
+const TAB_LABEL = { caught: 'Standard', location: 'Location Background', special: 'Special Background', shiny: 'Shiny', shiny_location: 'Shiny Location Background', shiny_special: 'Shiny Special Background', national: 'National Dex', form: 'Forms', shiny_form: 'Shiny Forms', shiny_national: 'Shiny National Dex', regional: 'Regional', shiny_regional: 'Shiny Regional', unreleased: 'Unreleased', shiny_unreleased: 'Shiny Unreleased' };
 for (const [k, n] of VARIANTS) { TAB_LABEL[k] = n; TAB_LABEL['shiny_' + k] = 'Shiny ' + n; }
 const blankEntry = () => ({ caught: false, shiny: false, shadow: false, purified: false, lucky: false, perfect: false, nundo: false, mega: false, dynamax: false, gigantamax: false, male: false, female: false, costumes: [] });
 const markDirty = () => document.dispatchEvent(new Event('pdx:dex'));   // tells extras.js to sync to the cloud and features.js to re-check badges

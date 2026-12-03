@@ -217,7 +217,7 @@ const categories=[['caught','Standard'],['location','Location Background'],['spe
 const VT_LABEL={xxl:'XXL',xxs:'XXS',perfect:'Hundo',nundo:'Nundo',purified:'Purified'};
 const vtBadge=t=>{if(!VT_LABEL[t])return '';const ic=TAB_ICO[t]?`<img class="vbico" src="${TAB_ICO[t]}" alt="" draggable="false">`:(t==='xxl'?'<span class="vbem">🐘</span>':t==='xxs'?'<span class="vbem">🐭</span>':'');return `<span class="vbadge vb-${t}">${ic}${VT_LABEL[t]}</span>`};
 const tabKey={all:'caught',caught:'caught',shiny:'shiny',shadow:'shadow',purified:'purified',lucky:'lucky',perfect:'perfect',nundo:'nundo',mega:'mega',dynamax:'dynamax',gigantamax:'gigantamax',xxl:'xxl',xxs:'xxs',costume:'costumeOwned'};
-const VARIANT_NAMES={mega:'Mega',dynamax:'Dynamax',gigantamax:'Gigantamax',shadow:'Shadow',purified:'Purified',lucky:'Lucky',perfect:'Hundo (100% IV)',nundo:'Nundo (0% IV)',xxl:'XXL',xxs:'XXS',costume:'Costume',regional:'Regional',national:'National Dex',unreleased:'Unreleased'};
+const VARIANT_NAMES={mega:'Mega',dynamax:'Dynamax',gigantamax:'Gigantamax',shadow:'Shadow',purified:'Purified',lucky:'Lucky',perfect:'Hundo (100% IV)',nundo:'Nundo (0% IV)',xxl:'XXL',xxs:'XXS',costume:'Costume',regional:'Regional',form:'Forms',national:'National Dex',unreleased:'Unreleased'};
 const shinyBase=['location','special'];
 const shinyCats=[['shiny','Shiny'],...shinyBase.map(k=>['shiny_'+k,'Shiny '+categories.find(c=>c[0]===k)[1]])];
 const isShiny=()=>active==='shiny'||active.startsWith('shiny_'), baseTab=()=>active==='shiny'?'caught':isShiny()?active.slice(6):active;
@@ -267,19 +267,20 @@ async function loadSprites(){sprites=cloneSprites(DEFAULT_SPRITES);for(const v o
  const EMB=window.__GO_DATA||{};
  const grab=async(f,fn,emb)=>{let why='';try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);let r;try{r=await fetch(f,{cache:'no-cache',signal:ac.signal})}finally{clearTimeout(tm)}if(r.ok){await fn(await r.text());return}why='HTTP '+r.status}catch(e){why=String(e.message||e)}
   if(emb!=null){try{await fn(emb);return}catch{}}LOAD_ERR.push(f+' ('+why+')')};
- await Promise.all([grab('/pokemon_images.txt',async s=>{const m=parseImages(s);if(!m.idx.size)throw Error('empty');if(String(s).trim()!==String(EMB.images||'').trim()){IMG=m;spChanged=true}},EMB.images),grab('/background.json',async s=>{const j=JSON.parse(s);if(JSON.stringify(j)!==JSON.stringify(EMB.background)){BGJ=j;spChanged=true}},EMB.background==null?null:JSON.stringify(EMB.background))]);
+ await Promise.all([grab('/pokemon_images.txt',async s=>{const m=parseImages(s);if(!m.idx.size)throw Error('empty');if(String(s).trim()!==String(EMB.images||'').trim()){IMG=m;HAS_DMAX_IMG=null;spChanged=true}},EMB.images),grab('/background.json',async s=>{const j=JSON.parse(s);if(JSON.stringify(j)!==JSON.stringify(EMB.background)){BGJ=j;spChanged=true}},EMB.background==null?null:JSON.stringify(EMB.background))]);
  if(spChanged){sprites.backgrounds=buildBackgrounds(BGJ);goIdx=null;_cat=null}return spChanged}
+let HAS_DMAX_IMG=null;
 function inTab(p,d){
  const b=baseTab();if(b==='national')return true;
  if(b==='regional'){const sh=isShiny();return (IMG.byId.get(p.id)||[]).some(it=>(sh?it.s:it.n)&&isRegionalStem(it))}
  if(!['mega','dynamax','gigantamax','costume'].includes(b))return true;
  const h=sprites.has||{},n=dbName(p),ov=(sprites.overrides||{}),own=ov[n]||ov[p.id]||{};
- const inList=IMG.idx.size&&b==='dynamax'?(()=>{const x=IMG.idx.get('pm'+p.id+'.fDYNAMAX');return !!x&&(isShiny()?x.s:x.n)})():IMG.idx.size&&b==='mega'?megaStems(p.id,isShiny()).length>0:IMG.idx.size&&b==='gigantamax'?(IMG.byId.get(p.id)||[]).some(x=>stemCat(x)==='gmax'&&(isShiny()?x.s:x.n)):IMG.idx.size&&b==='costume'?(IMG.byId.get(p.id)||[]).some(x=>stemCat(x)==='costume'):(h[b]||[]).includes(n);
+ const inList=IMG.idx.size&&b==='dynamax'?(()=>{if(HAS_DMAX_IMG===null){HAS_DMAX_IMG=false;for(const k of IMG.idx.keys())if(/\.fDYNAMAX$/i.test(k)){HAS_DMAX_IMG=true;break}}if(!HAS_DMAX_IMG)return !isUnreleased(p);const x=IMG.idx.get('pm'+p.id+'.fDYNAMAX');return !!x&&(isShiny()?x.s:x.n)})():IMG.idx.size&&b==='mega'?megaStems(p.id,isShiny()).length>0:IMG.idx.size&&b==='gigantamax'?(IMG.byId.get(p.id)||[]).some(x=>stemCat(x)==='gmax'&&(isShiny()?x.s:x.n)):IMG.idx.size&&b==='costume'?(IMG.byId.get(p.id)||[]).some(x=>stemCat(x)==='costume'):(h[b]||[]).includes(n);
  if(b==='costume')return true;
  return inList}
 function megaN(d){return Object.keys(d).filter(k=>k.startsWith('mega_')&&d[k]).length}
 const isBgTab=()=>baseTab()==='location'||baseTab()==='special';
-const isListTab=()=>isBgTab()||['costume','national','regional','unreleased'].includes(baseTab());
+const isListTab=()=>isBgTab()||['costume','national','regional','unreleased','form'].includes(baseTab());
 /* Costumes tab: one card per costume image in pokemon_images.txt (same idea as the background tabs: every entry has its own checkbox).
    Normal tab = costumes with a normal image, Shiny tab = costumes with a shiny image. Ownership is stored per Pokémon under cos_<stem> / shiny_cos_<stem>.
    Pokémon that already have a hand-made costume checklist (or the old single 'owned' tick) keep their old card too, so no saved data is hidden. */
@@ -321,6 +322,10 @@ function nationalItems(list){const sh=isShiny(),out=[];
 /* Regional tab: Alolan / Galarian / Hisuian / Paldean forms (same nd_<stem> keys as the National Dex). */
 function regionalItems(list){const sh=isShiny(),out=[];
  for(const p of list)for(const it of (IMG.byId.get(p.id)||[]).filter(x=>(sh?x.s:x.n)&&isRegionalStem(x)).sort((a,b)=>a.stem<b.stem?-1:a.stem>b.stem?1:0))out.push(natItem(p,it,(sh?'shiny_':'')+'nd_'+it.stem,it.label||'Regional'));
+ return out}
+/* Forms tab: every alternate form in the GO assets (Unown letters, Oricorio styles, Deoxys, …), nd_<stem> keys like the National Dex. */
+function formItems(list){const sh=isShiny(),out=[];
+ for(const p of list)for(const it of formStems(p.id,sh))out.push(natItem(p,it,(sh?'shiny_':'')+'nd_'+it.stem,it.label||'Form'));
  return out}
 function ik(it,key,mk){
  if(it.entry)return it.entry.key;
@@ -364,6 +369,7 @@ function unrelItems(){const sh=isShiny(),out=[];
  return out.sort((a,b)=>a.p.id-b.p.id||(a.entry.stem<b.entry.stem?-1:a.entry.stem>b.entry.stem?1:0))}
 function expand(list){if(baseTab()==='costume')return costumeItems();if(baseTab()==='unreleased')return unrelItems();if(isBgTab())return bgItems(baseTab()).map((it,i)=>[it,i]).sort((a,b)=>((a[0].p?a[0].p.id:1e9)-(b[0].p?b[0].p.id:1e9))||a[1]-b[1]).map(x=>x[0]);if(baseTab()==='national'&&IMG.idx.size)return nationalItems(list);
 if(baseTab()==='regional'&&IMG.idx.size)return regionalItems(list);
+if(baseTab()==='form'&&IMG.idx.size)return formItems(list);
 if(baseTab()==='mega'&&IMG.idx.size)return list.flatMap(p=>{const l=megaStems(p.id,isShiny());return l.length>1?l.map(it=>({p,form:megaFormOf(it),stem:it.stem})):[{p,form:null}]});
  /* Standard + Shiny species tabs only: one card per form in GO assets (Unown 28, Oricorio 4, …).
     Variant tabs (shadow, purified, lucky, …) stay one card per species so ownership keys stay correct. */
@@ -435,7 +441,7 @@ let availMode='all';
 const availOk=it=>{if(availMode==='all'||it.unrel)return true;if(it.bgOnly)return availMode==='released';return availMode==='released'?!softUnrel(it.p):softUnrel(it.p)};
 function updateGenCount(g,key,mk){const box=document.querySelector('#genCount');if(!box)return;if(g==='all'&&!isListTab()){box.hidden=true;return}
  const all=expand(pokemon).filter(it=>it.bgOnly?g==='all':((g==='all'||String(genFor(it.p.id))===g)&&inTab(it.p,entry(it.p.id))&&(it.unrel||!isUnreleased(it.p))));
- const n=all.filter(it=>getOwn(it,key,mk)).length,tot=all.length,gi=gens[+g-1],nm=g==='all'?(['costume','national','regional','unreleased'].includes(baseTab())?(isShiny()?'Shiny ':'')+VARIANT_NAMES[baseTab()]:baseTab()==='location'?(isShiny()?'Shiny Location Background':'Location Background'):(isShiny()?'Shiny Special Background':'Special Background')):(gi?gi[0]:'Gen '+g);
+ const n=all.filter(it=>getOwn(it,key,mk)).length,tot=all.length,gi=gens[+g-1],nm=g==='all'?(['costume','national','regional','unreleased','form'].includes(baseTab())?(isShiny()?'Shiny ':'')+VARIANT_NAMES[baseTab()]:baseTab()==='location'?(isShiny()?'Shiny Location Background':'Location Background'):(isShiny()?'Shiny Special Background':'Special Background')):(gi?gi[0]:'Gen '+g);
  box.hidden=false;document.querySelector('#genCountText').textContent=`${nm}: ${n} / ${tot} checked`;document.querySelector('#genCountBar').style.width=(tot?n/tot*100:0)+'%'}
 /* ===== Location / Special background tabs =====
    The tab lists one card per BACKGROUND (picture, name, how many Pokémon can have it). Opening a background shows the Pokémon that can have it,
@@ -786,7 +792,7 @@ function genProgress(){const key=isShiny()?'shiny_'+(tabKey[baseTab()]||'caught'
 window.PDX={
  get active(){return active}, get TAB_ICO(){return TAB_ICO}, get SHINY_ICO(){return SHINY_ICO}, setAvail(v,quiet){availMode=(v==='released'||v==='unreleased')?v:'all';if(!quiet)render()}, tabTotals, genProgress, isUnreleased, genFor, entry,
  get IMG(){return IMG},
- setTab(t){{const sh=t==='shiny'||t.startsWith('shiny_'),b=t==='shiny'?'caught':sh?t.slice(6):t;if(!['national','xxl','xxs','location','special','unreleased'].includes(b))t=(sh?'shiny_':'')+'national'}   // the old Standard / Mega / Costume / Shadow ... tabs now live inside National Dex
+ setTab(t){{const sh=t==='shiny'||t.startsWith('shiny_'),b=t==='shiny'?'caught':sh?t.slice(6):t;if(!['national','xxl','xxs','location','special','unreleased','lucky','dynamax','gigantamax','mega','shadow','purified','perfect','nundo','costume','form'].includes(b))t=(sh?'shiny_':'')+'national'}
   active=t;selBg=null;fadeNext=true;render();document.dispatchEvent(new Event('pdx:tab'))},
  get data(){return data}, get trade(){return trade}, get pokemon(){return pokemon}, TOTAL,
  setData(d){data=(d&&typeof d==='object')?d:{};try{localStorage.setItem(KEY,JSON.stringify(data))}catch{}stats();render()},
