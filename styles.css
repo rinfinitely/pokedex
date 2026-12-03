@@ -1951,24 +1951,26 @@ body[data-view=trade] .dexonly {
 /* Desktop: a floating card in the bottom-right corner. It overlays the page (no padding added to the site, so nothing is squished); use the ðŸ’¬ button to collapse it. */
 @media (min-width: 901px) {
     #chat {
-        top: auto;
-        right: 5px;
-        bottom: 5px;
+        top: 0;
+        right: 0;
+        bottom: 0;
         width: 380px;
-        height: 520px;
-        max-height: calc(100vh - 28px);
-        border-radius: 14px;
-        border: 1px solid var(--line);
-        box-shadow: 0 8px 32px rgba(0,0,0,.45);
-        transition: width .18s, height .18s
+        height: 100vh;
+        height: 100dvh;
+        max-height: none;
+        border-radius: 0;
+        border: 0;
+        border-left: 1px solid var(--line);
+        box-shadow: none;
+        transition: width .18s
     }
-    #chat.min { width: 44px; height: 48px; border-radius: 12px }
+    #chat.min { top: auto; right: 5px; bottom: 5px; width: 44px; height: 48px; border-radius: 12px; border: 1px solid var(--line) }
     /* Keep the site where it was on the left and let only its RIGHT edge make room for the chat, so cards are never covered.
        (On wide screens the site's own side margin already provides most of that room.) */
     body.haschat .wrap {
         max-width: none; margin: 0;
         padding-left: max(18px, calc((100vw - var(--maxw)) / 2 + 18px));
-        padding-right: max(416px, calc((100vw - var(--maxw)) / 2 + 18px));
+        padding-right: max(398px, calc((100vw - var(--maxw)) / 2 + 18px));
         transition: padding-right .18s
     }
     body.haschat.chatmin .wrap { padding-right: max(80px, calc((100vw - var(--maxw)) / 2 + 18px)) }

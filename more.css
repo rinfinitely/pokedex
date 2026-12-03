@@ -265,3 +265,7 @@ body[data-skin] { background: var(--bg); }
 .toolbar > .moretools .mtracktabs .mtrackbtn.on { color: #fff; border-color: transparent; background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 70%, #15394b)); box-shadow: 0 4px 16px #0006 }
 .toolbar > .moretools .mtracktabs .tico { width: 20px; height: 20px }
 @media (max-width: 650px) { .toolbar > .moretools .mtracktabs { grid-template-columns: repeat(2, minmax(0, 1fr)) } .toolbar > .moretools .mgroup { flex-wrap: wrap } }
+
+/* Track tabs: 16 tabs as 4 rows of 4 */
+.toolbar > .moretools .mtracktabs { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+@media (max-width: 650px) { .toolbar > .moretools .mtracktabs { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
