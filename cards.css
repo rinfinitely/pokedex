@@ -1,0 +1,153 @@
+/* Pokédex cards — reference look (pokedex-world-updated): tall slate card, dex number top-left, tick box top-right,
+   large sprite, name under it (two lines max). Collected = green ring, not collected = slightly dimmed.
+   Location / Special backgrounds: one picture card per background (16:10 preview, title, Pokémon count); opening one lists the Pokémon on it
+   as scene cards (background picture + Pokémon, dex number / GEN above, name + background name below).
+   Everything is scoped to #grid, so trading, social and the other pages are untouched. Remove the <link> to this file to go back to the old cards. */
+
+/* ---------- grid ---------- */
+#grid { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: .875rem; }
+@media (min-width: 1400px) { #grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); } }
+@media (max-width: 640px)  { #grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .625rem; } }
+@media (max-width: 400px)  { #grid { grid-template-columns: repeat(3, 1fr); gap: .5rem; } }
+#grid.bggrid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .75rem; }
+#grid.bgdetail { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; }
+@media (max-width: 640px) { #grid.bggrid { grid-template-columns: repeat(2, 1fr); gap: .5rem; } #grid.bgdetail { grid-template-columns: repeat(2, 1fr); gap: .5rem; } }
+
+/* ---------- Pokémon card ---------- */
+#grid .card {
+  height: 200px;
+  padding: 1.5rem .75rem .75rem;
+  display: flex; flex-direction: column; align-items: center;
+  box-sizing: border-box;
+  /* solid (not see-through) so the animated page background never shows through the cards */
+  background: #151d2c !important;
+  border: 1px solid #263246 !important;
+  border-radius: 1rem !important;
+  box-shadow: none;
+  opacity: 1;
+  contain-intrinsic-size: auto 200px;
+  transition: transform .15s ease, border-color .15s ease, background .15s ease, opacity .2s ease;
+}
+@media (min-width: 1400px) { #grid .card { height: 230px; padding-top: 1.75rem; contain-intrinsic-size: auto 230px; } }
+@media (max-width: 640px)  { #grid .card { height: 176px; padding: 1.25rem .5rem .625rem; contain-intrinsic-size: auto 176px; } }
+#grid .card:not(.caught) > :not(.cardtop):not(.own) { opacity: .72; }
+#grid .card:hover { transform: translateY(-3px); border-color: #64748b !important; background: #1b2639 !important; box-shadow: none; }
+/* collected: green ring drawn inside the card, so every card keeps exactly the same size */
+#grid .card.caught { background: #151d2c !important; border-color: rgba(16, 185, 129, .85) !important; box-shadow: inset 0 0 0 1px rgba(16, 185, 129, .85); }
+#grid .card.caught:hover { background: #1b2639 !important; border-color: rgba(16, 185, 129, .85) !important; box-shadow: inset 0 0 0 1px rgba(16, 185, 129, .85); }
+#grid .card:focus-visible, #grid .card:has(input:focus-visible) { outline: 2px solid #818cf8; outline-offset: 2px; }
+
+/* dex number (top-left) + tick box (top-right) */
+#grid .card .cardtop, #grid .card .gencol { display: contents; }
+#grid .card .poke-dex {
+  position: absolute; top: .7rem; left: .75rem;
+  font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: .01em; line-height: 1; color: #94a3b8;
+}
+#grid .card .own { position: absolute; top: .5rem; right: .5rem; z-index: 3; width: 1.25rem; height: 1.25rem; margin: 0; gap: 0; cursor: pointer; }
+#grid .card .own input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
+#grid .card .chk {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 100%; height: 100%; box-sizing: border-box; border-radius: .35rem;
+  border: 1px solid #64748b; background: rgba(15, 23, 42, .7);
+  color: transparent; font: normal 700 10px/1 inherit; pointer-events: none;
+}
+#grid .card .own input:checked + .chk { background: #10b981; border-color: #34d399; color: #fff; }
+#grid .card .own input:focus-visible + .chk { outline: 2px solid #818cf8; outline-offset: 2px; }
+#grid .card .genlbl { display: none; }
+#grid .card .unrel { position: absolute; top: .55rem; right: .6rem; font-size: 10px; }
+
+/* sprite */
+#grid .card .sprite {
+  width: 120px; height: 120px; flex-shrink: 0; margin-top: .15rem;
+  display: flex; align-items: center; justify-content: center;
+}
+@media (min-width: 1400px) { #grid .card .sprite { width: 140px; height: 140px; } }
+@media (max-width: 640px)  { #grid .card .sprite { width: 100px; height: 100px; } }
+#grid .card .sprite > img:not(.bgimg) { width: 100%; height: 100%; object-fit: contain; image-rendering: auto; image-rendering: high-quality; }
+#grid .card .lock { top: 6.2rem; }
+
+/* name */
+#grid .card .pname {
+  margin-top: auto; width: 100%; min-height: 2.6em; padding: 0 .35rem;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  font-size: 13px; font-weight: 500; line-height: 1.3; color: #e2e8f0; white-space: normal; overflow: visible; text-overflow: clip;
+}
+#grid .card .pname span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; max-width: 100%; }
+
+/* locked (species not in GO yet) keep a dashed outline */
+#grid .card.unreleased { border-style: dashed !important; opacity: 1; }
+#grid .card.unreleased:hover { transform: none; }
+
+/* custom costume checklist (inside the card, only on its own tab) */
+#grid .card .customs { width: 100%; }
+
+/* ---------- background card (one per background) ---------- */
+#grid .card.bgtile {
+  height: auto; padding: 0; align-items: stretch; overflow: hidden; cursor: pointer;
+  background: #18212f !important; border-color: #2a374b !important; opacity: 1;
+  contain-intrinsic-size: auto 210px;
+}
+#grid .card.bgtile:hover { border-color: #64748b !important; background: #18212f !important; }
+#grid .card.bgtile:not(.caught) > :not(.own) { opacity: .88; }
+#grid .card.bgtile.caught { background: #18212f !important; }
+#grid .card.bgtile .sprite {
+  width: 100%; height: auto; aspect-ratio: 16 / 10; margin: 0; flex-shrink: 0; display: block; position: relative; overflow: hidden;
+  background: #020617; border-radius: 0;
+}
+#grid .card.bgtile .sprite>.bgimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; filter: none; }
+#grid .card.bgtile .own { top: .625rem; right: .625rem; width: 1.5rem; height: 1.5rem; }
+#grid .card.bgtile .chk { font-size: 13px; }
+#grid .card.bgtile .bgbody {
+  flex: 1 0 auto; height: 5rem; min-height: 5rem; max-height: 5rem; padding: .625rem .75rem .75rem; box-sizing: border-box;
+  display: flex; flex-direction: column; justify-content: space-between; text-align: left;
+}
+#grid .card.bgtile .bgtitle {
+  margin: 0; font-size: 13px; font-weight: 600; line-height: 1.25; height: 2.5em; color: #f1f5f9;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word;
+}
+#grid .card.bgtile .bgfoot { display: flex; align-items: center; justify-content: flex-start; gap: .35rem; margin-top: .25rem; }
+#grid .card.bgtile .bgcount { display: inline-flex; align-items: center; gap: .3rem; font-size: 12px; line-height: 1; color: #94a3b8; }
+#grid .card.bgtile .bgcount svg { width: 13px; height: 13px; opacity: .85; flex-shrink: 0; }
+
+/* back bar shown above an opened background */
+.bgbar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: 0 0 1rem; }
+.bgbar[hidden] { display: none; }
+.bgbar .bgback { padding: .375rem .75rem; border-radius: .5rem; background: #1e293b; border: 1px solid #475569; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+.bgbar .bgback:hover { background: #334155; }
+.bgbar .bgbartxt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.bgbar .bgbartxt b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bgbar .bgbartxt span { font-size: 12px; color: #94a3b8; }
+.bgbar .bgmark { display: inline-flex; align-items: center; padding: .375rem .75rem; border-radius: .5rem; border: 1px solid #475569; background: #1e293b; font-size: 14px; cursor: pointer; user-select: none; }
+.bgbar .bgmark:hover { background: #334155; }
+.bgbar .bgmark input { position: absolute; opacity: 0; pointer-events: none; }
+.bgbar.on .bgmark { background: #059669; border-color: #10b981; }
+.bgbar .bgmark:has(input:focus-visible) { outline: 2px solid #818cf8; outline-offset: 2px; }
+
+/* ---------- Pokémon on a background (scene card) ---------- */
+#grid .card.bgd {
+  height: auto; padding: 0; align-items: stretch; overflow: hidden; text-align: left;
+  background: #0f1729 !important; border-color: #2a374b !important;
+  contain-intrinsic-size: auto 260px;
+}
+#grid .card.bgd:hover { background: #0f1729 !important; }
+#grid .card.bgd:not(.caught) > .sprite, #grid .card.bgd:not(.caught) > .pname, #grid .card.bgd:not(.caught) > .bgname { opacity: .8; }
+#grid .card.bgd .cardtop {
+  display: flex; align-items: center; justify-content: space-between; order: 0;
+  padding: .625rem .75rem .25rem; font-size: 10px; color: #94a3b8;
+}
+#grid .card.bgd .gencol { display: inline-flex; flex-direction: row; align-items: center; gap: .375rem; }
+#grid .card.bgd .poke-dex { position: static; font: 500 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+#grid .card.bgd .genlbl { display: inline; font-size: 10px; color: #64748b; }
+#grid .card.bgd .own { position: static; }
+#grid .card.bgd .sprite {
+  width: 100%; height: auto; aspect-ratio: 16 / 10; margin: 0; flex-shrink: 0; position: relative; overflow: hidden; display: block;
+  background: #0b1220; border-radius: 0;
+}
+#grid .card.bgd .sprite>.bgimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; transform: scale(1.02); filter: none; z-index: 0; }
+#grid .card.bgd .sprite>img:not(.bgimg) {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 6% 8% 4%; box-sizing: border-box; z-index: 2;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, .35));
+}
+#grid .card.bgd .pname { min-height: 0; margin: 0; padding: .625rem .75rem 0; justify-content: flex-start; text-align: left; font-size: 14px; font-weight: 600; line-height: 1.2; color: #f1f5f9; }
+#grid .card.bgd .pname span { display: block; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+#grid .card.bgd .bgname { padding: .125rem .75rem .625rem; font-size: 10px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
