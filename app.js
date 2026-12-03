@@ -1013,7 +1013,7 @@ async function init(){
  document.querySelector('#grid').innerHTML='<i class="skel"></i>'.repeat(14);
  try{
   const CK='goPokedexTracker.cat.v1';let cached=null;try{cached=JSON.parse(localStorage.getItem(CK)||'null')}catch{}
-  const getNames=async()=>{if(cached&&Array.isArray(cached.names)&&cached.names.length===1025)return cached.names;const r=await fetch('https://pokeapi.co/api/v2/pokemon?limit=1025');if(!r.ok)throw Error('PokéAPI unavailable');return (await r.json()).results.map(x=>x.name)};
+  const getNames=async()=>{if(cached&&Array.isArray(cached.names)&&cached.names.length===1025)return cached.names;let lastErr;for(let tryN=0;tryN<3;tryN++){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),7000);try{const r=await fetch('https://pokeapi.co/api/v2/pokemon?limit=1025',{signal:ac.signal});if(!r.ok)throw Error('PokéAPI unavailable');return (await r.json()).results.map(x=>x.name)}catch(e){lastErr=e}finally{clearTimeout(tm)}}throw lastErr||Error('PokéAPI unavailable')};
   const _t0=performance.now();const names=await getNames();console.log('[perf] names',Math.round(performance.now()-_t0)+'ms',(cached&&cached.names)?'(cache)':'(PokéAPI)');
   try{if(!(cached&&cached.names))localStorage.setItem(CK,JSON.stringify({names,types:(cached&&cached.types)||{}}))}catch(e){console.warn('[perf] cache not saved',e&&e.name)}
   if(!IMG.idx.size)await spP;   // only wait for the network if there is no built-in sprite list
@@ -1025,8 +1025,10 @@ async function init(){
   const persist=()=>{try{localStorage.setItem(CK,JSON.stringify({names,types:tcache}))}catch{}};persist();
   const paint=()=>document.querySelectorAll('#grid .card[data-id]').forEach(c=>{const p=pokemon[+c.dataset.id-1],bx=c.querySelector('.types');if(p&&bx&&!bx.children.length&&p.types.length)bx.innerHTML=p.types.map(x=>`<span class="type t-${esc(x)}">${x}</span>`).join('')});
   const need=pokemon.filter(p=>!p.types.length);
-  for(let st=0;st<need.length;st+=60){await Promise.all(need.slice(st,st+60).map(async p=>{try{const x=await fetch(`https://pokeapi.co/api/v2/pokemon/${p.id}`);const j=await x.json();p.types=tcache[p.id]=j.types.map(t=>t.type.name)}catch{}}));paint()}
-  if(need.length){persist();if(document.querySelector('#type').value!=='all')render()}
+  /* Types: 18 small requests (one per type) instead of ~1,025 per-Pokémon requests. */
+   if(need.length){const slots={};await Promise.all(types.map(async ty=>{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),10000);try{const x=await fetch(`https://pokeapi.co/api/v2/type/${ty}`,{signal:ac.signal});const j=await x.json();for(const en of (j.pokemon||[])){const m=/\/pokemon\/(\d+)\/?$/.exec(en.pokemon.url);const id=m&&+m[1];if(id&&id<=pokemon.length)(slots[id]=slots[id]||[]).push([en.slot,ty])}}catch{}finally{clearTimeout(tm)}}));
+    for(const p of need){const l=slots[p.id];if(l){l.sort((x,y)=>x[0]-y[0]);p.types=tcache[p.id]=l.map(x=>x[1])}}paint()}
+   if(need.length){persist();if(document.querySelector('#type').value!=='all')render()}
  }catch(e){document.querySelector('#grid').innerHTML='<div class="empty">Could not load the Pokédex. Please check your internet connection and refresh this page.</div>';document.querySelector('#shown').textContent='Catalog unavailable'}
  stats()
 }

@@ -74,8 +74,8 @@ const VARIANTS = [['mega', 'Mega'], ['dynamax', 'Dynamax'], ['gigantamax', 'Giga
 /* Grouped for the Track tabs UI */
 const VARIANT_GROUPS = [
   { label: 'Dex', items: [['national', 'National Dex'], ['form', 'Forms']] },
-  { label: 'Variants', items: [['lucky', 'Lucky'], ['dynamax', 'Dynamax'], ['gigantamax', 'Gigantamax'], ['mega', 'Mega'], ['shadow', 'Shadow'], ['purified', 'Purified'], ['perfect', '100%'], ['nundo', '0%'], ['costume', 'Costume']] },
-  { label: 'Size / Backgrounds', items: [['xxl', 'XXL'], ['xxs', 'XXS'], ['location', 'Location Background'], ['special', 'Special Background'], ['unreleased', 'Unreleased']] }
+  { label: 'Variants', items: [['lucky', 'Lucky'], ['dynamax', 'Dynamax'], ['gigantamax', 'Gigantamax'], ['mega', 'Mega'], ['shadow', 'Shadow'], ['purified', 'Purified'], ['nundo', '0%'], ['perfect', '100%'], ['costume', 'Costume']] },
+  { label: 'Size / Backgrounds', items: [['xxs', 'XXS'], ['xxl', 'XXL'], ['special', 'Special Background'], ['location', 'Location Background'], ['unreleased', 'Unreleased']] }
 ];
 /* Icons for every Track tab: the site's own PNG icons where they exist, an emoji otherwise. */
 const TRACK_EMOJI = { '': '⚪', national: '📖', regional: '🌍', form: '🧬', dynamax: '💥', costume: '🎩', lucky: '🍀', xxl: '🐘', xxs: '🐭', unreleased: '🔒' };
