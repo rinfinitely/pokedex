@@ -5116,7 +5116,7 @@ pm11.fDynamax.icon.png
 pm12.fDynamax.icon.png
 pm25.fDynamax.icon.png
 pm26.fDynamax.icon.png
-pm27.fAlolan.icon_dynamax.png
+pm27.fDynamax.fAlolan.png
 pm58.fDynamax.icon.png
 pm59.fDynamax.icon.png
 pm63.fDynamax.icon.png
@@ -5190,18 +5190,18 @@ pm380.fDynamax.icon.png
 pm381.fDynamax.icon.png
 pm415.fDynamax.icon.png
 pm416.fDynamax.icon.png
-pm461.icon_dynamax.png
-pm464.icon_dynamax.png
-pm466.icon_dynamax.png
-pm467.icon_dynamax.png
+pm461.fDynamax.png
+pm464.fDynamax.png
+pm466.fDynamax.png
+pm467.fDynamax.png
 pm470.fDynamax.icon.png
 pm471.fDynamax.icon.png
 pm475.fDynamax.icon.png
-pm480.icon_dynamax.png
-pm481.icon_dynamax.png
-pm482.icon_dynamax.png
-pm483.icon_dynamax.png
-pm484.icon_dynamax.png
+pm480.fDynamax.png
+pm481.fDynamax.png
+pm482.fDynamax.png
+pm483.fDynamax.png
+pm484.fDynamax.png
 pm519.fDynamax.icon.png
 pm520.fDynamax.icon.png
 pm521.fDynamax.icon.png
@@ -5215,8 +5215,8 @@ pm530.fDynamax.icon.png
 pm546.fDynamax.icon.png
 pm547.fDynamax.icon.png
 pm554.fDynamax.icon.png
-pm555.fGALARIAN_STANDARD_Dynamax.icon.png
-pm555.fSTANDARD_Dynamax.icon.png
+pm555.fDynamax.fGALARIAN.icon.png
+pm555.fDynamax.icon.png
 pm568.fDynamax.icon.png
 pm569.fDynamax.icon.png
 pm615.fDynamax.icon.png
@@ -5225,7 +5225,7 @@ pm634.fDynamax.icon.png
 pm635.fDynamax.icon.png
 pm677.fDynamax.icon.png
 pm678.fDynamax.icon.png
-pm678.fFemale.icon_dynamax.png
+pm678.fDynamax.fFemale.icon.png
 pm686.fDynamax.icon.png
 pm687.fDynamax.icon.png
 pm700.fDynamax.icon.png
@@ -5252,16 +5252,16 @@ pm822.fDynamax.icon.png
 pm823.fDynamax.icon.png
 pm831.fDynamax.icon.png
 pm832.fDynamax.icon.png
-pm849.fAMPED_Dynamax.icon.png
-pm849.fLOW_KEY_Dynamax.icon.png
+pm849.fDynamax.fAmped.icon.png
+pm849.fDynamax.fLow_Key.icon.png
 pm856.fDynamax.icon.png
 pm857.fDynamax.icon.png
 pm858.fDynamax.icon.png
 pm870.fDynamax.icon.png
 pm884.fDynamax.icon.png
 pm891.fDynamax.icon.png
-pm892.fRAPID_STRIKE_Dynamax.icon.png
-pm892.fSINGLE_STRIKE_Dynamax.icon.png
+pm892.fDynamax.fRapid_Strike.icon.png
+pm892.fDynamax.fSingle_Strike.icon.png
 pm895.fDynamax.icon.png
 
 //* unreleased *//
