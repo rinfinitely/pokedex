@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-// Base URL of the sprite folders in the GitHub repo. No trailing slash.
+console.log('[perf] app.js start',Math.round(performance.now())+'ms');// Base URL of the sprite folders in the GitHub repo. No trailing slash.
 const SPRITE_BASE = 'https://raw.githubusercontent.com/rinfinitely/pokedex/main/sprites';
 /* Sprites live in the GitHub repo rinfinitely/pokedex under sprites/normal/gen 1 … gen 9 and sprites/shiny/gen 1 … gen 9 (one folder per
    generation, picked from the dex number): pm25.icon.png in normal, pm25.s.icon.png in shiny. Note: raw.githubusercontent.com URLs have no "tree/". */
@@ -1006,8 +1006,8 @@ document.addEventListener('click',e=>{const t=e.target,th=t.closest&&t.closest('
  else if(a==='copy-want'||a==='copy-offer')tCopy(lgText(a.slice(5)),b)});
 document.addEventListener('change',e=>{if(e.target.id==='lgFly'){lg.canFly=e.target.checked;lgSave();renderListGen()}});
 async function init(){
- sprites=cloneSprites(DEFAULT_SPRITES);
- const spP=loadSprites();useEmbedded();
+ console.log('[perf] init start',Math.round(performance.now())+'ms');sprites=cloneSprites(DEFAULT_SPRITES);
+ const spP=loadSprites();console.log('[perf] loadSprites kicked',Math.round(performance.now())+'ms');useEmbedded();console.log('[perf] useEmbedded done',Math.round(performance.now())+'ms');
  const gen=document.querySelector('#generation');gens.forEach((g,i)=>{let o=document.createElement('option');o.value=i+1;o.textContent=`Gen ${i+1} · ${g[0]}`;gen.append(o)});
  const ty=document.querySelector('#type');types.forEach(x=>{let o=document.createElement('option');o.value=x;o.textContent=x[0].toUpperCase()+x.slice(1);ty.append(o)});
  document.querySelector('#grid').innerHTML='<i class="skel"></i>'.repeat(14);
@@ -1032,7 +1032,7 @@ async function init(){
  }catch(e){document.querySelector('#grid').innerHTML='<div class="empty">Could not load the Pokédex. Please check your internet connection and refresh this page.</div>';document.querySelector('#shown').textContent='Catalog unavailable'}
  stats()
 }
-stats();
+stats();console.log('[perf] initial stats done',Math.round(performance.now())+'ms');
 init();
 // Image cache (needs the site to be served over http/https)
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{})});

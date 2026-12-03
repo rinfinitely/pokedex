@@ -1951,12 +1951,11 @@ body[data-view=trade] .dexonly {
 /* Desktop: a floating card in the bottom-right corner. It overlays the page (no padding added to the site, so nothing is squished); use the ðŸ’¬ button to collapse it. */
 @media (min-width: 901px) {
     #chat {
-        top: 0;
+        top: var(--hdr-h, 79px);
         right: 0;
         bottom: 0;
         width: 380px;
-        height: 100vh;
-        height: 100dvh;
+        height: auto;
         max-height: none;
         border-radius: 0;
         border: 0;

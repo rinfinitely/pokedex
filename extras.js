@@ -1140,14 +1140,16 @@ function sugCard(s) {
   const name = s.username || 'Trainer';
   const av = m.avatar ? `<img src="${esc(m.avatar)}" alt="" loading="lazy" draggable="false">` : `<span>${esc(name.slice(0, 1).toUpperCase())}</span>`;
   const nc = hexOk(m.nameColor), cc = hexOk(m.clanColor);
-  const clan = m.clan ? `<span class="sugclan" style="${cc ? 'color:' + cc + ';border-color:' + cc + '55;background:' + cc + '1a' : ''}">${esc(m.clan)}</span>` : '';
-  const del = user && user.is_admin ? `<button class="xbtn danger" type="button" data-delsug="${esc(s.id)}">Delete</button>` : '';
-  return `<article class="sugcard"><div class="sugav">${av}</div><div class="sugmain"><div class="sugtop"><div class="sugwho"><b class="sugname"${nc ? ` style="color:${nc}"` : ''}>${esc(name)}</b>${clan}<span class="sugtime" title="${esc(new Date(s.created_at).toLocaleString())}">${esc(ago(s.created_at))}</span></div>${del}</div><div class="sugbody">${esc(s.body)}</div></div></article>`;
+  const accent = cc || nc || '';
+  const clan = m.clan ? `<span class="sugclan"${cc ? ` style="color:${cc}"` : ''}>[${esc(m.clan)}]</span>` : '';
+  const del = user && user.is_admin ? `<button class="xbtn danger sugdel" type="button" data-delsug="${esc(s.id)}" title="Delete this suggestion">Delete</button>` : '';
+  return `<article class="sugcard"${accent ? ` style="--sc:${accent}"` : ''}><div class="sugav">${av}</div><div class="sugmain"><div class="sugtop"><div class="sugwho"><b class="sugname"${nc ? ` style="color:${nc}"` : ''}>${esc(name)}</b>${clan}<span class="sugdot" aria-hidden="true">•</span><span class="sugtime" title="${esc(new Date(s.created_at).toLocaleString())}">${esc(ago(s.created_at))}</span></div>${del}</div><div class="sugbody">${esc(s.body)}</div></div></article>`;
 }
 function paintSuggestionList() {
   const box = $('#sugList'); if (!box) return;
   if (sug.err) { box.innerHTML = `<div class="empty small">${esc(sug.err)}</div>`; return; }
   if (sug.rows === null) { box.innerHTML = SKEL(3); return; }
+  const cnt = $('#sugCount'); if (cnt) cnt.textContent = sug.rows.length ? String(sug.rows.length) : '';
   box.innerHTML = sug.rows.map(sugCard).join('') || '<div class="empty small">No suggestions yet. Be the first!</div>';
 }
 function listenSuggestions() {
@@ -1161,14 +1163,15 @@ function renderSuggestions() {
   const v = $('#suggestionsView'); if (!v) return;
   const form = user ? `<form id="sugForm" style="display:grid;gap:10px;margin-top:12px">
       <textarea id="sugText" rows="3" maxlength="500" placeholder="What would make this site even better?" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0e1722;color:inherit;resize:vertical"></textarea>
-      <button class="xbtn primary" type="submit">Send suggestion</button>
+      <div class="sugformfoot"><span id="sugChars" class="sugchars">0 / 500</span><button class="xbtn primary sugsend" type="submit">Send suggestion</button></div>
     </form>` : loginCta('post a suggestion');
   v.innerHTML = `<div class="panel"><div class="xhead"><div><b>💡 Feature suggestions</b><div class="muted">Tell the site owner what you’d like to see next. Everyone can see the ideas posted here.</div></div></div>${form}</div>
-    <div style="margin-top:16px"><b style="font-size:14px">Recent ideas</b><div id="sugList" style="margin-top:8px"></div></div>`;
+    <div style="margin-top:20px"><div class="sughead"><b>Recent ideas</b><span id="sugCount" class="sugcount"></span></div><div id="sugList" style="margin-top:10px"></div></div>`;
   paintSuggestionList();                                  // show what we already have right away (or a skeleton on first open)
   loadSuggestions().then(paintSuggestionList);            // then refresh from the server
   listenSuggestions();                                    // and keep it live while the tab is open
   const f = $('#sugForm');
+  const sta = $('#sugText'); if (sta) { const upd = () => { const c = $('#sugChars'); if (c) c.textContent = sta.value.length + ' / 500'; }; sta.addEventListener('input', upd); }
   if (f) f.onsubmit = async e => {
     e.preventDefault();
     const ta = $('#sugText'), btn = f.querySelector('button'), body = ta.value.trim();
@@ -1177,7 +1180,7 @@ function renderSuggestions() {
     const { error } = await sb().from('suggestions').insert({ user_id: user.id, body });
     btn.disabled = false;
     if (error) { toast(tableMissing(error) ? 'Suggestions aren’t set up yet. Run suggestions.sql in Supabase.' : error.message); return; }
-    ta.value = '';
+    ta.value = ''; { const c = $('#sugChars'); if (c) c.textContent = '0 / 500'; }
     toast('Thanks! Your suggestion is now visible to everyone.');
     await loadSuggestions(); paintSuggestionList();
   };

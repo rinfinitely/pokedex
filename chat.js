@@ -707,7 +707,7 @@ async function startChat2() {
   if (!pr && error && error.code === 'PGRST116') {   // signup trigger didn't make a profile row: create it ourselves, then re-read
     try {
       const uname = (me.user_metadata && me.user_metadata.username) || String(me.email || '').split('@')[0];
-      await sb.from('profiles').upsert({ id: me.id, username: uname }, { onConflict: 'id' });
+      await sb.from('profiles').insert({ id: me.id, username: uname });
       ({ data: pr, error } = await selProf('username,is_admin,is_mod,banned,ban_reason,banned_until', q => q.eq('id', me.id).single()));
     } catch {}
   }
@@ -858,6 +858,12 @@ $('#cText').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shift
 $('#cBlockedBtn').onclick = () => $('#cBlocked').click();
 $('#cSettings').onclick = () => { const on = $('#chat').classList.toggle('showtools'); $('#cSettings').setAttribute('aria-expanded', on ? 'true' : 'false'); };
 
+/* keep the chat panel just under the site header (so the bell / support button are never covered) */
+{
+  const setHdr = () => { const h = document.querySelector('body > header'); if (h) document.documentElement.style.setProperty('--hdr-h', Math.round(h.getBoundingClientRect().height) + 'px'); };
+  setHdr(); window.addEventListener('resize', setHdr); window.addEventListener('load', setHdr);
+  try { const h = document.querySelector('body > header'); if (h && window.ResizeObserver) new ResizeObserver(setHdr).observe(h); } catch {}
+}
 $('#cRules').onclick = () => {
   if (document.getElementById('chatRulesBack')) return;
   const back = document.createElement('div'); back.id = 'chatRulesBack'; back.className = 'crback';

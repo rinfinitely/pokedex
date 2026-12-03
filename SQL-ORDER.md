@@ -19,6 +19,7 @@ Project: https://fxdyjlfplvxkjlfmlclo.supabase.co  (config lives in config.js)
 16. background-storage.sql
 17. fix-login-log.sql   (only if Admin → Credentials says "login_log.password does not exist")
 18. fix-signup.sql      (run if signup says "Database error saving new user")
+19. fix-profiles.sql    (removes the username CHECK rule that rejects names like ".")
 
 Also: Authentication → Providers → Email → turn OFF "Confirm email".
 Then sign up on the site and run (with your username):

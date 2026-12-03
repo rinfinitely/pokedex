@@ -1,6 +1,29 @@
 -- Fixes "Database error saving new user" (signup 500). Run once in Supabase -> SQL Editor (safe to re-run).
 -- Cause: a profiles table that already existed with a different shape, so the signup trigger's insert failed.
 
+-- 0. ROOT CAUSE: profiles.id had no unique constraint, so "on conflict (id)" fails (that broke signup and the 400 you saw).
+delete from public.profiles a using public.profiles b where a.ctid < b.ctid and a.id = b.id;
+create unique index if not exists profiles_id_key on public.profiles (id);
+-- give every account that has no profile yet one (e.g. the account that failed to sign up properly)
+do $$
+declare u record; base text; nm text;
+begin
+  for u in select id, email, raw_user_meta_data from auth.users x
+           where not exists (select 1 from public.profiles p where p.id = x.id)
+  loop
+    base := coalesce(nullif(u.raw_user_meta_data->>'username',''), split_part(u.email,'@',1));
+    nm := base;
+    if exists (select 1 from public.profiles where lower(username) = lower(nm)) then
+      nm := left(base, 15) || '_' || left(u.id::text, 4);   -- name already taken by another account: add a short suffix
+    end if;
+    begin
+      insert into public.profiles (id, username) values (u.id, nm) on conflict do nothing;
+    exception when others then
+      raise warning 'could not create profile for %: %', u.id, sqlerrm;
+    end;
+  end loop;
+end $$;
+
 -- 1. make sure every column the site uses exists
 alter table public.profiles add column if not exists username     text not null default '';
 alter table public.profiles add column if not exists is_admin     boolean not null default false;
