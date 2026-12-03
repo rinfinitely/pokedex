@@ -4260,9 +4260,6 @@ pm777.s.icon.png
 
 //* Mimikyu *//
 pm778.icon.png
-pm778.s.icon.png
-pm778.fBusted.icon.png
-pm778.fBusted.s.icon.png
 
 //* Bruxish *//
 pm779.icon.png
@@ -4697,14 +4694,14 @@ pm887.s.icon.png
 //* Zacian *//
 pm888.fCrowned_Sword.icon.png
 pm888.fCrowned_Sword.s.icon.png
-pm888.fHero.icon.png
-pm888.fHero.s.icon.png
+pm888.icon.png
+pm888.s.icon.png
 
 //* Zamazenta *//
 pm889.fCrowned_Shield.icon.png
 pm889.fCrowned_Shield.s.icon.png
-pm889.fHero.icon.png
-pm889.fHero.s.icon.png
+pm889.icon.png
+pm889.s.icon.png
 
 //* Eternatus *//
 pm890.icon.png
@@ -4867,8 +4864,8 @@ pm930.icon.png
 pm930.s.icon.png
 
 //* Squawkabilly *//
-pm931.icon.png
-pm931.s.icon.png
+pm931.fGreen_Plumage.icon.png
+pm931.fGreen_Plumage.s.icon.png
 pm931.fBlue_Plumage.icon.png
 pm931.fBlue_Plumage.s.icon.png
 pm931.fWhite_Plumage.icon.png
