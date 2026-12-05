@@ -395,21 +395,22 @@ async function openProfile(name, opts = {}) {
   if (!name) return;
   name = String(name).trim();
   if (!name) return;
-  // Always mark viewing FIRST so onView/renderSocial cannot wipe us mid-load
+  // Instant: URL + viewing flag + shell BEFORE any async work
   socialState.viewing = name;
-  if (socialState._opening === name) {
-    // already loading this profile — ensure URL is correct and stop
-    try { history.pushState(null, '', '/u/' + encodeURIComponent(name) + location.search); } catch {}
-    return;
-  }
+  try { history.pushState({ v: 'social', u: name }, '', '/u/' + encodeURIComponent(name) + (location.search || '')); } catch {}
+  if (socialState._opening === name) return;
   socialState._opening = name;
   try {
-  // Switch to social without letting renderSocial paint the board over us
-  if (document.body.dataset.view !== 'social' && P() && P().setView) P().setView('social');
+  // Jump to social view without rendering the board
+  if (document.body.dataset.view !== 'social') {
+    document.body.dataset.view = 'social';
+    document.querySelectorAll('#viewbar [data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === 'social'));
+    if (P() && P().setView) try { P().setView('social', 'keep'); } catch {}
+  }
   const host = $('#socialView');
   if (!host) { socialState._opening = null; return; }
-  host.innerHTML = `<div class="panel profileLoading"><div class="empty small"><i class="spin"></i> Loading @${esc(name)}…</div></div>`;
-  try { history.pushState(null, '', '/u/' + encodeURIComponent(name) + location.search); } catch {}
+  // Immediate shell so it never looks like a Social search page
+  host.innerHTML = `<div class="panel profileLoading profileHolder"><div class="empty small"><i class="spin"></i> Opening @${esc(name)}…</div></div>`;
 
   if (!sb()) {
     host.innerHTML = `<div class="panel"><div class="empty small">Online features unavailable.</div>

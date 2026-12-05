@@ -238,18 +238,18 @@ h1 {
 .pname {
     text-align: center;
     font-weight: 700;
-    font-size: 14px;
+    font-size: 13px;
+    line-height: 1.25;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     max-width: 100%;
-    padding: 0 4px;
+    padding: 0 6px;
     box-sizing: border-box;
 }
 .pname > span {
-    display: inline-block;
-    max-width: 100%;
-    white-space: nowrap;
+    font-size: inherit;
+    font-weight: inherit;
 }
 
 .types {

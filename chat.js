@@ -154,7 +154,7 @@ root.innerHTML = `
  <div class="chathead">
   <button id="chatMin" type="button" title="Collapse / expand chat">💬</button>
   <div class="chattitlewrap">
-  <div class="chatmodes" id="chatModes"><button type="button" class="chatmode on" data-cmode="global">Global</button><button type="button" class="chatmode" data-cmode="dm">DMs</button></div>
+  <div class="chatmodes" id="chatModes"><button type="button" class="chatmode on" data-cmode="global">Global</button><button type="button" class="chatmode" data-cmode="dm">DMs</button><button type="button" class="chatmode staffonly" data-cmode="staff" hidden>Staff</button></div>
   </div>
   <span id="chatWho" class="chatwho"></span>
   <button id="chatClose" type="button" aria-label="Close chat">✕</button>
@@ -951,6 +951,24 @@ async function send(text) {
     const hit = messageHasBlockedWord(text);
     if (hit) { flash('That message contains a blocked word.', true); return false; }
   }
+  if (chatMode === 'staff') {
+    if (!(profile && (profile.is_owner || profile.is_admin || profile.is_mod))) {
+      flash('Staff only.', true); return false;
+    }
+    const row = { body: text, username: (profile && profile.username) || '', user_id: me.id };
+    const tempId = 'tmp_s_' + Date.now();
+    const optimistic = { id: tempId, user_id: me.id, username: row.username, body: text, created_at: new Date().toISOString() };
+    const log = $('#chatLog'); if (log) { const empty = log.querySelector('.chatempty'); if (empty) empty.remove(); log.append(mkMsg(optimistic, false)); scrollEnd(); }
+    const { data, error } = await sb.from('staff_messages').insert(row).select('id,user_id,username,body,created_at').single();
+    if (error) {
+      const el = document.querySelector('#chatLog [data-id="' + tempId + '"]'); if (el) el.remove();
+      flash(error.message || 'Staff send failed (run STAFF CHAT SQL)', true); return false;
+    }
+    staffMsgs.set(data.id, data);
+    const el = document.querySelector('#chatLog [data-id="' + tempId + '"]'); if (el) el.remove();
+    if (log && !document.querySelector('#chatLog [data-id="' + data.id + '"]')) { log.append(mkMsg(data, false)); scrollEnd(); }
+    return true;
+  }
   if (chatMode === 'dm') {
     if (!dmPeer || !dmPeer.id) { flash('Pick someone to message from their profile.', true); return false; }
     const row = { from_id: me.id, to_id: dmPeer.id, body: text };
@@ -1246,6 +1264,8 @@ function adminGate() {
   document.body.classList.toggle('is-owner', isOwn);
   document.body.classList.toggle('is-admin', isAdm);
   document.body.classList.toggle('is-staff', isStaff);
+  const stBtn = document.querySelector('#chatModes [data-cmode=staff]');
+  if (stBtn) stBtn.hidden = !isStaff;
   let tb = document.getElementById('adminTabBtn');
   if (isStaff && !tb) {
     const bar = document.getElementById('viewbar');
@@ -1602,7 +1622,9 @@ mountTurnstile();
 
 /* ---- Direct messages ---- */
 function setChatMode(m, peer) {
-  chatMode = m === 'dm' ? 'dm' : 'global';
+  if (m === 'dm') chatMode = 'dm';
+  else if (m === 'staff') chatMode = 'staff';
+  else chatMode = 'global';
   if (peer) dmPeer = peer;
   document.querySelectorAll('#chatModes .chatmode').forEach(b => b.classList.toggle('on', b.dataset.cmode === chatMode));
   const title = $('#chatTitle');
@@ -1611,12 +1633,74 @@ function setChatMode(m, peer) {
     if (title) title.textContent = dmPeer ? ('DM · @' + dmPeer.username) : 'DMs';
     if (inp) inp.placeholder = dmPeer ? ('Message @' + dmPeer.username + '…') : 'Open a profile → Message';
     loadDms();
+  } else if (chatMode === 'staff') {
+    if (title) title.textContent = 'Staff';
+    if (inp) inp.placeholder = 'Staff-only message…';
+    loadStaff();
   } else {
     if (title) title.textContent = 'Global';
     if (inp) inp.placeholder = 'Say something';
     render();
   }
 }
+let staffMsgs = new Map(), staffChannel = null;
+async function loadStaff() {
+  const log = $('#chatLog'); if (!log || !me) return;
+  if (!(profile && (profile.is_owner || profile.is_admin || profile.is_mod))) {
+    log.replaceChildren();
+    const e = document.createElement('div'); e.className = 'chatempty';
+    e.textContent = 'Staff channel is for mods and admins only.';
+    log.append(e); return;
+  }
+  const { data, error } = await sb.from('staff_messages').select('id,user_id,username,body,created_at').order('id', { ascending: true }).limit(100);
+  log.replaceChildren();
+  if (error) {
+    const e = document.createElement('div'); e.className = 'chatempty';
+    e.textContent = error.message || 'Could not load staff chat. Run the STAFF CHAT SQL once in Supabase.';
+    log.append(e); return;
+  }
+  staffMsgs.clear();
+  (data || []).forEach(m => staffMsgs.set(m.id, m));
+  if (!data || !data.length) {
+    const e = document.createElement('div'); e.className = 'chatempty';
+    e.textContent = 'Staff channel — only mods/admins see this.';
+    log.append(e);
+  } else {
+    data.forEach(m => log.append(mkMsg(m, false)));
+  }
+  scrollEnd();
+  listenStaff();
+}
+function listenStaff() {
+  if (staffChannel) { try { sb.removeChannel(staffChannel); } catch {} staffChannel = null; }
+  if (!me) return;
+  staffChannel = sb.channel('staff-chat')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'staff_messages' }, p => {
+      if (chatMode !== 'staff') return;
+      const m = p.new; if (staffMsgs.has(m.id)) return;
+      staffMsgs.set(m.id, m);
+      const log = $('#chatLog'); if (!log) return;
+      const empty = log.querySelector('.chatempty'); if (empty) empty.remove();
+      log.append(mkMsg(m, false)); scrollEnd();
+    }).subscribe();
+}
+window.PDX_STAFF_CHAT_SQL = `
+create table if not exists public.staff_messages (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  username text not null,
+  body text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.staff_messages enable row level security;
+create or replace function public.is_staff() returns boolean language sql security definer stable set search_path = public as $$
+  select exists(select 1 from public.profiles p where p.id = auth.uid() and (p.is_owner or p.is_admin or p.is_mod));
+$$;
+drop policy if exists staff_read on public.staff_messages;
+drop policy if exists staff_insert on public.staff_messages;
+create policy staff_read on public.staff_messages for select using (public.is_staff());
+create policy staff_insert on public.staff_messages for insert with check (public.is_staff() and auth.uid() = user_id);
+`;
 async function loadDms() {
   const log = $('#chatLog'); if (!log || !me) return;
   if (!dmPeer) {
@@ -1674,6 +1758,10 @@ function listenDm() {
       }
     }).subscribe();
 }
+document.getElementById('chatModes')?.addEventListener('click', e => {
+  const b = e.target.closest('[data-cmode]'); if (!b) return;
+  setChatMode(b.dataset.cmode);
+});
 window.PDX_OPEN_DM = (id, username) => {
   if (!me) { flash('Log in to send a direct message.', true); return; }
   setOpen(true);

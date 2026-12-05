@@ -48,9 +48,8 @@
     writeCache(cfg);
 
     const el = ensureStyle();
-    // Remove previous video layer if any
-    const oldVid = document.getElementById('pdxBgVideo');
-    if (oldVid) oldVid.remove();
+    // Remove previous video layers if any
+    ['pdxBgVideo','pdxBgVideoB'].forEach(id => { const n = document.getElementById(id); if (n) n.remove(); });
     { const L = document.getElementById('pdxBgImg'); if (L && (!cfg.url || /\.(mp4|webm|ogg)(\?|$)/i.test(cfg.url))) L.remove(); }
 
     if (!cfg.url) {
@@ -82,16 +81,48 @@
             pointer-events: none;
           }
         `;
-        const v = document.createElement('video');
-        v.id = 'pdxBgVideo';
-        v.src = url;
-        v.autoplay = true;
-        v.loop = true;
-        v.muted = true;
-        v.playsInline = true;
-        v.setAttribute('aria-hidden', 'true');
-        document.body.prepend(v);
-        v.play().catch(() => {});
+        // Seamless loop: two stacked videos crossfade near the end so the restart is invisible
+        const makeVid = (id) => {
+          const v = document.createElement('video');
+          v.id = id;
+          v.src = url;
+          v.muted = true;
+          v.playsInline = true;
+          v.preload = 'auto';
+          v.setAttribute('aria-hidden', 'true');
+          v.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;pointer-events:none;opacity:0;transition:opacity .9s ease';
+          return v;
+        };
+        const v1 = makeVid('pdxBgVideo');
+        const v2 = makeVid('pdxBgVideoB');
+        v1.style.opacity = '1';
+        document.body.prepend(v2);
+        document.body.prepend(v1);
+        let active = v1, standby = v2, switching = false;
+        const FADE_LEAD = 1.1; // seconds before end to start crossfade
+        const onTime = () => {
+          if (switching || !active.duration || !isFinite(active.duration)) return;
+          if (active.currentTime >= active.duration - FADE_LEAD) {
+            switching = true;
+            standby.currentTime = 0;
+            standby.play().catch(() => {});
+            standby.style.opacity = '1';
+            active.style.opacity = '0';
+            const done = () => {
+              active.pause();
+              const tmp = active; active = standby; standby = tmp;
+              switching = false;
+            };
+            setTimeout(done, 950);
+          }
+        };
+        v1.addEventListener('timeupdate', () => { if (active === v1) onTime(); });
+        v2.addEventListener('timeupdate', () => { if (active === v2) onTime(); });
+        // Fallback: if duration is short or timeupdate is sparse, still loop each alone
+        v1.loop = false; v2.loop = false;
+        v1.addEventListener('ended', () => { if (active === v1 && !switching) { v1.currentTime = 0; v1.play().catch(() => {}); } });
+        v2.addEventListener('ended', () => { if (active === v2 && !switching) { v2.currentTime = 0; v2.play().catch(() => {}); } });
+        v1.play().catch(() => {});
       } else {
         const safeUrl = url.replace(/\\/g, '\\\\').replace(/"/g, '%22').replace(/'/g, '%27');
         el.textContent = `
