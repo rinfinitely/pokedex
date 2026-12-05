@@ -760,12 +760,29 @@ header {
 .sugsortbtn.active { background: #334155; border-color: #64748b; }
 .sugcard { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line, #243044); border-radius: 12px; margin-bottom: 10px; background: #0e1722; }
 .sugcard[style*="--sc"] { box-shadow: inset 3px 0 0 var(--sc); }
-.sugvotes { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 36px; user-select: none; }
-.sugvote { background: transparent; border: 0; color: #64748b; cursor: pointer; font-size: 14px; line-height: 1; padding: 4px 6px; border-radius: 6px; }
-.sugvote:hover { color: #e2e8f0; background: #1e293b; }
-.sugvote.up.on { color: #34d399; }
-.sugvote.down.on { color: #f87171; }
-.sugscore { font-weight: 700; font-size: 13px; color: #cbd5e1; min-width: 1.5em; text-align: center; }
+.sugvotes {
+  display: flex; flex-direction: column; align-items: stretch; gap: 6px;
+  min-width: 44px; user-select: none;
+}
+.sugvote {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: #121a26; border: 1px solid #243044; border-radius: 10px;
+  color: #94a3b8; cursor: pointer; padding: 6px 8px; min-width: 44px;
+  transition: border-color .15s, color .15s, background .15s;
+}
+.sugvote:hover { border-color: #3b4d66; color: #e2e8f0; background: #182233; }
+.sugvote .sugarrow { font-size: 11px; line-height: 1; opacity: .9; }
+.sugvote .sugcount { font-weight: 700; font-size: 13px; line-height: 1; font-variant-numeric: tabular-nums; }
+.sugvote .sugcount.up { color: #34d399; }
+.sugvote .sugcount.down { color: #f87171; }
+.sugvote.up.on { border-color: #34d39966; background: #0f2a22; }
+.sugvote.up.on .sugarrow { color: #34d399; }
+.sugvote.down.on { border-color: #f8717166; background: #2a1518; }
+.sugvote.down.on .sugarrow { color: #f87171; }
+.sugBoard { margin-top: 20px; }
+.sugList { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+.sugcard { box-shadow: 0 1px 0 rgba(255,255,255,.03) inset; }
+.sugbody { color: #e8eef6; font-size: 14px; }
 .sugav { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: #1e293b; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-weight: 700; }
 .sugav img { width: 100%; height: 100%; object-fit: cover; }
 .sugmain { flex: 1; min-width: 0; }

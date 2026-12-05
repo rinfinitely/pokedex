@@ -194,18 +194,31 @@
   align-items: center !important;
   justify-content: center !important;
 }
+#grid.bgdetail .card.bgd .sprite {
+  position: relative !important;
+  background: #1a2332 !important;
+}
 #grid.bgdetail .card.bgd .sprite > .bgimg {
-  position: absolute !important; inset: 0 !important;
+  position: absolute !important;
+  left: 0 !important; right: 0 !important; top: 0 !important; bottom: 0 !important;
   width: 100% !important; height: 100% !important;
-  object-fit: cover !important; object-position: center top !important;
-  transform: none !important;
+  object-fit: cover !important;
+  /* Crop the dark strip that sits at the bottom of GO location art */
+  object-position: center 28% !important;
+  transform: scale(1.28) !important;
+  transform-origin: center top !important;
+  filter: none !important;
+  z-index: 0 !important;
 }
 #grid.bgdetail .card.bgd .sprite > img:not(.bgimg) {
   position: relative !important;
   inset: auto !important;
   width: 100% !important; height: 100% !important;
-  padding: 4% !important; box-sizing: border-box !important;
+  padding: 6% 4% 2% !important;
+  box-sizing: border-box !important;
   object-fit: contain !important;
+  z-index: 2 !important;
+  filter: drop-shadow(0 4px 10px rgba(0,0,0,.45));
 }
 #grid.bgdetail .card.bgd .cardtop {
   position: absolute; top: .5rem; left: .5rem; right: .5rem;

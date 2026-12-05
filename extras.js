@@ -1494,9 +1494,8 @@ function sugCard(s) {
   const my = sug.myVotes[s.id] || 0;
   const up = Number(s.upvotes) || 0, down = Number(s.downvotes) || 0, score = Number(s.score) || (up - down);
   const voteBox = `<div class="sugvotes" data-sid="${esc(s.id)}">
-      <button type="button" class="sugvote up${my === 1 ? ' on' : ''}" data-vote="1" title="Upvote" aria-label="Upvote">▲</button>
-      <span class="sugscore" title="${up} up · ${down} down">${score}</span>
-      <button type="button" class="sugvote down${my === -1 ? ' on' : ''}" data-vote="-1" title="Downvote" aria-label="Downvote">▼</button>
+      <button type="button" class="sugvote up${my === 1 ? ' on' : ''}" data-vote="1" title="Upvote" aria-label="Upvote"><span class="sugarrow">▲</span><span class="sugcount up">${up}</span></button>
+      <button type="button" class="sugvote down${my === -1 ? ' on' : ''}" data-vote="-1" title="Downvote" aria-label="Downvote"><span class="sugarrow">▼</span><span class="sugcount down">${down}</span></button>
     </div>`;
   return `<article class="sugcard"${accent ? ` style="--sc:${accent}"` : ''} data-id="${esc(s.id)}">
     ${voteBox}
@@ -1555,7 +1554,7 @@ async function castSugVote(sid, next) {
   if (vote === 0) delete sug.myVotes[sid]; else sug.myVotes[sid] = vote;
   paintSuggestionList();
   try {
-    const { data, error } = await sb().rpc('cast_suggestion_vote', { p_id: sid, p_vote: vote });
+    const { data, error } = await sb().rpc('cast_suggestion_vote', { p_id: Number(sid) || sid, p_vote: vote });
     if (error) {
       // fallback: direct table write
       if (vote === 0) {
@@ -1582,8 +1581,8 @@ function renderSuggestions() {
       <textarea id="sugText" rows="3" maxlength="500" placeholder="What would make this site even better?" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0e1722;color:inherit;resize:vertical"></textarea>
       <div class="sugformfoot"><span id="sugChars" class="sugchars">0 / 500</span><button class="xbtn primary sugsend" type="submit">Send suggestion</button></div>
     </form>` : loginCta('post a suggestion');
-  v.innerHTML = `<div class="panel"><div class="xhead"><div><b>💡 Suggestion board</b><div class="muted">Post ideas, upvote the ones you want, downvote the ones you don’t. Top ideas rise to the top.</div></div></div>${form}</div>
-    <div style="margin-top:20px">
+  v.innerHTML = `<div class="panel sugPanel"><div class="xhead"><div><b>💡 Suggestion board</b><div class="muted">Post ideas, upvote what you want, downvote what you don’t. Top ideas rise to the top.</div></div></div>${form}</div>
+    <div class="sugBoard">
       <div class="sughead">
         <b>Ideas</b><span id="sugCount" class="sugcount"></span>
         <div class="sugsort">
@@ -1591,7 +1590,7 @@ function renderSuggestions() {
           <button type="button" class="xbtn sugsortbtn${sug.sort==='new'?' active':''}" data-sugsort="new">Newest</button>
         </div>
       </div>
-      <div id="sugList" style="margin-top:10px"></div>
+      <div id="sugList" class="sugList"></div>
     </div>`;
   paintSuggestionList();
   loadSuggestions().then(paintSuggestionList);
