@@ -292,8 +292,27 @@ const registered = id => { const p = P(); const d = p && (p.data[id] || p.data[S
 function ensureCalc() {
   const bar = $('#tradeView .tradebar'); if (!bar || $('#fCalc')) return;
   const box = document.createElement('div'); box.id = 'fCalc'; box.className = 'panel fcalc';
-  box.innerHTML = `<div class="xhead"><div><b>💫 Trading costs</b><div class="muted">Stardust cost by friendship level (each trainer pays this). Tap chart to enlarge.</div></div></div>
-    <div class="fcchart"><button type="button" class="fczoom" data-zoom="trade" title="Click to enlarge" aria-label="Enlarge the trading cost chart"><img src="/trade-cost-chart.png?v=2" width="1136" height="1064" loading="lazy" decoding="async" alt="Pokémon GO trading costs chart"><span class="fczoomhint">🔍 Tap to enlarge</span></button></div>`;
+  box.innerHTML = `<div class="xhead"><div><b>💫 Trading costs</b><div class="muted">Stardust each trainer pays. Official chart available to enlarge.</div></div></div>
+    <div class="fcWrap">
+      <div class="fcTableWrap">
+        <table class="fcTable" aria-label="Trading stardust costs">
+          <thead>
+            <tr><th>Friendship</th><th>Regular</th><th>Special</th><th>New entry</th><th>Legendary / Mythical</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><span class="fcFriend">Good</span><span class="fcDots" aria-hidden="true">●○○○</span></td><td>100</td><td>20,000</td><td>20,000</td><td>1,000,000</td></tr>
+            <tr><td><span class="fcFriend">Great</span><span class="fcDots" aria-hidden="true">●●○○</span></td><td>100</td><td>16,000</td><td>16,000</td><td>800,000</td></tr>
+            <tr><td><span class="fcFriend">Ultra</span><span class="fcDots" aria-hidden="true">●●●○</span></td><td>100</td><td>1,600</td><td>1,600</td><td>80,000</td></tr>
+            <tr><td><span class="fcFriend">Best</span><span class="fcDots" aria-hidden="true">●●●●</span></td><td>100</td><td>800</td><td>800</td><td>40,000</td></tr>
+          </tbody>
+        </table>
+        <p class="fcNote">Special = legendary/mythical already in dex, shiny, purified, shadow, costume, etc. Exact cost is shown in-game.</p>
+      </div>
+      <button type="button" class="fczoom" data-zoom="trade" title="View official chart" aria-label="Enlarge the trading cost chart">
+        <img src="/trade-cost-chart.png?v=2" width="1136" height="1064" loading="lazy" decoding="async" alt="Pokémon GO trading costs chart">
+        <span class="fczoomhint">Official chart · tap to enlarge</span>
+      </button>
+    </div>`;
   bar.before(box);
 }
 

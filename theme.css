@@ -754,35 +754,7 @@ header {
 
 #seasonBanner, .seasonBanner { display: none !important; height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; }
 
-/* Suggestion board votes */
-.sughead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.sugsort { margin-left: auto; display: flex; gap: 6px; }
-.sugsortbtn.active { background: #334155; border-color: #64748b; }
-.sugcard { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line, #243044); border-radius: 12px; margin-bottom: 10px; background: #0e1722; }
-.sugcard[style*="--sc"] { box-shadow: inset 3px 0 0 var(--sc); }
-.sugvotes {
-  display: flex; flex-direction: column; align-items: stretch; gap: 6px;
-  min-width: 44px; user-select: none;
-}
-.sugvote {
-  display: flex; flex-direction: column; align-items: center; gap: 2px;
-  background: #121a26; border: 1px solid #243044; border-radius: 10px;
-  color: #94a3b8; cursor: pointer; padding: 6px 8px; min-width: 44px;
-  transition: border-color .15s, color .15s, background .15s;
-}
-.sugvote:hover { border-color: #3b4d66; color: #e2e8f0; background: #182233; }
-.sugvote .sugarrow { font-size: 11px; line-height: 1; opacity: .9; }
-.sugvote .sugcount { font-weight: 700; font-size: 13px; line-height: 1; font-variant-numeric: tabular-nums; }
-.sugvote .sugcount.up { color: #34d399; }
-.sugvote .sugcount.down { color: #f87171; }
-.sugvote.up.on { border-color: #34d39966; background: #0f2a22; }
-.sugvote.up.on .sugarrow { color: #34d399; }
-.sugvote.down.on { border-color: #f8717166; background: #2a1518; }
-.sugvote.down.on .sugarrow { color: #f87171; }
-.sugBoard { margin-top: 20px; }
-.sugList { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
-.sugcard { box-shadow: 0 1px 0 rgba(255,255,255,.03) inset; }
-.sugbody { color: #e8eef6; font-size: 14px; }
+
 .sugav { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: #1e293b; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-weight: 700; }
 .sugav img { width: 100%; height: 100%; object-fit: cover; }
 .sugmain { flex: 1; min-width: 0; }
@@ -792,3 +764,88 @@ header {
 .sugbody { margin-top: 6px; white-space: pre-wrap; word-break: break-word; line-height: 1.45; }
 .sugformfoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .sugchars { font-size: 12px; color: #64748b; }
+
+/* ========== Suggestion board (polished) ========== */
+.sugPanel { border: 1px solid #243044; }
+.sugBoard { margin-top: 22px; }
+.sughead {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.sughead > b { font-size: 15px; letter-spacing: .01em; }
+.sugcount {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px;
+  background: #1a2433; color: #94a3b8; font-size: 12px; font-weight: 700;
+}
+.sugsort { margin-left: auto; display: flex; gap: 6px; }
+.sugsortbtn {
+  border-radius: 999px !important; padding: .3rem .75rem !important; font-size: 12px !important;
+}
+.sugsortbtn.active {
+  background: linear-gradient(180deg, #334155, #1e293b) !important;
+  border-color: #64748b !important; color: #f8fafc !important;
+}
+.sugList { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+.sugcard {
+  display: flex; gap: 12px; align-items: stretch;
+  padding: 12px 14px;
+  border: 1px solid #243044;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #121b28 0%, #0e1622 100%);
+  box-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 8px 24px rgba(0,0,0,.18);
+  transition: border-color .15s, transform .15s;
+}
+.sugcard:hover { border-color: #334155; }
+.sugcard[style*="--sc"] { box-shadow: inset 3px 0 0 var(--sc), 0 1px 0 rgba(255,255,255,.04) inset, 0 8px 24px rgba(0,0,0,.18); }
+.sugvotes {
+  display: flex; flex-direction: column; align-items: stretch; gap: 6px;
+  min-width: 44px; user-select: none; flex-shrink: 0;
+}
+.sugvote {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: #0c131d; border: 1px solid #243044; border-radius: 10px;
+  color: #94a3b8; cursor: pointer; padding: 6px 8px; min-width: 44px;
+  transition: border-color .15s, color .15s, background .15s;
+}
+.sugvote:hover { border-color: #3b4d66; color: #e2e8f0; background: #152033; }
+.sugvote .sugarrow { font-size: 11px; line-height: 1; opacity: .9; }
+.sugvote .sugcount { font-weight: 700; font-size: 13px; line-height: 1; font-variant-numeric: tabular-nums; }
+.sugvote .sugcount.up { color: #34d399; }
+.sugvote .sugcount.down { color: #f87171; }
+.sugvote.up.on { border-color: #34d39966; background: #0f2a22; }
+.sugvote.up.on .sugarrow { color: #34d399; }
+.sugvote.down.on { border-color: #f8717166; background: #2a1518; }
+.sugvote.down.on .sugarrow { color: #f87171; }
+.sugmain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.sugheadrow {
+  display: flex; align-items: center; gap: 10px; min-height: 36px;
+}
+.sugav {
+  width: 36px; height: 36px; border-radius: 50%; overflow: hidden;
+  background: #1e293b; display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; font-weight: 700; font-size: 14px; color: #cbd5e1;
+  box-shadow: 0 0 0 2px #1a2433;
+}
+.sugav img { width: 100%; height: 100%; object-fit: cover; }
+.sugid { flex: 1; min-width: 0; }
+.sugline {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  font-size: 13px; color: #94a3b8; line-height: 1.2;
+}
+.sugname { color: #f1f5f9; font-size: 14px; font-weight: 700; }
+.sugclan { font-weight: 700; font-size: 12px; }
+.sugtime { color: #64748b; font-size: 12px; }
+.sugtime::before { content: "·"; margin-right: 6px; color: #3b4d66; }
+.sugbody {
+  margin: 0; padding: 0; margin-left: 46px;
+  white-space: pre-wrap; word-break: break-word;
+  line-height: 1.45; font-size: 14px; color: #e8eef6;
+}
+.sugdel { flex-shrink: 0; }
+.sugformfoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sugchars { font-size: 12px; color: #64748b; }
+@media (max-width: 520px) {
+  .sugbody { margin-left: 0; }
+  .sugcard { padding: 10px 12px; }
+}

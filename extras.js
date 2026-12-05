@@ -1499,13 +1499,18 @@ function sugCard(s) {
     </div>`;
   return `<article class="sugcard"${accent ? ` style="--sc:${accent}"` : ''} data-id="${esc(s.id)}">
     ${voteBox}
-    <div class="sugav">${av}</div>
     <div class="sugmain">
-      <div class="sugtop">
-        <div class="sugwho"><b class="sugname"${nc ? ` style="color:${nc}"` : ''}>${esc(name)}</b>${clan}<span class="sugdot" aria-hidden="true">•</span><span class="sugtime" title="${esc(new Date(s.created_at).toLocaleString())}">${esc(ago(s.created_at))}</span></div>
+      <header class="sugheadrow">
+        <div class="sugav">${av}</div>
+        <div class="sugid">
+          <div class="sugline">
+            <b class="sugname"${nc ? ` style="color:${nc}"` : ''}>${esc(name)}</b>${clan}
+            <span class="sugtime" title="${esc(new Date(s.created_at).toLocaleString())}">${esc(ago(s.created_at))}</span>
+          </div>
+        </div>
         ${del}
-      </div>
-      <div class="sugbody">${esc(s.body)}</div>
+      </header>
+      <p class="sugbody">${esc(s.body)}</p>
     </div>
   </article>`;
 }
