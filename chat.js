@@ -541,7 +541,9 @@ function mkMsg(m, cont) {
   const avUrl = userAvatars.get(m.user_id);
   if (avUrl) {
     const img = document.createElement('img');
-    img.src = avUrl; img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.draggable = false;
+    img.src = avUrl; img.alt = ''; img.loading = 'eager'; img.decoding = 'async';
+    img.referrerPolicy = 'no-referrer'; img.draggable = false;
+    try { img.fetchPriority = 'high'; } catch {}
     img.onerror = () => { img.remove(); };
     av.append(img);
   }
@@ -711,8 +713,10 @@ async function loadProfileInfo(ids) {
     const { data } = await sb.from('trainer_cards').select('user_id,avatar_url').in('user_id', ids);
     (data || []).forEach(r => {
       const u = (r.avatar_url || '').trim();
-      if (u && /^(https?:|data:)/i.test(u)) userAvatars.set(r.user_id, u);
-      else if (!userAvatars.has(r.user_id)) userAvatars.set(r.user_id, '');
+      if (u && /^(https?:|data:)/i.test(u)) {
+        userAvatars.set(r.user_id, u);
+        try { const im = new Image(); im.decoding = 'async'; im.src = u; } catch {}
+      } else if (!userAvatars.has(r.user_id)) userAvatars.set(r.user_id, '');
     });
     ids.forEach(id => { if (!userAvatars.has(id)) userAvatars.set(id, ''); });
   } catch (e) { ids.forEach(id => { if (!userAvatars.has(id)) userAvatars.set(id, ''); }); }
@@ -720,11 +724,50 @@ async function loadProfileInfo(ids) {
 const needInfo = ids => [...new Set(ids)].filter(id => id && (!userClan.has(id) || !userBadges.has(id) || !userAvatars.has(id)));
 const ensureInfo = ids => { const n = needInfo(ids); return n.length ? loadProfileInfo(n) : Promise.resolve(); };
 let clanTimer = 0;
+function patchChatAvatars(ids) {
+  const log = $('#chatLog'); if (!log) return;
+  ids.forEach(id => {
+    const url = userAvatars.get(id);
+    if (!url) return;
+    log.querySelectorAll('.cmsg').forEach(row => {
+      // match rows for this user via data or rebuild av if missing img
+      const av = row.querySelector('.cav');
+      if (!av || av.querySelector('img')) return;
+      // only update if this row is for this user — cname + user map is imperfect; use render for safety
+    });
+  });
+}
 function fetchClanFor(ids) {   // safety net if a render ever meets an unknown user
   const need = needInfo(ids).filter(id => !clanAsked.has(id)); if (!need.length) return;
   need.forEach(id => clanAsked.add(id));
   clearTimeout(clanTimer);
-  clanTimer = setTimeout(async () => { await loadProfileInfo(need); if (me) render(); }, 60);
+  clanTimer = setTimeout(async () => {
+    await loadProfileInfo(need);
+    if (!me) return;
+    // Prefer patching avatars in place to avoid a full chat flash
+    const log = $('#chatLog');
+    if (log) {
+      const byUser = new Map();
+      [...msgs.values()].forEach(m => { if (need.includes(m.user_id)) byUser.set(m.id, m); });
+      log.querySelectorAll('.cmsg').forEach(row => {
+        const mid = row.dataset.id;
+        const m = msgs.get(+mid) || msgs.get(mid);
+        if (!m || !need.includes(m.user_id)) return;
+        const av = row.querySelector('.cav');
+        if (!av || av.querySelector('img')) return;
+        const url = userAvatars.get(m.user_id);
+        if (!url) return;
+        const img = document.createElement('img');
+        img.src = url; img.alt = ''; img.loading = 'eager'; img.decoding = 'async';
+        img.referrerPolicy = 'no-referrer'; img.draggable = false;
+        img.onerror = () => img.remove();
+        av.append(img);
+      });
+    }
+    // badges/clan tags still need a light re-render if missing
+    const stillNeed = need.filter(id => !userBadges.has(id) || !userClan.has(id));
+    if (stillNeed.length) render();
+  }, 40);
 }
 async function refreshClans() {
   await loadClans();

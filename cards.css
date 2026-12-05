@@ -167,3 +167,76 @@
 #grid .card.bgd .pname { min-height: 0; margin: 0; padding: .625rem .75rem 0; justify-content: flex-start; text-align: left; font-size: 14px; font-weight: 600; line-height: 1.2; color: #f1f5f9; }
 #grid .card.bgd .pname span { display: block; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 #grid .card.bgd .bgname { padding: .125rem .75rem .625rem; font-size: 10px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Background drill-down: keep the same fixed card height as the rest of the dex */
+#grid.bgdetail .card,
+#grid.bgdetail .card.bgd,
+#grid.bgdetail .card.bgcard {
+  height: 210px !important;
+  max-height: 210px !important;
+  min-height: 210px !important;
+  padding: 1.5rem .75rem .75rem !important;
+  align-items: center !important;
+  text-align: center !important;
+  overflow: hidden !important;
+  contain-intrinsic-size: auto 210px !important;
+}
+#grid.bgdetail .card.bgd .sprite,
+#grid.bgdetail .card.bgcard .sprite {
+  width: 120px !important;
+  height: 120px !important;
+  aspect-ratio: auto !important;
+  margin: 0 auto !important;
+  flex-shrink: 0 !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+#grid.bgdetail .card.bgd .sprite > .bgimg {
+  position: absolute !important; inset: 0 !important;
+  width: 100% !important; height: 100% !important;
+  object-fit: cover !important; object-position: center top !important;
+  transform: none !important;
+}
+#grid.bgdetail .card.bgd .sprite > img:not(.bgimg) {
+  position: relative !important;
+  inset: auto !important;
+  width: 100% !important; height: 100% !important;
+  padding: 4% !important; box-sizing: border-box !important;
+  object-fit: contain !important;
+}
+#grid.bgdetail .card.bgd .cardtop {
+  position: absolute; top: .5rem; left: .5rem; right: .5rem;
+  padding: 0 !important; width: auto; z-index: 3;
+}
+#grid.bgdetail .card.bgd .own { position: absolute !important; top: .5rem; right: .5rem; }
+#grid.bgdetail .card.bgd .pname {
+  margin-top: auto !important;
+  min-height: 2.7em !important;
+  max-height: 2.7em !important;
+  padding: 0 .4rem !important;
+  justify-content: center !important;
+  text-align: center !important;
+  font-size: 13px !important;
+}
+#grid.bgdetail .card.bgd .pname span {
+  white-space: normal !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  text-overflow: clip !important;
+  overflow: hidden !important;
+}
+#grid.bgdetail .card.bgd .bgname { display: none !important; }
+@media (min-width: 1400px) {
+  #grid.bgdetail .card,
+  #grid.bgdetail .card.bgd { height: 230px !important; max-height: 230px !important; min-height: 230px !important; }
+  #grid.bgdetail .card.bgd .sprite { width: 140px !important; height: 140px !important; }
+}
+@media (max-width: 640px) {
+  #grid.bgdetail .card,
+  #grid.bgdetail .card.bgd { height: 176px !important; max-height: 176px !important; min-height: 176px !important; }
+  #grid.bgdetail .card.bgd .sprite { width: 100px !important; height: 100px !important; }
+}

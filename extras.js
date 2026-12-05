@@ -469,12 +469,29 @@ async function openProfile(name, opts = {}) {
   const tasks = [
     user ? sb().from('friend_codes').select('code,trainer_name').eq('user_id', c.user_id).maybeSingle() : Promise.resolve({ data: null }),
     sb().from('profiles').select('id,username,is_admin,banned,ban_reason,clan,name_color').eq('id', c.user_id).maybeSingle(),
-    sb().from('user_badges').select('awarded_at,badges(id,name,image_url,emoji,color,sort)').eq('user_id', c.user_id).order('awarded_at')
+    sb().from('user_badges').select('awarded_at,badges(id,name,image_url,emoji,color,sort)').eq('user_id', c.user_id).order('awarded_at'),
+    // hidden_badges is the per-user list of badge ids they chose not to show
+    sb().from('trainer_cards').select('hidden_badges,hide_badges').eq('user_id', c.user_id).maybeSingle()
   ];
-  const [codeRes, profRes, badgeRes] = await Promise.all(tasks);
+  const [codeRes, profRes, badgeRes, hideRes] = await Promise.all(tasks);
   code = codeRes.data || null;
   prof = profRes.data || null;
-  badgeRows = (!badgeRes.error && badgeRes.data) ? badgeRes.data.filter(r => r.badges).sort((a, b) => (a.badges.sort || 0) - (b.badges.sort || 0)) : [];
+  const hiddenIds = new Set(
+    (hideRes && hideRes.data && Array.isArray(hideRes.data.hidden_badges))
+      ? hideRes.data.hidden_badges.map(Number).filter(Boolean)
+      : []
+  );
+  // Respect both "hide all badges" and per-badge hidden list on the public profile
+  const hideAll = !!(hideRes && hideRes.data && hideRes.data.hide_badges);
+  badgeRows = (!badgeRes.error && badgeRes.data)
+    ? badgeRes.data
+        .filter(r => r.badges && !hiddenIds.has(Number(r.badges.id)))
+        .sort((a, b) => (a.badges.sort || 0) - (b.badges.sort || 0))
+    : [];
+  if (hideAll) badgeRows = [];
+  // keep on card so tab rendering can also respect it
+  c.hide_badges = hideAll || !!c.hide_badges;
+  c.hidden_badges = [...hiddenIds];
   if (prof && prof.clan) {
     try {
       const cr = await sb().from('clans').select('tag,color').eq('tag', prof.clan).maybeSingle();
@@ -947,18 +964,35 @@ async function openClanPage(tag) {
       groups.recruit = members.slice();
     }
 
+    // Can the viewer assign roles? Site staff or this clan's owner
+    const meUser = window.PDX_USER || {};
+    const canAssign = !!(meUser.is_admin || meUser.is_owner || (clan && clan.owner_id && meUser.id === clan.owner_id));
+    const roleOf = (m) => {
+      const role = String(m.clan_role || '').toLowerCase();
+      if (role === 'commander' || role === 'leader' || role === 'owner' || (clan && clan.owner_id === m.id)) return 'commander';
+      if (role === 'captain' || role === 'officer' || role === 'admin') return 'captain';
+      if (role === 'soldier' || role === 'mod' || role === 'moderator' || role === 'member') return 'soldier';
+      return 'recruit';
+    };
     const memberRow = (m) => {
       const card = byId[m.id] || {};
       const av = (card.avatar_url || '').trim();
       const avHtml = av && /^(https?:|data:)/i.test(av)
-        ? `<img class="clanMemAv" src="${esc(av)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
+        ? `<img class="clanMemAv" src="${esc(av)}" alt="" loading="eager" referrerpolicy="no-referrer">`
         : '';
       const pct = card.pct != null ? Number(card.pct).toFixed(2) : '';
       const caught = card.caught != null ? Number(card.caught).toLocaleString() : '';
-      return `<div class="clanMemRow">
+      const cur = roleOf(m);
+      const roleSelect = canAssign ? `<select class="clanRoleSelect" data-uid="${esc(m.id)}" data-uname="${esc(m.username)}" title="Change role">
+        <option value="commander" ${cur==='commander'?'selected':''}>Owner</option>
+        <option value="captain" ${cur==='captain'?'selected':''}>Admin</option>
+        <option value="soldier" ${cur==='soldier'?'selected':''}>Moderator</option>
+        <option value="recruit" ${cur==='recruit'?'selected':''}>Member</option>
+      </select>` : '';
+      return `<div class="clanMemRow" data-uid="${esc(m.id)}">
         ${avHtml}
         <a href="/u/${encodeURIComponent(m.username)}" class="lName clanMemName" data-prof="${esc(m.username)}">${esc(m.username)}</a>
-        <div class="clanMemStats">${pct !== '' ? `<span title="Dex %">${pct}%</span>` : ''}${caught !== '' ? `<span title="Caught">${caught}</span>` : ''}</div>
+        <div class="clanMemStats">${pct !== '' ? `<span title="Dex %">${pct}%</span>` : ''}${caught !== '' ? `<span title="Caught">${caught}</span>` : ''}${roleSelect}</div>
       </div>`;
     };
 
@@ -993,9 +1027,6 @@ async function openClanPage(tag) {
         <div>Registered<span>${totalCaught ? totalCaught.toLocaleString() : '—'}</span></div>
         <div>Avg %<span>${esc(avgPct)}</span></div>
       </div>
-      <div class="clanButRow">
-        ${discord ? `<a class="clanBut clanButDiscord" href="${esc(discord)}" target="_blank" rel="noopener noreferrer">Clan Discord</a>` : `<span class="clanBut clanButMuted">No Discord</span>`}
-      </div>
       ${clan && clan.description ? `<p class="clanDesc">${esc(clan.description)}</p>` : ''}
     </div>
   </div>
@@ -1011,6 +1042,27 @@ async function openClanPage(tag) {
         const uname = a.dataset.prof;
         closeClan();
         openProfile(uname);
+      });
+    });
+    box.querySelectorAll('.clanRoleSelect').forEach(sel => {
+      sel.addEventListener('change', async () => {
+        const uid = sel.dataset.uid;
+        const role = sel.value;
+        sel.disabled = true;
+        try {
+          const { error } = await client.from('profiles').update({ clan_role: role }).eq('id', uid);
+          if (error) {
+            toast(error.message || 'Could not update role (site admins can always change roles; clan owners need the CLAN ROLE SQL).');
+            sel.disabled = false;
+            return;
+          }
+          toast('Role updated');
+          // Re-open page to regroup
+          openClanPage(tag);
+        } catch (e) {
+          toast(e.message || 'Role update failed');
+          sel.disabled = false;
+        }
       });
     });
   } catch (e) {
