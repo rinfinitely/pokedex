@@ -182,7 +182,7 @@ function warmAdd(urls,front){if(!PRELOAD||(navigator.connection&&navigator.conne
  if(front){const f=new Set(add);warmQ=add.concat(warmQ.filter(x=>!f.has(x)))}else warmQ=warmQ.concat(add);warmPump()}
 /* Scroll-driven image loading: cards past the first screen start with a blank placeholder and get their real image
    when they come within LAZY_MARGIN of the viewport, so images are already there by the time you scroll to them. */
-const LAZY_MARGIN='4000px 0px', PH='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+const LAZY_MARGIN='800px 0px', PH='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const LZ=(u,hi)=>hi?`src="${u}"`:`src="${PH}" data-src="${u}"`;
 let lazyIO=null, renderSeq=0;
 function lazyImgs(root,keep){if(lazyIO&&!keep){lazyIO.disconnect();lazyIO=null}const els=root.querySelectorAll('img[data-src]');
@@ -193,7 +193,8 @@ function lazyImgs(root,keep){if(lazyIO&&!keep){lazyIO.disconnect();lazyIO=null}c
 /* Trade tab: keep its images warm so it opens instantly */
 function warmTrade(){try{const u=[];for(const k of ['want','offer'])for(const it of trade[k]||[]){const f=tInfo(it);if(!f)continue;if(f.u&&f.u[0])u.push(f.u[0]);if(f.bg&&f.bg[0])u.push(f.bg[0])}warmAdd(u,true)}catch{}}
 function warmEverything(){
- if(!IMG.idx.size)return;const c=navigator.connection;if(c&&(c.saveData||c.type==='cellular'))return;   // no bulk download on data saver / mobile data
+ return; // bulk preload disabled — was competing with first paint and flooding the network
+ if(!IMG.idx.size)return;const c=navigator.connection;if(c&&(c.saveData||c.type==='cellular'))return;
  const run=()=>{
   /* Only warm base species sprites + backgrounds. Forms/costumes load on demand when their tab/cards appear —
      preloading thousands of costume URLs was making every tab feel slow and spamming 404s for missing g2 files. */
@@ -567,9 +568,20 @@ function render(){
  let frag=document.createDocumentFragment();
  if(moreIO){moreIO.disconnect();moreIO=null}
  const tick=(card,it,on)=>{card.classList.toggle('caught',on);
-  if((s==='caught'&&!on)||(s==='missing'&&on)){card.remove();const vi=visible.indexOf(it);if(vi>=0)visible.splice(vi,1);document.querySelector('#shown').textContent=`${visible.length.toLocaleString()} shown · ${tabTotals().tot.toLocaleString()} total`;if(!visible.length)grid.innerHTML='<div class="empty">No Pokémon match these filters.</div>'}
+  if((s==='caught'&&!on)||(s==='missing'&&on)||(window._bgMissOnly&&on&&selBg)){card.remove();const vi=visible.indexOf(it);if(vi>=0)visible.splice(vi,1);document.querySelector('#shown').textContent=`${visible.length.toLocaleString()} shown · ${tabTotals().tot.toLocaleString()} total`;if(!visible.length)grid.innerHTML='<div class="empty">No Pokémon match these filters.</div>'}
+  // Live-update the background "X missing" count without a full re-render
+  if(selBg&&isBgTab()){
+    try{
+      const bar=document.querySelector('#bgBar .bgbartxt span');
+      if(bar){
+        const miss=visible.filter(x=>{try{return !getOwn(x,key,mk)}catch{return false}}).length;
+        bar.textContent=visible.length+' Pokémon · '+miss+' missing';
+      }
+      // Also refresh group tile counts when returning is not needed here
+    }catch{}
+  }
   updateCheckAll();updateGenCount(g,key,mk)};
- const PRIORITY=120;
+ const PRIORITY=48;
  let buildIdx=0;
  const build=it=>{const hi=buildIdx<PRIORITY;buildIdx++;
   if(it.bgGroup){const e=it.entry,pokeItems=it.items.filter(x=>x&&(x.p||!x.bgOnly)),only=pokeItems.length===0,ck=only?(e.bgOnlyKey||bgcKey(e.img)):bgcKey(e.img),own=bgOwn(ck),n=only?0:pokeItems.length,got=only?0:pokeItems.filter(x=>getOwn(x,key,mk)).length,
@@ -604,7 +616,7 @@ function render(){
  list.slice(0,PRIORITY).forEach(it=>{
   try{const si=(it.bgOnly||it.bgGroup)?null:spriteInfo(it.p,it.form,it.stem);const urls=[];if((it.bgOnly||it.bgGroup)&&it.entry&&it.entry.url)urls.push(it.entry.url);if(si){if(si.urls[0])urls.push(si.urls[0]);if(si.bg)urls.push(si.bg);if(it.entry&&it.entry.url)urls.push(it.entry.url)}
   urls.forEach(u=>{if(!u)return;const im=new Image();im.referrerPolicy='no-referrer';im.decoding='async';im.src=u})}catch{}});
- const FIRST=100,CHUNK=160;
+ const FIRST=48,CHUNK=120;
  list.slice(0,FIRST).forEach(build);   // first screen now; the rest is appended in the background so the tab opens at once
  /* No-flicker swap: the new cards are built off-screen and their first-screen sprites load there. The current grid stays visible
     until those sprites are loaded and decoded, then the new grid replaces it in one step. Already-cached sprites swap instantly. */
@@ -614,15 +626,20 @@ function render(){
    and label-fitting (which forces a layout) waits until the last batch is in. */
  _gridBusy=nextAt<list.length;
  const appendRest=()=>{if(rs!==renderSeq)return;if(nextAt>=list.length){_gridBusy=false;_fitFlushSoon();return}setTimeout(()=>{if(rs!==renderSeq)return;frag=document.createDocumentFragment();const end=Math.min(list.length,nextAt+Math.min(1400,Math.max(200,nextAt)));for(;nextAt<end;nextAt++)build(list[nextAt]);const nodes=[...frag.querySelectorAll('.formtag')];lazyBgs(frag);lazyImgs(frag,true);markLoaded(frag.querySelectorAll('.sprite>img'));grid.append(frag);fitList(nodes);appendRest()},40)};
- const firstImgs=[...frag.querySelectorAll('.sprite img')].filter(im=>!im.dataset.src).slice(0,24);
- const ready=im=>im.complete&&im.naturalWidth>0;
- const commitSoon=()=>setTimeout(commit,isTabSwap?Math.max(0,130-(performance.now()-tSwap)):0);
- if(firstImgs.every(ready))commitSoon();
- else{
-  const settle=im=>new Promise(res=>{if(ready(im))return res();const fin=()=>{im.removeEventListener('load',fin);im.removeEventListener('error',chk);res()},chk=()=>{if(im.style.opacity==='.15')fin()};im.addEventListener('load',fin);im.addEventListener('error',chk)});
-  Promise.race([Promise.all(firstImgs.map(settle)).then(()=>Promise.all(firstImgs.map(im=>im.decode?im.decode().catch(()=>{}):0))),new Promise(r=>setTimeout(r,isTabSwap?150:200))]).then(commitSoon);   // tab switch: the old grid gets its 120 ms fade-out, sprites already in cache come along, the rest fade in on their own
- }
- try{const w=[];for(const it of list){if(it.bgOnly||it.bgGroup){w.push(it.entry.url);continue}const si=spriteInfo(it.p,it.form,it.stem);{const u=it.entry?spriteSrc(it.entry.stem||baseStem(it.p.id),isShiny()):si.urls[0],m=/\/(pm[^/]+?)(\.s)?\.icon\.png$/.exec(u);if(!IMG.idx.size||!m||IMG.idx.has(m[1]))w.push(u)}if(it.entry)w.push(it.entry.url)}warmAdd(w.slice(0,PRIORITY*2),true)}catch{}
+ // Commit ASAP — don't block the UI waiting for remote sprites (they fade in as they arrive)
+ const commitSoon=()=>setTimeout(commit, isTabSwap ? 40 : 0);
+ commitSoon();
+ // Only warm the first screen of images, not the entire list (was flooding the network)
+ try{
+  const w=[];
+  for(const it of list.slice(0, Math.min(list.length, FIRST + 20))){
+   if(it.bgOnly||it.bgGroup){if(it.entry&&it.entry.url)w.push(it.entry.url);continue}
+   const si=spriteInfo(it.p,it.form,it.stem);
+   if(si&&si.urls&&si.urls[0])w.push(si.urls[0]);
+   if(it.entry&&it.entry.url)w.push(it.entry.url);
+  }
+  warmAdd(w,true);
+ }catch{}
 }
 function openCustom(id,kind){pending={id,kind};document.querySelector('#modalTitle').textContent='Add costume';document.querySelector('#modalDesc').textContent='This creates a personal checklist entry for this Pokémon. It will be included in your backup.';document.querySelector('#customName').value='';document.querySelector('#modal').classList.add('show');document.querySelector('#customName').focus()}
 document.querySelector('#cancel').onclick=()=>document.querySelector('#modal').classList.remove('show');

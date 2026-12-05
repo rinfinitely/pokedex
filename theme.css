@@ -751,3 +751,5 @@ header {
 .clanMemRow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .clanMemStats { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .clanLogoWrap, .clanLogoP { display: none !important; }
+
+#seasonBanner, .seasonBanner { display: none !important; height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; }
