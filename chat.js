@@ -662,7 +662,7 @@ async function addLive(m) {
 async function loadClans() {
   const { data, error } = await sb.from('clans').select('tag,color').order('tag');
   if (error) { clanOK = false; console.info('[chat] clans unavailable (run the CLAN TAGS SQL in chat.js):', error.message); return; }
-  clans.clear(); (data || []).forEach(r => clans.set(r.tag, r.color));
+  clans.clear(); (data || []).forEach(r => clans.set(r.tag, r.color)); window.PDX_CLANS = clans;
 }
 /* profiles query that tolerates the optional clan / name_color columns not existing yet */
 async function selProf(base, mod) {

@@ -874,7 +874,19 @@ async function openClanPage(tag) {
   try {
     const client = sb();
     const { data: clan } = await client.from('clans').select('tag,color,name,description,owner_id,discord_url').eq('tag', tag).maybeSingle();
-    const color = (clan && clan.color) || '#f4c96b';
+    // Prefer the live color from the admin/chat clans map so the page matches the Admin tab
+    let color = '#f4c96b';
+    try {
+      if (window.PDX_CLANS && window.PDX_CLANS.get) color = window.PDX_CLANS.get(tag) || color;
+    } catch {}
+    if (clan && clan.color) color = clan.color;
+    try {
+      // chat.js Map is the source of truth while the session is open
+      if (typeof clans !== 'undefined' && clans && clans.get) {
+        const live = clans.get(tag);
+        if (live) color = live;
+      }
+    } catch {}
     const title = (clan && (clan.name || clan.tag)) || tag;
 
     // Members + optional role column
@@ -915,21 +927,22 @@ async function openClanPage(tag) {
     if (!ownerName && members.length) ownerName = members[0].username;
 
     // Group by role (commander / captain / soldier / recruit) with sensible defaults
+    // Labels match staff hierarchy: Owner → Admins → Moderators → Members
     const ROLE_ORDER = [
-      ['commander', 'Commanders'],
-      ['captain', 'Captains'],
-      ['soldier', 'Soldiers'],
-      ['recruit', 'Recruits']
+      ['commander', 'Owner'],
+      ['captain', 'Admins'],
+      ['soldier', 'Moderators'],
+      ['recruit', 'Members']
     ];
     const groups = { commander: [], captain: [], soldier: [], recruit: [] };
     members.forEach(m => {
       const role = String(m.clan_role || '').toLowerCase();
       if (role === 'commander' || role === 'leader' || role === 'owner' || (clan && clan.owner_id === m.id)) groups.commander.push(m);
-      else if (role === 'captain' || role === 'officer') groups.captain.push(m);
-      else if (role === 'soldier' || role === 'member') groups.soldier.push(m);
+      else if (role === 'captain' || role === 'officer' || role === 'admin') groups.captain.push(m);
+      else if (role === 'soldier' || role === 'mod' || role === 'moderator' || role === 'member') groups.soldier.push(m);
       else groups.recruit.push(m);
     });
-    // If nobody has roles, put everyone under Recruits for a clean list
+    // If nobody has roles, put everyone under Members
     if (!groups.commander.length && !groups.captain.length && !groups.soldier.length) {
       groups.recruit = members.slice();
     }
@@ -967,9 +980,8 @@ async function openClanPage(tag) {
     box.innerHTML = `
 <div id="clanHolder" class="centerHolder clanPage">
   <button type="button" class="xbtn clanBackBtn" id="clanBack">← Back to Social</button>
-  <div id="clanInfo" class="scrollView clanInfoCard">
+  <div id="clanInfo" class="scrollView clanInfoCard" style="border-color:${esc(color)}55;box-shadow:0 0 0 1px ${esc(color)}22 inset">
     <div class="scrollItem">
-      <div class="clanLogoWrap"><div class="clanLogoP" style="background:${esc(color)}20;border-color:${esc(color)}">${esc(tag.slice(0, 3).toUpperCase())}</div></div>
       <div class="clanInfH">
         <span class="clanTag" style="color:${esc(color)}">[${esc(tag)}]</span>
         ${ownerName ? `<span class="clanBy"> by <a href="/u/${encodeURIComponent(ownerName)}" class="lName" data-prof="${esc(ownerName)}">${esc(ownerName)}</a></span>` : ''}

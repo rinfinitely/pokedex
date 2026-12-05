@@ -476,7 +476,9 @@ function syncBgBar(list){let bar=document.querySelector('#bgBar');const grid=doc
  const f=list[0]&&list[0].entry,own=f?bgOwn(f.bgOnlyKey||bgcKey(f.img)):false;
  bar.dataset.ck=f?(f.bgOnlyKey||bgcKey(f.img)):'';bar.hidden=false;bar.classList.toggle('on',own);
  const missOnly=!!window._bgMissOnly;
- const missN=list.filter(it=>!getOwn(it,key,mk)).length;
+ const _k=typeof visKey!=='undefined'&&visKey?visKey:(isShiny()?'shiny_'+(tabKey[baseTab()]||'caught'):(tabKey[active]||'caught'));
+ const _m=typeof visMk!=='undefined'&&visMk?visMk:(isShiny()?'shiny_mega_':'mega_');
+ const missN=list.filter(it=>{try{return !getOwn(it,_k,_m)}catch{return false}}).length;
  bar.innerHTML=`<button type="button" id="bgBack" class="bgback">← Back</button><div class="bgbartxt"><b>${esc(f?f.label:'Background')}</b><span>${list.length} Pokémon · ${missN} missing</span></div>
   <label class="bgmiss"><input type="checkbox" id="bgMissOnly" ${missOnly?'checked':''}><span>Missing only</span></label>
   <label class="bgmark"><input type="checkbox" id="bgMark" ${own?'checked':''}><span>${own?'✓ Background collected':'Mark background collected'}</span></label>`;

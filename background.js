@@ -142,8 +142,6 @@
         v1.addEventListener('ended', () => { if (active === v1) doSwitch(); });
         v2.addEventListener('ended', () => { if (active === v2) doSwitch(); });
         v1.loop = false; v2.loop = false;
-        v1.play().catch(() => {}); } });
-        v2.addEventListener('ended', () => { if (active === v2 && !switching) { v2.currentTime = 0; v2.play().catch(() => {}); } });
         v1.play().catch(() => {});
       } else {
         const safeUrl = url.replace(/\\/g, '\\\\').replace(/"/g, '%22').replace(/'/g, '%27');
