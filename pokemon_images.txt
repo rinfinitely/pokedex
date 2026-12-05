@@ -1140,7 +1140,6 @@ pm149.fMega.s.icon.png
 pm150.icon.png
 pm150.s.icon.png
 pm150.cArmored.icon.png
-pm150.cArmored.s.icon.png
 pm150.cPokemon_Go_Stadium.icon.png
 pm150.cPokemon_Go_Stadium.s.icon.png
 pm150.fMega_X.icon.png
@@ -1702,13 +1701,11 @@ pm249.s.icon.png
 pm249.cGo_Fest_2017.icon.png
 pm249.cGo_Fest_2017.s.icon.png
 pm249.cApex.icon.png
-pm249.cApex.s.icon.png
 
 //* Ho-Oh *//
 pm250.icon.png
 pm250.s.icon.png
 pm250.cApex.icon.png
-pm250.cApex.s.icon.png
 
 //* Celebi *//
 pm251.icon.png
