@@ -1432,16 +1432,32 @@ function onView(v) {
     renderSocial();
   }
 }
-/* ---------- Suggestions: one shared board. Everyone can read (even logged out); logged-in users can post. ---------- */
-let sug = { rows: null, err: '', ch: null };
+/* ---------- Suggestions board: post + upvote/downvote + Discord notify ---------- */
+let sug = { rows: null, err: '', ch: null, myVotes: {}, sort: 'top' };
 async function loadSuggestions() {
   if (!sb()) { sug.err = 'Suggestions can’t load right now (the connection to the server looks blocked).'; sug.rows = sug.rows || []; return; }
-  const { data, error } = await sb().from('suggestions').select('id,user_id,username,body,created_at').order('created_at', { ascending: false }).limit(200);
-  sug.err = error ? (tableMissing(error) ? 'Suggestions aren’t set up yet. Run suggestions.sql in the Supabase SQL Editor.' : error.message) : '';
+  // Prefer score columns; fall back if the board SQL hasn’t been run yet
+  let data, error;
+  ({ data, error } = await sb().from('suggestions').select('id,user_id,username,body,created_at,upvotes,downvotes,score').order('created_at', { ascending: false }).limit(200));
+  if (error && /upvotes|downvotes|score|column/i.test(error.message || '')) {
+    ({ data, error } = await sb().from('suggestions').select('id,user_id,username,body,created_at').order('created_at', { ascending: false }).limit(200));
+    if (!error && data) data = data.map(r => ({ ...r, upvotes: 0, downvotes: 0, score: 0 }));
+  }
+  sug.err = error ? (tableMissing(error) ? 'Suggestions aren’t set up yet. Run suggestions-board.sql in the Supabase SQL Editor.' : error.message) : '';
   if (!error) sug.rows = data || []; else sug.rows = sug.rows || [];
-  if (!error) { try { await loadSugMeta(); } catch {} }
+  if (!error) {
+    try { await loadSugMeta(); } catch {}
+    try { await loadMySugVotes(); } catch {}
+  }
 }
-/* avatar + clan + name colour for everyone who posted (3 small batched queries) */
+async function loadMySugVotes() {
+  sug.myVotes = {};
+  if (!user || !sb() || !(sug.rows || []).length) return;
+  const ids = sug.rows.map(r => r.id);
+  const { data, error } = await sb().from('suggestion_votes').select('suggestion_id,vote').eq('user_id', user.id).in('suggestion_id', ids);
+  if (error) return; // table may not exist yet
+  (data || []).forEach(v => { sug.myVotes[v.suggestion_id] = v.vote; });
+}
 async function loadSugMeta() {
   const ids = [...new Set((sug.rows || []).map(r => r.user_id).filter(Boolean))].filter(id => !(sug.meta && sug.meta[id]));
   sug.meta = sug.meta || {};
@@ -1458,6 +1474,15 @@ async function loadSugMeta() {
   ((tc.data) || []).forEach(c => { sug.meta[c.user_id] = Object.assign(sug.meta[c.user_id] || {}, { avatar: safeImg((c.avatar_url || '').trim()) }); });
 }
 const hexOk = c => /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : '';
+function sortedSugRows() {
+  const rows = (sug.rows || []).slice();
+  if (sug.sort === 'new') {
+    rows.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  } else {
+    rows.sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0) || new Date(b.created_at) - new Date(a.created_at));
+  }
+  return rows;
+}
 function sugCard(s) {
   const m = (sug.meta && sug.meta[s.user_id]) || {};
   const name = s.username || 'Trainer';
@@ -1466,21 +1491,90 @@ function sugCard(s) {
   const accent = cc || nc || '';
   const clan = m.clan ? `<span class="sugclan"${cc ? ` style="color:${cc}"` : ''}>[${esc(m.clan)}]</span>` : '';
   const del = user && user.is_admin ? `<button class="xbtn danger sugdel" type="button" data-delsug="${esc(s.id)}" title="Delete this suggestion">Delete</button>` : '';
-  return `<article class="sugcard"${accent ? ` style="--sc:${accent}"` : ''}><div class="sugav">${av}</div><div class="sugmain"><div class="sugtop"><div class="sugwho"><b class="sugname"${nc ? ` style="color:${nc}"` : ''}>${esc(name)}</b>${clan}<span class="sugdot" aria-hidden="true">•</span><span class="sugtime" title="${esc(new Date(s.created_at).toLocaleString())}">${esc(ago(s.created_at))}</span></div>${del}</div><div class="sugbody">${esc(s.body)}</div></div></article>`;
+  const my = sug.myVotes[s.id] || 0;
+  const up = Number(s.upvotes) || 0, down = Number(s.downvotes) || 0, score = Number(s.score) || (up - down);
+  const voteBox = `<div class="sugvotes" data-sid="${esc(s.id)}">
+      <button type="button" class="sugvote up${my === 1 ? ' on' : ''}" data-vote="1" title="Upvote" aria-label="Upvote">▲</button>
+      <span class="sugscore" title="${up} up · ${down} down">${score}</span>
+      <button type="button" class="sugvote down${my === -1 ? ' on' : ''}" data-vote="-1" title="Downvote" aria-label="Downvote">▼</button>
+    </div>`;
+  return `<article class="sugcard"${accent ? ` style="--sc:${accent}"` : ''} data-id="${esc(s.id)}">
+    ${voteBox}
+    <div class="sugav">${av}</div>
+    <div class="sugmain">
+      <div class="sugtop">
+        <div class="sugwho"><b class="sugname"${nc ? ` style="color:${nc}"` : ''}>${esc(name)}</b>${clan}<span class="sugdot" aria-hidden="true">•</span><span class="sugtime" title="${esc(new Date(s.created_at).toLocaleString())}">${esc(ago(s.created_at))}</span></div>
+        ${del}
+      </div>
+      <div class="sugbody">${esc(s.body)}</div>
+    </div>
+  </article>`;
 }
 function paintSuggestionList() {
   const box = $('#sugList'); if (!box) return;
   if (sug.err) { box.innerHTML = `<div class="empty small">${esc(sug.err)}</div>`; return; }
   if (sug.rows === null) { box.innerHTML = SKEL(3); return; }
-  const cnt = $('#sugCount'); if (cnt) cnt.textContent = sug.rows.length ? String(sug.rows.length) : '';
-  box.innerHTML = sug.rows.map(sugCard).join('') || '<div class="empty small">No suggestions yet. Be the first!</div>';
+  const rows = sortedSugRows();
+  const cnt = $('#sugCount'); if (cnt) cnt.textContent = rows.length ? String(rows.length) : '';
+  box.innerHTML = rows.map(sugCard).join('') || '<div class="empty small">No suggestions yet. Be the first!</div>';
 }
 function listenSuggestions() {
   if (sug.ch || !sb()) return;
   try {
-    sug.ch = sb().channel('suggestions-feed').on('postgres_changes', { event: '*', schema: 'public', table: 'suggestions' },
-      debounce(() => { if (document.body.dataset.view === 'suggestions') loadSuggestions().then(paintSuggestionList); }, 400)).subscribe();
+    sug.ch = sb().channel('suggestions-feed')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'suggestions' },
+        debounce(() => { if (document.body.dataset.view === 'suggestions') loadSuggestions().then(paintSuggestionList); }, 400))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'suggestion_votes' },
+        debounce(() => { if (document.body.dataset.view === 'suggestions') loadSuggestions().then(paintSuggestionList); }, 400))
+      .subscribe();
   } catch { sug.ch = null; }
+}
+async function notifySuggestionDiscord(username, body, avatarUrl) {
+  if (!sb()) return;
+  try {
+    await sb().functions.invoke('suggestion-discord', {
+      body: { username: username || 'Trainer', body: body || '', avatar_url: avatarUrl || '' }
+    });
+  } catch (e) {
+    console.warn('[sug] discord notify failed', e);
+  }
+}
+async function castSugVote(sid, next) {
+  if (!user || !sb()) { toast('Sign in to vote.'); return; }
+  const cur = sug.myVotes[sid] || 0;
+  const vote = (cur === next) ? 0 : next; // toggle off if same button
+  // optimistic
+  const row = (sug.rows || []).find(r => r.id === sid);
+  if (row) {
+    if (cur === 1) row.upvotes = Math.max(0, (row.upvotes || 0) - 1);
+    if (cur === -1) row.downvotes = Math.max(0, (row.downvotes || 0) - 1);
+    if (vote === 1) row.upvotes = (row.upvotes || 0) + 1;
+    if (vote === -1) row.downvotes = (row.downvotes || 0) + 1;
+    row.score = (row.upvotes || 0) - (row.downvotes || 0);
+  }
+  if (vote === 0) delete sug.myVotes[sid]; else sug.myVotes[sid] = vote;
+  paintSuggestionList();
+  try {
+    const { data, error } = await sb().rpc('cast_suggestion_vote', { p_id: sid, p_vote: vote });
+    if (error) {
+      // fallback: direct table write
+      if (vote === 0) {
+        await sb().from('suggestion_votes').delete().eq('suggestion_id', sid).eq('user_id', user.id);
+      } else {
+        const { error: e2 } = await sb().from('suggestion_votes').upsert({ suggestion_id: sid, user_id: user.id, vote }, { onConflict: 'suggestion_id,user_id' });
+        if (e2) throw e2;
+      }
+      await loadSuggestions(); paintSuggestionList();
+      return;
+    }
+    if (data && row) {
+      row.upvotes = data.upvotes; row.downvotes = data.downvotes; row.score = data.score;
+      paintSuggestionList();
+    }
+  } catch (e) {
+    toast(e.message || 'Could not vote — run suggestions-board.sql in Supabase.');
+    await loadSuggestions(); paintSuggestionList();
+  }
 }
 function renderSuggestions() {
   const v = $('#suggestionsView'); if (!v) return;
@@ -1488,11 +1582,20 @@ function renderSuggestions() {
       <textarea id="sugText" rows="3" maxlength="500" placeholder="What would make this site even better?" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0e1722;color:inherit;resize:vertical"></textarea>
       <div class="sugformfoot"><span id="sugChars" class="sugchars">0 / 500</span><button class="xbtn primary sugsend" type="submit">Send suggestion</button></div>
     </form>` : loginCta('post a suggestion');
-  v.innerHTML = `<div class="panel"><div class="xhead"><div><b>💡 Feature suggestions</b><div class="muted">Tell the site owner what you’d like to see next. Everyone can see the ideas posted here.</div></div></div>${form}</div>
-    <div style="margin-top:20px"><div class="sughead"><b>Recent ideas</b><span id="sugCount" class="sugcount"></span></div><div id="sugList" style="margin-top:10px"></div></div>`;
-  paintSuggestionList();                                  // show what we already have right away (or a skeleton on first open)
-  loadSuggestions().then(paintSuggestionList);            // then refresh from the server
-  listenSuggestions();                                    // and keep it live while the tab is open
+  v.innerHTML = `<div class="panel"><div class="xhead"><div><b>💡 Suggestion board</b><div class="muted">Post ideas, upvote the ones you want, downvote the ones you don’t. Top ideas rise to the top.</div></div></div>${form}</div>
+    <div style="margin-top:20px">
+      <div class="sughead">
+        <b>Ideas</b><span id="sugCount" class="sugcount"></span>
+        <div class="sugsort">
+          <button type="button" class="xbtn sugsortbtn${sug.sort==='top'?' active':''}" data-sugsort="top">Top</button>
+          <button type="button" class="xbtn sugsortbtn${sug.sort==='new'?' active':''}" data-sugsort="new">Newest</button>
+        </div>
+      </div>
+      <div id="sugList" style="margin-top:10px"></div>
+    </div>`;
+  paintSuggestionList();
+  loadSuggestions().then(paintSuggestionList);
+  listenSuggestions();
   const f = $('#sugForm');
   const sta = $('#sugText'); if (sta) { const upd = () => { const c = $('#sugChars'); if (c) c.textContent = sta.value.length + ' / 500'; }; sta.addEventListener('input', upd); }
   if (f) f.onsubmit = async e => {
@@ -1500,21 +1603,45 @@ function renderSuggestions() {
     const ta = $('#sugText'), btn = f.querySelector('button'), body = ta.value.trim();
     if (!body || !user || !sb()) return;
     btn.disabled = true;
-    const { error } = await sb().from('suggestions').insert({ user_id: user.id, body });
+    const uname = (user.username || (window.PDX_USER && window.PDX_USER.username) || '').trim() || 'Trainer';
+    const { data: inserted, error } = await sb().from('suggestions').insert({ user_id: user.id, username: uname, body }).select('id,user_id,username,body,created_at').maybeSingle();
     btn.disabled = false;
-    if (error) { toast(tableMissing(error) ? 'Suggestions aren’t set up yet. Run suggestions.sql in Supabase.' : error.message); return; }
+    if (error) { toast(tableMissing(error) ? 'Suggestions aren’t set up yet. Run suggestions-board.sql in Supabase.' : error.message); return; }
     ta.value = ''; { const c = $('#sugChars'); if (c) c.textContent = '0 / 500'; }
-    toast('Thanks! Your suggestion is now visible to everyone.');
+    toast('Thanks! Your suggestion is on the board.');
+    // Discord: New suggestion from @user + avatar + body
+    let avatar = '';
+    try {
+      const { data: tc } = await sb().from('trainer_cards').select('avatar_url').eq('user_id', user.id).maybeSingle();
+      avatar = safeImg((tc && tc.avatar_url) || '');
+    } catch {}
+    notifySuggestionDiscord(uname, body, avatar);
     await loadSuggestions(); paintSuggestionList();
   };
   const list = $('#sugList');
   if (list) list.onclick = async e => {
+    const voteBtn = e.target.closest('.sugvote');
+    if (voteBtn) {
+      const wrap = voteBtn.closest('.sugvotes');
+      const sid = wrap && wrap.dataset.sid;
+      const v = Number(voteBtn.dataset.vote);
+      if (sid && (v === 1 || v === -1)) castSugVote(sid, v);
+      return;
+    }
     const b = e.target.closest('[data-delsug]'); if (!b || !user || !user.is_admin || !confirm('Delete this suggestion?')) return;
     const { error } = await sb().from('suggestions').delete().eq('id', b.dataset.delsug);
     if (error) { toast(error.message); return; }
     await loadSuggestions(); paintSuggestionList();
   };
+  v.querySelectorAll('[data-sugsort]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sug.sort = btn.dataset.sugsort === 'new' ? 'new' : 'top';
+      v.querySelectorAll('[data-sugsort]').forEach(b => b.classList.toggle('active', b.dataset.sugsort === sug.sort));
+      paintSuggestionList();
+    });
+  });
 }
+
 new MutationObserver(() => onView(document.body.dataset.view)).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
 // keep the trainer card's numbers fresh while it's on screen
 document.addEventListener('pdx:dex', debounce(() => { if (document.body.dataset.view === 'community' && $('#cardForm') && !$('#cardForm').contains(document.activeElement)) renderCommunity(); }, 1200));

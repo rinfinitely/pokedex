@@ -240,3 +240,5 @@
   #grid.bgdetail .card.bgd { height: 176px !important; max-height: 176px !important; min-height: 176px !important; }
   #grid.bgdetail .card.bgd .sprite { width: 100px !important; height: 100px !important; }
 }
+
+#grid.bgdetail .genlbl, #grid .card.bgd .genlbl { display: none !important; }
