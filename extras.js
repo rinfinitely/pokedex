@@ -390,6 +390,8 @@ $('#communityView') && $('#communityView').addEventListener('submit', async e =>
 });
 
 async function openProfile(name, opts = {}) {
+  // exposed for chat header click
+
   if (!name) return;
   name = String(name).trim();
   if (!name) return;
@@ -411,12 +413,28 @@ async function openProfile(name, opts = {}) {
 
   let c = null, error = null;
   {
-    // Prefer custom slug (#59), fall back to username
+    // Prefer custom slug (#59), fall back to username. Own profile is always visible to self.
     let r = await sb().from('trainer_cards').select('*').ilike('profile_slug', name).eq('is_public', true).limit(1).maybeSingle();
     if (r.error && /profile_slug|column/i.test(r.error.message || '')) r = { data: null, error: null }; // column not migrated yet
     if (!r.data) r = await sb().from('trainer_cards').select('*').ilike('username', name).eq('is_public', true).limit(1).maybeSingle();
+    // If still missing and this is the logged-in user, load their card without is_public filter
+    if (!r.data && user && user.username && user.username.toLowerCase() === name.toLowerCase()) {
+      r = await sb().from('trainer_cards').select('*').eq('user_id', user.id).maybeSingle();
+      if (!r.data) r = await sb().from('trainer_cards').select('*').ilike('username', name).limit(1).maybeSingle();
+    }
+    // Also try by username without is_public if the public query missed (case / privacy edge)
+    if (!r.data) {
+      const r2 = await sb().from('trainer_cards').select('*').ilike('username', name).limit(1).maybeSingle();
+      if (r2.data && (r2.data.is_public || (user && user.id === r2.data.user_id))) r = r2;
+    }
     c = r.data; error = r.error;
   }
+  // Ensure URL is /u/{username}
+  try {
+    const slug = (c && (c.profile_slug || c.username)) || name;
+    const want = '/u/' + encodeURIComponent(slug);
+    if (location.pathname !== want) history.pushState(null, '', want + location.search);
+  } catch {}
   if (socialState.viewing !== name) return;
   if (error || !c) {
     host.innerHTML = `<div class="panel"><div class="empty small">${esc(error ? error.message : 'That profile is private or does not exist.')}</div>
@@ -480,7 +498,7 @@ async function openProfile(name, opts = {}) {
   }).join('');
 
   const clanHtml = clanRow
-    ? `<a class="clanLink" href="#" data-clan="${esc(clanRow.tag)}" style="color:${esc(clanRow.color || 'rgba(255,255,255,0.6)')}">[${esc(clanRow.tag)}]</a>`
+    ? `<a class="clanLink" href="/clan/${encodeURIComponent(clanRow.tag)}" data-clan="${esc(clanRow.tag)}" style="color:${esc(clanRow.color || 'rgba(255,255,255,0.6)')}">[${esc(clanRow.tag)}]</a>`
     : '';
 
   try { history.replaceState(null, '', '/u/' + encodeURIComponent(c.profile_slug || c.username) + location.search); } catch {}
@@ -734,9 +752,15 @@ async function showFollowList(userId, username, direction) {
 function openEditLook(card) {
   if (!user || !sb() || user.id !== card.user_id) return;
   const html = `<h2>Edit profile look</h2>
-    <p class="muted">Choose an image file for your avatar and/or banner. Any file size is fine. Leave a field empty to keep what you have now.</p>
-    <label>Avatar image<input type="file" id="lookAvFile" accept="image/*"></label>
-    <label>Banner image<input type="file" id="lookBnFile" accept="image/*"></label>
+    <p class="muted">Choose an image for your profile picture and/or banner. Leave a field empty to keep what you have now.</p>
+    <div class="lookFields">
+      <label class="lookField"><span class="lookLabel">Profile picture</span>
+        <input type="file" id="lookAvFile" accept="image/*">
+      </label>
+      <label class="lookField"><span class="lookLabel">Banner image</span>
+        <input type="file" id="lookBnFile" accept="image/*">
+      </label>
+    </div>
     <div class="xactions"><button class="xbtn primary" type="button" id="lookSave">Save</button>
       <button class="xbtn" type="button" id="lookClear">Clear images</button></div>`;
   const m = modal(html);
@@ -771,8 +795,191 @@ function openEditLook(card) {
 }
 
 
+window.PDX_OPEN_PROFILE = openProfile;
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a.clanLink[data-clan], a[href^="/clan/"]');
+  if (!a) return;
+  e.preventDefault();
+  const tag = a.dataset.clan || (a.getAttribute('href') || '').replace(/^\/clan\//, '').split(/[?#]/)[0];
+  if (tag && window.PDX_OPEN_CLAN) window.PDX_OPEN_CLAN(decodeURIComponent(tag));
+});
+
+window.openProfile = openProfile;
+
+async function openClanPage(tag) {
+  if (!tag) return;
+  const host = document.getElementById('socialView') || document.getElementById('communityView') || document.body;
+  let box = document.getElementById('clanPageHost');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'clanPageHost';
+    const social = document.getElementById('socialView');
+    if (social) social.append(box);
+    else host.append(box);
+  }
+  document.body.dataset.view = 'social';
+  document.querySelectorAll('#viewbar [data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === 'social'));
+  if (P() && P().setView) P().setView('social', 'replace');
+  try { history.pushState(null, '', '/clan/' + encodeURIComponent(tag) + location.search); } catch {}
+  box.hidden = false;
+  box.innerHTML = `<div id="clanHolder" class="centerHolder clanPage"><div class="panel"><p class="muted">Loading clan…</p></div></div>`;
+
+  // Hide other social content while clan page is open
+  const socialKids = [...(document.getElementById('socialView') || document.createElement('div')).children].filter(el => el.id !== 'clanPageHost');
+  socialKids.forEach(el => { el.dataset._prevDisplay = el.style.display; el.style.display = 'none'; });
+
+  const closeClan = () => {
+    box.hidden = true; box.innerHTML = '';
+    socialKids.forEach(el => { el.style.display = el.dataset._prevDisplay || ''; });
+    try { history.pushState(null, '', '/social' + location.search); } catch {}
+  };
+
+  try {
+    const client = sb();
+    const { data: clan } = await client.from('clans').select('tag,color,name,description,owner_id,discord_url').eq('tag', tag).maybeSingle();
+    const color = (clan && clan.color) || '#f4c96b';
+    const title = (clan && (clan.name || clan.tag)) || tag;
+
+    // Members + optional role column
+    let members = [], memErr = null;
+    {
+      let r = await client.from('profiles').select('id,username,clan,clan_role').eq('clan', tag).order('username').limit(500);
+      if (r.error && /clan_role|column/i.test(r.error.message || '')) {
+        r = await client.from('profiles').select('id,username,clan').eq('clan', tag).order('username').limit(500);
+      }
+      members = r.data || [];
+      memErr = r.error;
+    }
+
+    if (memErr && /column|clan/i.test(memErr.message || '')) {
+      box.innerHTML = `<div id="clanHolder" class="centerHolder clanPage"><div class="panel"><button type="button" class="xbtn" id="clanBack">← Back</button><h1 style="color:${esc(color)}">[${esc(tag)}]</h1><p class="muted">Could not load members: ${esc(memErr.message)}</p></div></div>`;
+      box.querySelector('#clanBack')?.addEventListener('click', closeClan);
+      return;
+    }
+
+    const ids = members.map(m => m.id);
+    let cards = [];
+    if (ids.length) {
+      const { data: tc } = await client.from('trainer_cards').select('user_id,username,avatar_url,team,pct,caught,total,updated_at').in('user_id', ids);
+      cards = tc || [];
+    }
+    const byId = Object.fromEntries(cards.map(r => [r.user_id, r]));
+
+    // Owner lookup
+    let ownerName = '';
+    if (clan && clan.owner_id) {
+      const o = members.find(m => m.id === clan.owner_id) || cards.find(r => r.user_id === clan.owner_id);
+      ownerName = (o && o.username) || '';
+      if (!ownerName) {
+        const { data: op } = await client.from('profiles').select('username').eq('id', clan.owner_id).maybeSingle();
+        ownerName = (op && op.username) || '';
+      }
+    }
+    if (!ownerName && members.length) ownerName = members[0].username;
+
+    // Group by role (commander / captain / soldier / recruit) with sensible defaults
+    const ROLE_ORDER = [
+      ['commander', 'Commanders'],
+      ['captain', 'Captains'],
+      ['soldier', 'Soldiers'],
+      ['recruit', 'Recruits']
+    ];
+    const groups = { commander: [], captain: [], soldier: [], recruit: [] };
+    members.forEach(m => {
+      const role = String(m.clan_role || '').toLowerCase();
+      if (role === 'commander' || role === 'leader' || role === 'owner' || (clan && clan.owner_id === m.id)) groups.commander.push(m);
+      else if (role === 'captain' || role === 'officer') groups.captain.push(m);
+      else if (role === 'soldier' || role === 'member') groups.soldier.push(m);
+      else groups.recruit.push(m);
+    });
+    // If nobody has roles, put everyone under Recruits for a clean list
+    if (!groups.commander.length && !groups.captain.length && !groups.soldier.length) {
+      groups.recruit = members.slice();
+    }
+
+    const memberRow = (m) => {
+      const card = byId[m.id] || {};
+      const av = (card.avatar_url || '').trim();
+      const avHtml = av && /^(https?:|data:)/i.test(av)
+        ? `<img class="clanMemAv" src="${esc(av)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
+        : '';
+      const pct = card.pct != null ? Number(card.pct).toFixed(2) : '';
+      const caught = card.caught != null ? Number(card.caught).toLocaleString() : '';
+      return `<div class="clanMemRow">
+        ${avHtml}
+        <a href="/u/${encodeURIComponent(m.username)}" class="lName clanMemName" data-prof="${esc(m.username)}">${esc(m.username)}</a>
+        <div class="clanMemStats">${pct !== '' ? `<span title="Dex %">${pct}%</span>` : ''}${caught !== '' ? `<span title="Caught">${caught}</span>` : ''}</div>
+      </div>`;
+    };
+
+    const rosterSections = ROLE_ORDER.map(([key, label]) => {
+      const list = groups[key] || [];
+      const body = list.length
+        ? list.map(memberRow).join('')
+        : `<div class="clanEmpty">No ${label}</div>`;
+      return `<div class="clanRoleSec">
+        <div class="clanRoleHead">${esc(label)} <span class="clanRoleCount">${list.length} Member${list.length === 1 ? '' : 's'}</span></div>
+        <div class="clanRoleBody">${body}</div>
+      </div>`;
+    }).join('');
+
+    const discord = (clan && clan.discord_url) || '';
+    const totalCaught = cards.reduce((s, r) => s + (Number(r.caught) || 0), 0);
+    const avgPct = cards.length ? (cards.reduce((s, r) => s + (Number(r.pct) || 0), 0) / cards.length).toFixed(2) : '0.00';
+
+    box.innerHTML = `
+<div id="clanHolder" class="centerHolder clanPage">
+  <button type="button" class="xbtn clanBackBtn" id="clanBack">← Back to Social</button>
+  <div id="clanInfo" class="scrollView clanInfoCard">
+    <div class="scrollItem">
+      <div class="clanLogoWrap"><div class="clanLogoP" style="background:${esc(color)}20;border-color:${esc(color)}">${esc(tag.slice(0, 3).toUpperCase())}</div></div>
+      <div class="clanInfH">
+        <span class="clanTag" style="color:${esc(color)}">[${esc(tag)}]</span>
+        ${ownerName ? `<span class="clanBy"> by <a href="/u/${encodeURIComponent(ownerName)}" class="lName" data-prof="${esc(ownerName)}">${esc(ownerName)}</a></span>` : ''}
+        <div class="clanCaughtTotal">${totalCaught ? totalCaught.toLocaleString() : '—'}</div>
+        <div class="clanPctLine"><span class="clanPctBig">${esc(avgPct)}</span> <span class="muted">avg dex %</span></div>
+      </div>
+      <div class="clanStatH">
+        <div>Members<span>${members.length}</span></div>
+        <div>Registered<span>${totalCaught ? totalCaught.toLocaleString() : '—'}</span></div>
+        <div>Avg %<span>${esc(avgPct)}</span></div>
+      </div>
+      <div class="clanButRow">
+        ${discord ? `<a class="clanBut clanButDiscord" href="${esc(discord)}" target="_blank" rel="noopener noreferrer">Clan Discord</a>` : `<span class="clanBut clanButMuted">No Discord</span>`}
+      </div>
+      ${clan && clan.description ? `<p class="clanDesc">${esc(clan.description)}</p>` : ''}
+    </div>
+  </div>
+  <div id="clanRoster" class="scrollView clanRoster">
+    <div class="scrollItem">${rosterSections}</div>
+  </div>
+</div>`;
+
+    box.querySelector('#clanBack')?.addEventListener('click', closeClan);
+    box.querySelectorAll('[data-prof]').forEach(a => {
+      a.addEventListener('click', ev => {
+        ev.preventDefault();
+        const uname = a.dataset.prof;
+        closeClan();
+        openProfile(uname);
+      });
+    });
+  } catch (e) {
+    box.innerHTML = `<div id="clanHolder" class="centerHolder clanPage"><div class="panel"><button type="button" class="xbtn" id="clanBack">← Back</button><p class="muted">${esc(e.message || e)}</p></div></div>`;
+    box.querySelector('#clanBack')?.addEventListener('click', closeClan);
+  }
+}
+window.PDX_OPEN_CLAN = openClanPage;
+
 function handleProfileHash() {
-  // Support both #u=name and clean /u/name paths
+  // Support both #u=name and clean /u/name paths, plus /clan/tag
+  const clanPath = location.pathname.match(/\/clan\/([^\/\?#]+)/);
+  if (clanPath) {
+    let tag = '';
+    try { tag = decodeURIComponent(clanPath[1]); } catch { return; }
+    openClanPage(tag);
+    return;
+  }
   let name = '';
   const hash = /^#u=(.+)$/.exec(location.hash);
   const path = location.pathname.match(/\/u\/([^\/\?#]+)/);

@@ -189,14 +189,51 @@ document.addEventListener('pdx:profile', async e => {
     if (pane) pane.innerHTML = '<div class="empty small">Badges are hidden on this profile.</div>';
     return;
   }
+  const isMe = !!(user && user.id === user_id);
+  let hiddenIds = [];
+  try {
+    const { data: card } = await sb().from('trainer_cards').select('hidden_badges').eq('user_id', user_id).maybeSingle();
+    if (card && Array.isArray(card.hidden_badges)) hiddenIds = card.hidden_badges.map(Number).filter(Boolean);
+  } catch {}
   const { data, error } = await sb().from('user_badges').select('awarded_at,badges(id,name,image_url,emoji,color,sort,secret)').eq('user_id', user_id).order('awarded_at');
   if (!el.isConnected) return;
-  const rows = (!error && data) ? data.filter(r => r.badges).sort((a, b) => (a.badges.sort || 0) - (b.badges.sort || 0)) : [];
+  let rows = (!error && data) ? data.filter(r => r.badges).sort((a, b) => (a.badges.sort || 0) - (b.badges.sort || 0)) : [];
+  const allRows = rows.slice();
+  if (!isMe) rows = rows.filter(r => !hiddenIds.includes(Number(r.badges.id)));
   const pane = $('#spBadges', el);
   if (pane) {
-    pane.innerHTML = rows.length
-      ? `<div class="fbstrip"><div>${rows.map(r => `<span title="${esc(r.badges.name)}">${badgeIcon(r.badges, 48)}</span>`).join('')}</div></div>`
-      : '<div class="empty small">No badges yet.</div>';
+    if (!allRows.length) {
+      pane.innerHTML = '<div class="empty small">No badges yet.</div>';
+    } else {
+      pane.innerHTML = `<div class="fbstrip"><div>${(isMe ? allRows : rows).map(r => {
+        const bid = Number(r.badges.id);
+        const isHid = hiddenIds.includes(bid);
+        const show = isMe || !isHid;
+        if (!show) return '';
+        const hideBtn = isMe ? `<button type="button" class="badgeVisBtn" data-badge-id="${bid}" data-hidden="${isHid ? '1' : '0'}" title="${isHid ? 'Show this badge again' : 'Hide this badge from others'}">${isHid ? '👁' : '✕'}</button>` : '';
+        return `<span class="badgeSlot${isHid ? ' badgeHidden' : ''}" title="${esc(r.badges.name)}">${badgeIcon(r.badges, 48)}${hideBtn}</span>`;
+      }).join('')}</div>${isMe ? '<p class="muted fsmall" style="margin-top:8px">Tap ✕ on a badge to hide it from chat and your public profile. Tap 👁 to show it again.</p>' : ''}</div>`;
+      pane.querySelectorAll('.badgeVisBtn').forEach(btn => {
+        btn.onclick = async ev => {
+          ev.preventDefault(); ev.stopPropagation();
+          const id = +btn.dataset.badgeId;
+          let next = hiddenIds.slice();
+          if (btn.dataset.hidden === '1') next = next.filter(x => x !== id);
+          else next = [...new Set(next.concat(id))];
+          const { error: ue } = await sb().from('trainer_cards').update({ hidden_badges: next }).eq('user_id', user.id);
+          if (ue) {
+            // column may not exist yet — try upsert with only that field after add
+            if (/column|schema|hidden_badges/i.test(ue.message || '')) {
+              toast('Run this SQL once in Supabase: alter table trainer_cards add column if not exists hidden_badges jsonb default \'[]\'::jsonb;');
+            } else toast(ue.message);
+            return;
+          }
+          hiddenIds = next;
+          document.dispatchEvent(new CustomEvent('pdx:profile', { detail: e.detail }));
+          toast(btn.dataset.hidden === '1' ? 'Badge visible again' : 'Badge hidden');
+        };
+      });
+    }
   }
   if (rows.length && !$('.fbstrip', el)) {
     const strip = `<div class="fbstrip"><small>🏅 ${rows.length} badge${rows.length === 1 ? '' : 's'}</small><div>${rows.map(r => `<span title="${esc(r.badges.name)}">${badgeIcon(r.badges, 38)}</span>`).join('')}</div></div>`;
@@ -732,10 +769,23 @@ async function modAction(b) {
     if (act === 'wipemsgs') { if (!isAdmin()) return toast('Admins only.'); if (!confirm(`Delete ALL of ${name}'s chat messages? This can’t be undone.`)) return; const { data, error } = await sb().from('messages').delete().eq('user_id', d.uid).select('id'); if (error) return toast(error.message); return done(`Deleted ${(data || []).length} messages.`, 'delete all messages', `${(data || []).length} from ${name}`); }
     if (act === 'delcard') { if (!isAdmin()) return toast('Admins only.'); if (!confirm(`Remove ${name}'s trainer card (and leaderboard spot)?`)) return; const { error } = await sb().from('trainer_cards').delete().eq('user_id', d.uid); if (error) return toast(error.message); return done('Trainer card removed.', 'remove card', name); }
     if (act === 'delcode') { if (!isAdmin()) return toast('Admins only.'); if (!confirm(`Remove ${name}'s friend code?`)) return; const { error } = await sb().from('friend_codes').delete().eq('user_id', d.uid); if (error) return toast(error.message); return done('Friend code removed.', 'remove friend code', name); }
-    if (act === 'worddel') { const { error } = await sb().from('banned_words').delete().eq('id', d.id); if (error) return toast(error.message); loadWords(); return void logMod('unblock word', name); }
+    if (act === 'worddel') {
+      const wid = d.id;
+      let { error } = await sb().from('banned_words').delete().eq('id', wid);
+      if (error) {
+        // fallback: delete by word text if id mismatch
+        const r2 = await sb().from('banned_words').delete().eq('word', name);
+        error = r2.error;
+      }
+      if (error) return toast(error.message || 'Could not remove word (check RLS policies allow DELETE on banned_words for admins)');
+      loadWords();
+      // also refresh chat cache if available
+      try { if (window.refreshBannedWords) window.refreshBannedWords(); } catch {}
+      return void logMod('unblock word', name);
+    }
   } finally { b.disabled = false; }
 }
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#insightsView [data-mod]'); if (b) modAction(b); if (e.target.id === 'fmReload') { loadReports(); loadMutes(); loadLog(); } });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#insightsView [data-mod], #adminView [data-mod], .admInsights [data-mod], #insBody [data-mod]'); if (b) modAction(b); if (e.target.id === 'fmReload') { loadReports(); loadMutes(); loadLog(); } });
 document.addEventListener('submit', async e => {
   const f = e.target;
   if (f.id === 'fmLookup') { e.preventDefault(); lookupUser(f.u.value.trim()); }

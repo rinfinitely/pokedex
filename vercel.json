@@ -37,6 +37,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/clan/:path*",
+      "destination": "/index.html"
+    },
+    {
       "source": "/dex",
       "destination": "/index.html"
     },

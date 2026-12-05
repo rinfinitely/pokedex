@@ -157,8 +157,69 @@ button.primary:hover, .xbtn.primary:hover { filter: brightness(1.12); }
 /* name + clan tag + badges */
 .leftTopHolder { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; }
 .leftTopHolder .profileName, .profileName { font-size: 26px !important; font-weight: 800; letter-spacing: .02em; text-shadow: 2px 2px 0 #0008; }
-.clanLink { display: inline-block; font-weight: 800 !important; font-size: 18px !important; letter-spacing: .04em; margin-left: 2px !important; padding: 0 6px; border-radius: 3px; background: #ffffff0f; text-shadow: 1px 1px 0 #0009; }
-.clanLink:hover { background: transparent; text-decoration: none !important; }
+.clanLink { display: inline-block; font-weight: 800 !important; font-size: 18px !important; letter-spacing: .04em; margin-left: 2px !important; padding: 0; border-radius: 0; background: transparent; text-shadow: 1px 1px 0 #0009; cursor: pointer; }
+.clanLink:hover { background: transparent; text-decoration: underline !important; opacity: .9; }
+.lookFields { display: flex; flex-direction: column; gap: 14px; margin: 12px 0 4px; }
+.lookField { display: flex; flex-direction: column; gap: 6px; }
+.lookLabel { font-size: 13px; font-weight: 600; color: var(--text, #e8e8ef); }
+.lookField input[type=file] {
+  display: block; width: 100%; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid var(--line, #2a3544); background: #0e1520; color: var(--muted, #9aa4b2);
+  font: inherit; cursor: pointer;
+}
+.clanPage { max-width: 720px; margin: 0 auto; padding: 16px 12px 48px; }
+.clanBackBtn { margin-bottom: 12px; }
+.clanInfoCard {
+  background: #12131a; border: 1px solid #2a2b36; border-radius: 12px;
+  padding: 16px; margin-bottom: 14px;
+}
+.clanLogoWrap { margin-bottom: 8px; }
+.clanLogoP {
+  width: 56px; height: 56px; border-radius: 12px; border: 2px solid;
+  display: grid; place-items: center; font-weight: 800; font-size: 14px;
+  color: #fff; letter-spacing: .04em;
+}
+.clanInfH { position: relative; }
+.clanTag { font-size: 24px; font-weight: 800; letter-spacing: .04em; }
+.clanBy { color: rgba(255,255,255,.35); font-size: 14px; }
+.clanBy .lName, .clanMemName {
+  color: #9ecbff; text-decoration: none; font-weight: 600; cursor: pointer;
+}
+.clanBy .lName:hover, .clanMemName:hover { text-decoration: underline; color: #fff; }
+.clanCaughtTotal { float: right; color: rgba(255,255,255,.5); font-size: 14px; margin-top: 4px; }
+.clanPctLine { margin-top: 4px; color: rgba(255,255,255,.5); clear: both; }
+.clanPctBig { font-size: 26px; color: rgba(255,255,255,.55); font-weight: 700; }
+.clanStatH {
+  margin-top: 14px; display: grid; gap: 6px;
+  color: rgba(255,255,255,.5); font-size: 13px;
+}
+.clanStatH > div { display: flex; justify-content: space-between; }
+.clanStatH span { color: rgba(255,255,255,.55); }
+.clanButRow { margin-top: 16px; margin-bottom: 4px; display: flex; gap: 10px; flex-wrap: wrap; }
+.clanBut {
+  display: inline-block; padding: 8px 16px; border-radius: 8px;
+  font-weight: 700; font-size: 13px; text-decoration: none; color: #fff;
+  border: 0; cursor: pointer;
+}
+.clanButDiscord { background: #659ad6; }
+.clanButMuted { background: #2a2b36; color: rgba(255,255,255,.4); cursor: default; }
+.clanDesc { margin-top: 12px; color: rgba(255,255,255,.45); font-size: 13px; line-height: 1.45; }
+.clanRoster { background: #12131a; border: 1px solid #2a2b36; border-radius: 12px; padding: 12px 10px 18px; }
+.clanRoleSec { margin-top: 14px; }
+.clanRoleSec:first-child { margin-top: 4px; }
+.clanRoleHead {
+  font-size: 18px; background: rgba(255,255,255,.08); padding: 4px 12px;
+  border-radius: 6px; color: rgba(255,255,255,.55); font-weight: 700; margin-bottom: 6px;
+}
+.clanRoleCount { float: right; color: rgba(255,255,255,.35); font-weight: 600; font-size: 14px; }
+.clanRoleBody { padding: 4px 6px; }
+.clanMemRow {
+  display: flex; align-items: center; gap: 8px; padding: 5px 4px;
+  border-bottom: 1px solid rgba(255,255,255,.04);
+}
+.clanMemAv { width: 28px; height: 28px; border-radius: 999px; object-fit: cover; flex: none; }
+.clanMemStats { margin-left: auto; display: flex; gap: 10px; color: rgba(255,255,255,.45); font-size: 12px; }
+.clanEmpty { color: rgba(255,255,255,.4); padding: 4px 8px; font-size: 13px; }
 .leftMidHolder { color: #8a8a96; text-transform: uppercase; letter-spacing: .1em; font-size: 11px; margin: 2px 0 8px; }
 .leftMidHolder span { color: #cfcfd6; }
 .follL { font-weight: 800; font-size: 20px; color: #fff !important; }
@@ -595,3 +656,12 @@ header {
     bottom: max(14px, env(safe-area-inset-bottom, 0px)) !important;
   }
 }
+
+.badgeSlot { position: relative; display: inline-flex; }
+.badgeSlot.badgeHidden { opacity: .4; }
+.badgeVisBtn {
+  position: absolute; top: -4px; right: -4px; width: 18px; height: 18px; border-radius: 999px;
+  border: 1px solid #333; background: #1a1a22; color: #fff; font-size: 10px; line-height: 1;
+  cursor: pointer; padding: 0; display: grid; place-items: center; z-index: 2;
+}
+.badgeVisBtn:hover { background: #333; }

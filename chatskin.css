@@ -21,8 +21,11 @@
 #chat .cav {
   flex: none; align-self: flex-start; width: 28px; height: 28px; border-radius: 999px; overflow: hidden; user-select: none;
   display: inline-flex; align-items: center; justify-content: center; background: var(--c-raised); color: var(--c-text2); font-size: 12px; font-weight: 600;
+  position: relative;
 }
 #chat .cav::before { content: attr(data-initials); }
+#chat .cav img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; z-index: 1; }
+#chat .chatwho-name:hover { text-decoration: underline; }
 #chat .cmain { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 #chat .cmeta { align-items: center; flex-wrap: wrap; gap: 4px; font-size: 14px; line-height: 1.25; }
 #chat .cname { color: var(--c-text); font-weight: 700; font-size: 14px; max-width: 100%; }

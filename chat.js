@@ -241,11 +241,13 @@ window.PDX_SB = sb;   // shared with extras.js (same logged-in session)
 let me = null, profile = null, channel = null, mode = 'login', tsId = null, tsToken = '';
 let bannedWordsCache = []; // lowercased phrases from banned_words
 async function refreshBannedWords() {
+  // exported for admin word list UI
   try {
     const { data } = await sb.from('banned_words').select('word').limit(500);
     bannedWordsCache = (data || []).map(r => String(r.word || '').toLowerCase()).filter(Boolean);
   } catch {}
 }
+window.refreshBannedWords = refreshBannedWords;
 function messageHasBlockedWord(text) {
   const t = String(text || '').toLowerCase();
   if (!t || !bannedWordsCache.length) return null;
@@ -261,7 +263,7 @@ let dmPeer = null; // { id, username }
 let dmChannel = null;
 
 const msgs = new Map(), blocked = new Set();
-const clans = new Map(), userClan = new Map(), userColor = new Map(), userBadges = new Map(), clanAsked = new Set();   // clans: tag -> #color ; userClan: user_id -> tag|null
+const clans = new Map(), userClan = new Map(), userColor = new Map(), userBadges = new Map(), userAvatars = new Map(), clanAsked = new Set();   // clans: tag -> #color ; userClan: user_id -> tag|null
 const safeColor = v => /^#[0-9a-f]{6}$/i.test(v || '') ? v : '#7fe7ff';
 let oldestId = null, hasOlder = true, clanPoll = 0, clanOK = true, colorOK = true;
 let replyOK = true, replyTo = null;
@@ -536,6 +538,18 @@ function mkMsg(m, cont) {
   }
   const who = m.username || nameFor(m.user_id) || 'user';
   const av = mk('span', 'cav'); av.setAttribute('aria-hidden', 'true'); av.dataset.initials = (who.trim()[0] || '?').toUpperCase();
+  const avUrl = userAvatars.get(m.user_id);
+  if (avUrl) {
+    const img = document.createElement('img');
+    img.src = avUrl; img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.draggable = false;
+    img.onerror = () => { img.remove(); };
+    av.append(img);
+  }
+  av.style.cursor = 'pointer';
+  av.title = 'Open profile';
+  av.onclick = e => { e.preventDefault(); e.stopPropagation(); if (window.PDX_OPEN_PROFILE) window.PDX_OPEN_PROFILE(who); };
+  nm.style.cursor = 'pointer'; nm.title = 'Open profile';
+  nm.onclick = e => { e.preventDefault(); e.stopPropagation(); if (window.PDX_OPEN_PROFILE) window.PDX_OPEN_PROFILE(who); };
   const tm = mk('time', 'ctimehov', fmtTime(m.created_at)); tm.title = fmtFull(m.created_at); act.prepend(tm);
   const main = mk('div', 'cmain'); main.append(top, quoteEl(m), bodyEl(m.body));
   row.append(av, main, act);
@@ -660,15 +674,38 @@ async function loadProfileInfo(ids) {
     (data || []).forEach(r => { userClan.set(r.id, r.clan || null); userColor.set(r.id, r.name_color || null); });
   }
   ids.forEach(id => { if (!userClan.has(id)) { userClan.set(id, null); userColor.set(id, null); } });
-  // badges (shown before the name in chat, same as the profile page)
+  // badges (shown before the name in chat, same as the profile page) — respect per-user hidden_badges
   try {
-    const { data, error } = await sb.from('user_badges').select('user_id,awarded_at,badges(id,name,image_url,emoji,sort)').in('user_id', ids);
+    const [{ data, error }, { data: cards }] = await Promise.all([
+      sb.from('user_badges').select('user_id,awarded_at,badges(id,name,image_url,emoji,sort)').in('user_id', ids),
+      sb.from('trainer_cards').select('user_id,hidden_badges').in('user_id', ids)
+    ]);
+    const hiddenBy = new Map();
+    (cards || []).forEach(r => {
+      const hid = Array.isArray(r.hidden_badges) ? r.hidden_badges.map(Number).filter(Boolean) : [];
+      hiddenBy.set(r.user_id, new Set(hid));
+    });
     const by = new Map(); ids.forEach(id => by.set(id, []));
-    if (!error) (data || []).forEach(r => { if (r.badges && by.has(r.user_id)) by.get(r.user_id).push(r); });
+    if (!error) (data || []).forEach(r => {
+      if (!r.badges || !by.has(r.user_id)) return;
+      const hid = hiddenBy.get(r.user_id);
+      if (hid && hid.has(Number(r.badges.id))) return;
+      by.get(r.user_id).push(r);
+    });
     by.forEach((arr, id) => { arr.sort((a, b) => ((a.badges.sort || 0) - (b.badges.sort || 0)) || String(a.awarded_at).localeCompare(String(b.awarded_at))); userBadges.set(id, arr.map(r => r.badges)); });
   } catch (e) { ids.forEach(id => { if (!userBadges.has(id)) userBadges.set(id, []); }); }
+  // profile pictures for chat avatars
+  try {
+    const { data } = await sb.from('trainer_cards').select('user_id,avatar_url').in('user_id', ids);
+    (data || []).forEach(r => {
+      const u = (r.avatar_url || '').trim();
+      if (u && /^(https?:|data:)/i.test(u)) userAvatars.set(r.user_id, u);
+      else if (!userAvatars.has(r.user_id)) userAvatars.set(r.user_id, '');
+    });
+    ids.forEach(id => { if (!userAvatars.has(id)) userAvatars.set(id, ''); });
+  } catch (e) { ids.forEach(id => { if (!userAvatars.has(id)) userAvatars.set(id, ''); }); }
 }
-const needInfo = ids => [...new Set(ids)].filter(id => id && (!userClan.has(id) || !userBadges.has(id)));
+const needInfo = ids => [...new Set(ids)].filter(id => id && (!userClan.has(id) || !userBadges.has(id) || !userAvatars.has(id)));
 const ensureInfo = ids => { const n = needInfo(ids); return n.length ? loadProfileInfo(n) : Promise.resolve(); };
 let clanTimer = 0;
 function fetchClanFor(ids) {   // safety net if a render ever meets an unknown user
@@ -756,7 +793,15 @@ function pingTyping(on) {
 
 function setWho() {
   const w = $('#chatWho'); if (!w || !profile) return;
-  const nmEl = mk('span', '', profile.username); const mc = userColor.get(me.id); if (mc) nmEl.style.color = safeColor(mc);
+  const nmEl = mk('span', 'chatwho-name', profile.username); const mc = userColor.get(me.id); if (mc) nmEl.style.color = safeColor(mc);
+  nmEl.title = 'Open your profile'; nmEl.style.cursor = 'pointer';
+  nmEl.onclick = e => {
+    e.preventDefault(); e.stopPropagation();
+    const uname = profile.username;
+    if (window.PDX_OPEN_PROFILE) window.PDX_OPEN_PROFILE(uname);
+    else if (typeof openProfile === 'function') openProfile(uname);
+    else { try { location.href = '/u/' + encodeURIComponent(uname); } catch {} }
+  };
   w.replaceChildren(nmEl);
   const tag = userClan.get(me && me.id);
   if (tag) { const s = mk('span', 'cclan', ' [' + tag + ']'); s.style.color = safeColor(clans.get(tag)); w.append(s); }
@@ -767,7 +812,14 @@ function paintCachedWho() {
   const w = $('#chatWho'); if (!w) return;
   try {
     const j = JSON.parse(store.get('pokedexChat.whoJson') || 'null'); if (!j || !j.n) return;
-    const nm = mk('span', '', j.n); if (j.c) nm.style.color = j.c; w.replaceChildren(nm);
+    const nm = mk('span', 'chatwho-name', j.n); if (j.c) nm.style.color = j.c;
+    nm.title = 'Open your profile'; nm.style.cursor = 'pointer';
+    nm.onclick = e => {
+      e.preventDefault(); e.stopPropagation();
+      if (window.PDX_OPEN_PROFILE) window.PDX_OPEN_PROFILE(j.n);
+      else { try { location.href = '/u/' + encodeURIComponent(j.n); } catch {} }
+    };
+    w.replaceChildren(nm);
     const ci = $('#cColor'); if (ci && j.c) ci.value = j.c;   // the picker swatch too, so it doesn't flash the default colour
     if (j.t) { const s = mk('span', 'cclan', ' [' + j.t + ']'); s.style.color = j.tc; w.append(s); }
   } catch {}
@@ -846,7 +898,7 @@ async function startChat2() {
 function stopChat() {
   window.PDX_USER = null; window.PDX_AUTH_READY = true; adminGate(); window.dispatchEvent(new Event('pdx:logout')); clearReply();
   typers.forEach(t => clearTimeout(t.timer)); typers.clear(); renderTyping(); iAmTyping = false;
-  store.set('pokedexChat.in', '0'); store.set('pokedexChat.whoJson', ''); me = null; profile = null; clearInterval(clanPoll); userClan.clear(); userColor.clear(); userBadges.clear(); clanAsked.clear(); adminReset();
+  store.set('pokedexChat.in', '0'); store.set('pokedexChat.whoJson', ''); me = null; profile = null; clearInterval(clanPoll); userClan.clear(); userColor.clear(); userBadges.clear(); userAvatars.clear(); clanAsked.clear(); adminReset();
   if (channel) { sb.removeChannel(channel); channel = null; }
   { const tb = document.getElementById('adminTabBtn'), av = document.getElementById('adminView');
     if (tb) tb.remove(); if (av) av.replaceChildren();
@@ -1171,12 +1223,12 @@ function adminGate() {
     if (bar) {
       tb = document.createElement('button');
       tb.className = 'viewbtn'; tb.id = 'adminTabBtn'; tb.type = 'button'; tb.dataset.view = 'admin';
-      tb.textContent = isOwn ? '🛡 Owner' : (isAdm ? '🛡 Admin' : '🛡 Staff');
+      tb.textContent = isOwn || isAdm ? '🛡 Admin' : '🛡 Staff';
       if (document.body.dataset.view === 'admin') tb.classList.add('active');
       bar.insertBefore(tb, bar.querySelector('.viewtools'));
     }
   } else if (isStaff && tb) {
-    tb.textContent = isOwn ? '🛡 Owner' : (isAdm ? '🛡 Admin' : '🛡 Staff');
+    tb.textContent = isOwn || isAdm ? '🛡 Admin' : '🛡 Staff';
   } else if (!isStaff && tb) tb.remove();
   if (!isStaff && window.PDX_AUTH_READY && document.body.dataset.view === 'admin') {
     const d = document.querySelector('#viewbar [data-view=dex]'); if (d) d.click();
