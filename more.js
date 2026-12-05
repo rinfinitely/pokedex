@@ -93,7 +93,7 @@ const markDirty = () => document.dispatchEvent(new Event('pdx:dex'));   // tells
 
 /* ================= tools panel ================= */
 const settings = Object.assign({ avail: 'all', regional: '', sparkles: true, skin: 'default' }, store.json('settings', {}));
-if (settings.avail === 'released') settings.avail = 'all';
+settings.avail = 'all'; // availability toggles removed — always show full dex
 const saveSettings = () => store.save('settings', settings);
 const REGIONS = [['alola', 'Alolan'], ['galar', 'Galarian'], ['hisui', 'Hisuian'], ['paldea', 'Paldean']];
 
@@ -103,8 +103,7 @@ function buildPanel() {
   panel.className = 'moretools'; panel.id = 'moreTools';
   panel.innerHTML = `
   <div class="mrow">
-    <div class="mgroup" title="Unreleased = species not in GO yet (works with every generation filter)."><span class="mlabel">Availability</span>
-      <span class="mseg" id="mAvail"><button type="button" data-v="all">All</button><button type="button" data-v="unreleased">Unreleased</button></span></div>
+    <!-- Availability filter removed: dex loads all species; use Unreleased track tab for unreleased art -->
     <div class="mgroup" title="Show the normal or the shiny version of every card on the tab you are on."><span class="mlabel">Version</span>
       <span class="mseg" id="mShinySeg"><button type="button" data-sh="0">Normal</button><button type="button" data-sh="1">✨ Shiny</button></span></div>
     <span class="minfo" id="mFilterInfo"></span>

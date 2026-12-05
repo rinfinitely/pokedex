@@ -85,7 +85,13 @@ function bgSplit(file){const m=/^(Location|Special)\/(.+)$/.exec(file);
  const name=String(file).replace(/\.[a-z0-9]+$/i,'');return {kind:SPECIAL_BG.test(name)?'special':'location',image:bgPng(file),name,legacy:true}}
 let IMG={byId:new Map(),idx:new Map(),unrel:[]}, BGJ={}, LOAD_ERR=[];
 const STEM_RE=/^pm(\d+)((?:\.[A-Za-z0-9_']+)*?)(\.s)?\.icon\.png$/;
-const titleCase=s=>String(s).split(/[_\-\s]+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1).toLowerCase()).join(' ');
+const titleCase=s=>String(s).split(/[_\-\s]+/).filter(Boolean).map(w=>{
+  // Keep short acronyms / roman numerals as-is (TCG, GO, XXL, IV, XY, …)
+  if(/^[A-Z0-9]{2,5}$/.test(w) && /[A-Z]/.test(w)) return w;
+  // Mixed tokens like "TCG_Hat" already split; normal words get Title Case
+  if(/^[A-Z]{2,}[a-z]/.test(w)) return w; // already has internal caps
+  return w[0].toUpperCase()+w.slice(1).toLowerCase();
+}).join(' ');
 /* Display name for a Location/Special background file: "10th_Anniversary_Times_Square.png" -> "10th Anniversary, Times Square".
    - "_" / spaces become spaces; all-lowercase words get a capital (words that already have capitals, digits or accents are kept: FC, NPB, 10th, Poké).
    - A comma goes after the event part. Write "__" (double underscore) or "," in the file name to choose where it goes yourself
@@ -112,7 +118,7 @@ function fitList(els){if(!els.length)return;
  const flush=()=>{_fitRaf=0;if(_gridBusy)return;const b=_fitQ.filter(e=>e.isConnected);_fitQ=[];if(b.length)fitNow(b)};
  if(!_fitIO)_fitIO=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){_fitIO&&_fitIO.unobserve(e.target);_fitQ.push(e.target)}if(_fitQ.length&&!_fitRaf)_fitRaf=requestAnimationFrame(flush)},{rootMargin:'600px 0px'});
  els.forEach(e=>_fitIO.observe(e))}
-function fitTags(root){const els=[...(root||document).querySelectorAll('.formtag')];if(_fitIO){_fitIO.disconnect();_fitIO=null}_fitQ=[];fitList(els)}
+function fitTags(root){const els=[...(root||document).querySelectorAll('.formtag, .pname > span, .pname')];if(_fitIO){_fitIO.disconnect();_fitIO=null}_fitQ=[];fitList(els)}
 let _fitT=0;addEventListener('resize',()=>{clearTimeout(_fitT);_fitT=setTimeout(()=>fitTags(document),120)});
 try{document.fonts&&document.fonts.ready.then(()=>fitTags(document))}catch{}
 function bgLabel(name,kind){
@@ -558,8 +564,17 @@ function render(){
    card.innerHTML=`<div class="sprite withbg bgfill"><img class="bgimg" loading="eager" decoding="async" referrerpolicy="no-referrer" alt="" data-fallbacks="${esc(e.remote||'')}" ${LZ(esc(e.url),hi)}${hi?' fetchpriority="high"':''}></div><label class="own" title="Mark this background as collected"><input type="checkbox" ${own?'checked':''} aria-label="Mark ${esc(e.label)} as collected"><i class="chk" aria-hidden="true">✓</i></label><div class="bgbody"><p class="bgtitle">${esc(e.label)}</p><div class="bgfoot"><span class="bgcount"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>${only?'':got+' / '}${n}</span></div></div>`;
    card.querySelectorAll('.sprite img').forEach(im=>im.addEventListener('error',imgFallback));
    card.querySelector('input').addEventListener('change',ev=>{setBgOwn(ck,ev.target.checked);save();card.classList.toggle('caught',ev.target.checked)});
-   card.addEventListener('click',ev=>{if(ev.target.closest('.own'))return;openBg(e.url)});
-   card.addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target===card){ev.preventDefault();openBg(e.url)}});
+   card.addEventListener('click',ev=>{
+     if(ev.target.closest('.own'))return;
+     // Pure background (no Pokémon attached): toggle collected on card click
+     if(only){
+       const on=!bgOwn(ck);setBgOwn(ck,on);save();
+       card.classList.toggle('caught',on);const inp=card.querySelector('input');if(inp)inp.checked=on;
+       return;
+     }
+     openBg(e.url);
+   });
+   card.addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target===card){ev.preventDefault();if(only){card.click();return}openBg(e.url)}});
    frag.append(card);return}
   if(it.bgOnly){const e=it.entry,own=bgOwn(e.key),card=document.createElement('article');card.className='card bgonly bgcard'+(own?' caught':'');card.innerHTML=`<div class="cardtop"><span class="poke-dex">${esc(e.year)}</span><div class="gencol"><label class="own"><input type="checkbox" ${own?'checked':''}><i class="chk" aria-hidden="true">✓</i></label></div></div><div class="sprite withbg bgfill"><img class="bgimg" loading="eager" decoding="async" referrerpolicy="no-referrer" alt="" data-fallbacks="${esc(e.remote||'')}" ${LZ(esc(e.url),hi)}${hi?' fetchpriority="high"':''}></div><div class="pname" title="${esc(e.label+(e.event?' · '+e.event:''))}"><span>${esc(e.label)}</span></div>${e.sub?`<div class="formtag">${esc(e.sub)}</div>`:''}`;card.querySelector('input').addEventListener('change',ev=>{setBgOwn(e.key,ev.target.checked);save();tick(card,it,ev.target.checked)});frag.append(card);return}const {p,form}=it;const V=it.vt||baseTab();let kk=ik(it,key,mk),d=entry(p.id),un=!it.unrel&&isUnreleased(p),own=!un&&!!d[kk],card=document.createElement('article');card.className='card'+(own?' caught':'')+(un?' unreleased':'')+(it.entry&&!it.vt?' bgcard':'')+(it.entry&&it.entry.url?' bgd':'')+(VT_LABEL[V]&&(!it.entry||it.vt)?' vtcard-'+V:'');card.dataset.id=p.id;if(form)card.dataset.form=form;const si=spriteInfo(p,form,it.stem);if(it.entry){si.bg=it.entry.url;{const st=it.entry.stem||baseStem(p.id);si.urls=[spriteSrc(st,isShiny()),...spriteSrcFb(st,isShiny())]}}const fname=form?formLabel(form):(it.entry&&it.entry.form)||'';
   const imgHtml=`<img loading="eager" decoding="async" referrerpolicy="no-referrer" ${LZ(si.urls[0],hi)} data-fallbacks="${si.urls.slice(1).join('|')}" alt="${esc(p.name+(fname?' '+fname:''))}"${hi?' fetchpriority="high"':''}${si.scale!==1?` style="transform:scale(${si.scale})"`:''}>`;
@@ -585,7 +600,7 @@ function render(){
  /* The rest of the cards arrive in growing batches (each append costs one layout of the whole grid, so a few big batches beat many small ones),
    and label-fitting (which forces a layout) waits until the last batch is in. */
  _gridBusy=nextAt<list.length;
- const appendRest=()=>{if(rs!==renderSeq)return;if(nextAt>=list.length){_gridBusy=false;_fitFlushSoon();return}setTimeout(()=>{if(rs!==renderSeq)return;frag=document.createDocumentFragment();const end=Math.min(list.length,nextAt+Math.min(1400,Math.max(200,nextAt)));for(;nextAt<end;nextAt++)build(list[nextAt]);const nodes=[...frag.querySelectorAll('.formtag')];lazyBgs(frag);lazyImgs(frag,true);markLoaded(frag.querySelectorAll('.sprite>img'));grid.append(frag);fitList(nodes);appendRest()},40)};
+ const appendRest=()=>{if(rs!==renderSeq)return;if(nextAt>=list.length){_gridBusy=false;_fitFlushSoon();return}setTimeout(()=>{if(rs!==renderSeq)return;frag=document.createDocumentFragment();const end=Math.min(list.length,nextAt+Math.min(1400,Math.max(200,nextAt)));for(;nextAt<end;nextAt++)build(list[nextAt]);const nodes=[...frag.querySelectorAll('.formtag, .pname > span, .pname')];lazyBgs(frag);lazyImgs(frag,true);markLoaded(frag.querySelectorAll('.sprite>img'));grid.append(frag);fitList(nodes);appendRest()},40)};
  const firstImgs=[...frag.querySelectorAll('.sprite img')].filter(im=>!im.dataset.src).slice(0,24);
  const ready=im=>im.complete&&im.naturalWidth>0;
  const commitSoon=()=>setTimeout(commit,isTabSwap?Math.max(0,130-(performance.now()-tSwap)):0);

@@ -241,7 +241,15 @@ h1 {
     font-size: 14px;
     white-space: nowrap;
     overflow: hidden;
-    text-overflow: ellipsis
+    text-overflow: ellipsis;
+    max-width: 100%;
+    padding: 0 4px;
+    box-sizing: border-box;
+}
+.pname > span {
+    display: inline-block;
+    max-width: 100%;
+    white-space: nowrap;
 }
 
 .types {
@@ -555,14 +563,16 @@ footer {
 .lock {
     position: absolute;
     left: 50%;
-    top: 84px;
-    transform: translateX(-50%);
-    font-size: 34px;
+    top: 50%;
+    transform: translate(-50%, -55%);
+    font-size: 40px;
     line-height: 1;
-    z-index: 2;
+    z-index: 3;
     pointer-events: none;
     filter: brightness(0) invert(1) drop-shadow(0 3px 6px #000b)
 }
+.card { position: relative; }
+.card.unreleased .lock { opacity: 1; }
 
 .sprite.bgfill {
     background-size: cover

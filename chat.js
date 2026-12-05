@@ -631,8 +631,10 @@ function render(stick) {
 }
 function addMsgs(list, stick) {
   list.forEach(m => { msgs.set(m.id, m); if (m.user_id && m.username) rememberName(m.user_id, m.username); });
-  while (msgs.size > 600) { const first = Math.min(...msgs.keys()); msgs.delete(first); }
-  oldestId = Math.min(...msgs.keys());
+  // Only numeric ids for oldest/pruning (ignore optimistic tmp_* keys)
+  const nums = [...msgs.keys()].filter(k => typeof k === 'number' || (/^\d+$/.test(String(k))));
+  while (nums.length > 600) { const first = Math.min(...nums); msgs.delete(first); nums.shift(); }
+  oldestId = nums.length ? Math.min(...nums.map(Number)) : null;
   render(stick);
 }
 async function addLive(m) {
@@ -937,12 +939,15 @@ sb.auth.onAuthStateChange((ev, session) => {
   }
 });
 
-/* sending */
+/* sending — optimistic: paint the message instantly, then confirm with the server */
 async function send(text) {
   text = String(text || '').trim(); if (!text) return false;
-  // Client-side blocked-word precheck (server still enforces)
+  // Client-side blocked-word precheck (server still enforces) — cache is usually warm
   if (!(profile && profile.is_admin)) {
-    if (!bannedWordsCache.length) await refreshBannedWords();
+    if (!bannedWordsCache.length) {
+      // don't block send on network; fire-and-forget refresh, check what we have
+      refreshBannedWords();
+    }
     const hit = messageHasBlockedWord(text);
     if (hit) { flash('That message contains a blocked word.', true); return false; }
   }
@@ -956,13 +961,37 @@ async function send(text) {
     return true;
   }
   const row = { body: text, username: (profile && profile.username) || '' }; if (replyTo && replyOK) row.reply_to = replyTo.id;
+  // Optimistic local message so the chat feels instant
+  const tempId = 'tmp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+  const optimistic = {
+    id: tempId,
+    user_id: me.id,
+    username: row.username,
+    body: text,
+    created_at: new Date().toISOString(),
+    reply_to: row.reply_to || null,
+    _pending: true
+  };
+  addMsgs([optimistic], true);
+  clearReply();
+  pingTyping(false);
+
   let res = await sb.from('messages').insert(row).select(msgCols()).single();
   if (res.error && replyOK && /reply_to/.test(res.error.message || '')) { replyOK = false; delete row.reply_to; res = await sb.from('messages').insert(row).select(msgCols()).single(); }
   const { data, error } = res;
-  if (error) { flash(error.message, true); return false; }
-  clearReply();
-  pingTyping(false);
-  addMsgs([data], true);
+  if (error) {
+    // Roll back optimistic message
+    msgs.delete(tempId);
+    const el = document.querySelector('#chatLog [data-id="' + tempId + '"]');
+    if (el) el.remove();
+    flash(error.message, true);
+    return false;
+  }
+  // Swap temp message for the real one (avoid duplicate when realtime also fires)
+  msgs.delete(tempId);
+  const tempEl = document.querySelector('#chatLog [data-id="' + tempId + '"]');
+  if (tempEl) tempEl.remove();
+  if (!msgs.has(data.id)) addMsgs([data], true);
   // #68 @mention → in-app inbox notification
   try {
     const names = [...new Set((String(text).match(/@([A-Za-z0-9_]{2,24})/g) || []).map(x => x.slice(1).toLowerCase()))]

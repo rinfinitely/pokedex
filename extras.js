@@ -395,14 +395,21 @@ async function openProfile(name, opts = {}) {
   if (!name) return;
   name = String(name).trim();
   if (!name) return;
-  if (socialState._opening === name) return;
+  // Always mark viewing FIRST so onView/renderSocial cannot wipe us mid-load
+  socialState.viewing = name;
+  if (socialState._opening === name) {
+    // already loading this profile — ensure URL is correct and stop
+    try { history.pushState(null, '', '/u/' + encodeURIComponent(name) + location.search); } catch {}
+    return;
+  }
   socialState._opening = name;
   try {
+  // Switch to social without letting renderSocial paint the board over us
   if (document.body.dataset.view !== 'social' && P() && P().setView) P().setView('social');
   const host = $('#socialView');
   if (!host) { socialState._opening = null; return; }
-  socialState.viewing = name;
-  host.innerHTML = `<div class="panel"><div class="empty small"><i class="spin"></i> Loading @${esc(name)}…</div></div>`;
+  host.innerHTML = `<div class="panel profileLoading"><div class="empty small"><i class="spin"></i> Loading @${esc(name)}…</div></div>`;
+  try { history.pushState(null, '', '/u/' + encodeURIComponent(name) + location.search); } catch {}
 
   if (!sb()) {
     host.innerHTML = `<div class="panel"><div class="empty small">Online features unavailable.</div>
@@ -414,20 +421,36 @@ async function openProfile(name, opts = {}) {
   let c = null, error = null;
   {
     // Prefer custom slug (#59), fall back to username. Own profile is always visible to self.
-    let r = await sb().from('trainer_cards').select('*').ilike('profile_slug', name).eq('is_public', true).limit(1).maybeSingle();
+    let r = await sb().from('trainer_cards').select('*').ilike('profile_slug', name).limit(1).maybeSingle();
     if (r.error && /profile_slug|column/i.test(r.error.message || '')) r = { data: null, error: null }; // column not migrated yet
-    if (!r.data) r = await sb().from('trainer_cards').select('*').ilike('username', name).eq('is_public', true).limit(1).maybeSingle();
-    // If still missing and this is the logged-in user, load their card without is_public filter
-    if (!r.data && user && user.username && user.username.toLowerCase() === name.toLowerCase()) {
+    if (!r.data) r = await sb().from('trainer_cards').select('*').ilike('username', name).limit(1).maybeSingle();
+    // Logged-in user: match by id
+    if (!r.data && user && user.id && user.username && user.username.toLowerCase() === name.toLowerCase()) {
       r = await sb().from('trainer_cards').select('*').eq('user_id', user.id).maybeSingle();
-      if (!r.data) r = await sb().from('trainer_cards').select('*').ilike('username', name).limit(1).maybeSingle();
-    }
-    // Also try by username without is_public if the public query missed (case / privacy edge)
-    if (!r.data) {
-      const r2 = await sb().from('trainer_cards').select('*').ilike('username', name).limit(1).maybeSingle();
-      if (r2.data && (r2.data.is_public || (user && user.id === r2.data.user_id))) r = r2;
     }
     c = r.data; error = r.error;
+    // No trainer card yet — build a minimal profile from profiles table so /u/username always works
+    if (!c) {
+      let pr = await sb().from('profiles').select('id,username,clan,name_color,banned,ban_reason').ilike('username', name).limit(1).maybeSingle();
+      if (!pr.data && user && user.username && user.username.toLowerCase() === name.toLowerCase()) {
+        pr = await sb().from('profiles').select('id,username,clan,name_color,banned,ban_reason').eq('id', user.id).maybeSingle();
+      }
+      if (pr.data) {
+        c = {
+          user_id: pr.data.id,
+          username: pr.data.username || name,
+          is_public: true,
+          show_trade: false,
+          team: '',
+          bio: '',
+          caught: 0, total: 0, pct: 0, shiny: 0, special: 0,
+          avatar_url: '', banner_url: '',
+          trade: { want: [], offer: [] },
+          updated_at: null
+        };
+        error = null;
+      }
+    }
   }
   // Ensure URL is /u/{username}
   try {
@@ -1308,6 +1331,16 @@ function onView(v) {
   else if (v === 'suggestions') renderSuggestions();
   else if (v === 'social') {
     warmSocial();
+    // Profile deep-link: keep viewing / open profile, never wipe to the board
+    if (/^\/u\//.test(location.pathname || '')) {
+      const m = location.pathname.match(/\/u\/([^\/\?#]+)/);
+      if (m) {
+        let n = m[1]; try { n = decodeURIComponent(n); } catch {}
+        socialState.viewing = n;
+        if (!socialState._opening) openProfile(n);
+        return;
+      }
+    }
     // If URL is not a profile path, show the board (not a stuck profile)
     if (socialState.viewing && !/^\/u\//.test(location.pathname || '')) {
       socialState.viewing = null;
@@ -1635,9 +1668,10 @@ async function postActivity(kind, title, body, url) {
 function renderSocial() {
   const v = $('#socialView'); if (!v) return;
   if (socialState.viewing) {
+    // Never paint the social board while a profile is open or loading
     if (socialState._opening) return;
-    if (!v.querySelector('.profileHolder')) return void openProfile(socialState.viewing);
-    return;
+    if (v.querySelector('.profileHolder, .profileLoading')) return;
+    return void openProfile(socialState.viewing);
   }
   const myPublished = myCard && myCard.show_trade;
   v.innerHTML = `<div class="panel"><div class="xhead"><div><b>🌐 Social</b><div class="muted">Find trainers, follow people, and see updates from accounts you follow.</div></div>
