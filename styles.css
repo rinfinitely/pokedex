@@ -237,12 +237,12 @@ h1 {
 
 .pname {
     text-align: center;
-    font-weight: 700;
+    font-weight: 600;
     font-size: 13px;
     line-height: 1.25;
-    white-space: nowrap;
+    white-space: normal;
     overflow: hidden;
-    text-overflow: ellipsis;
+    text-overflow: clip;
     max-width: 100%;
     padding: 0 6px;
     box-sizing: border-box;
@@ -564,12 +564,13 @@ footer {
     position: absolute;
     left: 50%;
     top: 50%;
-    transform: translate(-50%, -55%);
-    font-size: 40px;
+    transform: translate(-50%, -50%);
+    font-size: 36px;
     line-height: 1;
-    z-index: 3;
+    z-index: 6;
     pointer-events: none;
-    filter: brightness(0) invert(1) drop-shadow(0 3px 6px #000b)
+    color: #fff;
+    filter: drop-shadow(0 2px 4px #000c);
 }
 .card { position: relative; }
 .card.unreleased .lock { opacity: 1; }

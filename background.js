@@ -71,7 +71,7 @@
             pointer-events: none;
             background: rgba(10, 10, 15, ${o}) !important;
           }
-          #pdxBgVideo {
+          #pdxBgVideo, #pdxBgVideoB {
             position: fixed;
             inset: 0;
             width: 100%;
@@ -79,9 +79,12 @@
             object-fit: cover;
             z-index: -2;
             pointer-events: none;
+            background: #0a0a0f;
           }
         `;
-        // Seamless loop: two stacked videos crossfade near the end so the restart is invisible
+
+        // Seamless loop: dual buffer. Never drop opacity on the active frame until the
+        // standby has actually painted, so there is no flash of the page background.
         const makeVid = (id) => {
           const v = document.createElement('video');
           v.id = id;
@@ -90,7 +93,7 @@
           v.playsInline = true;
           v.preload = 'auto';
           v.setAttribute('aria-hidden', 'true');
-          v.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;pointer-events:none;opacity:0;transition:opacity .9s ease';
+          v.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;pointer-events:none;opacity:0;transition:opacity .6s linear;background:#0a0a0f';
           return v;
         };
         const v1 = makeVid('pdxBgVideo');
@@ -99,28 +102,47 @@
         document.body.prepend(v2);
         document.body.prepend(v1);
         let active = v1, standby = v2, switching = false;
-        const FADE_LEAD = 1.1; // seconds before end to start crossfade
-        const onTime = () => {
-          if (switching || !active.duration || !isFinite(active.duration)) return;
-          if (active.currentTime >= active.duration - FADE_LEAD) {
-            switching = true;
-            standby.currentTime = 0;
-            standby.play().catch(() => {});
-            standby.style.opacity = '1';
-            active.style.opacity = '0';
-            const done = () => {
-              active.pause();
-              const tmp = active; active = standby; standby = tmp;
-              switching = false;
-            };
-            setTimeout(done, 950);
-          }
+        const FADE_LEAD = 0.85;
+        const doSwitch = () => {
+          if (switching) return;
+          switching = true;
+          const from = active, to = standby;
+          const startTo = () => {
+            to.style.opacity = '1';
+            // Keep `from` visible underneath until fade finishes
+            setTimeout(() => {
+              from.style.opacity = '0';
+              try { from.pause(); } catch {}
+              active = to; standby = from; switching = false;
+            }, 620);
+          };
+          try { to.pause(); } catch {}
+          try { to.currentTime = 0; } catch {}
+          const onReady = () => {
+            to.removeEventListener('playing', onReady);
+            to.removeEventListener('loadeddata', onReady);
+            startTo();
+          };
+          to.addEventListener('playing', onReady, { once: true });
+          to.addEventListener('loadeddata', onReady, { once: true });
+          const p = to.play();
+          if (p && p.then) p.then(() => {}).catch(() => { switching = false; });
+          // Fallback if events never fire
+          setTimeout(() => { if (switching && active === from) onReady(); }, 400);
         };
-        v1.addEventListener('timeupdate', () => { if (active === v1) onTime(); });
-        v2.addEventListener('timeupdate', () => { if (active === v2) onTime(); });
-        // Fallback: if duration is short or timeupdate is sparse, still loop each alone
+        const onTime = (ev) => {
+          const v = ev.target;
+          if (v !== active || switching) return;
+          if (!v.duration || !isFinite(v.duration) || v.duration < 1.5) return;
+          if (v.currentTime >= v.duration - FADE_LEAD) doSwitch();
+        };
+        v1.addEventListener('timeupdate', onTime);
+        v2.addEventListener('timeupdate', onTime);
+        // Hard fallback if ended fires first
+        v1.addEventListener('ended', () => { if (active === v1) doSwitch(); });
+        v2.addEventListener('ended', () => { if (active === v2) doSwitch(); });
         v1.loop = false; v2.loop = false;
-        v1.addEventListener('ended', () => { if (active === v1 && !switching) { v1.currentTime = 0; v1.play().catch(() => {}); } });
+        v1.play().catch(() => {}); } });
         v2.addEventListener('ended', () => { if (active === v2 && !switching) { v2.currentTime = 0; v2.play().catch(() => {}); } });
         v1.play().catch(() => {});
       } else {

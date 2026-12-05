@@ -401,15 +401,13 @@ async function openProfile(name, opts = {}) {
   if (socialState._opening === name) return;
   socialState._opening = name;
   try {
-  // Jump to social view without rendering the board
-  if (document.body.dataset.view !== 'social') {
-    document.body.dataset.view = 'social';
-    document.querySelectorAll('#viewbar [data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === 'social'));
-    if (P() && P().setView) try { P().setView('social', 'keep'); } catch {}
-  }
+  // Switch view WITHOUT calling setView (setView → render can race the profile shell)
+  document.body.dataset.view = 'social';
+  document.querySelectorAll('#viewbar [data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === 'social'));
+  try { document.title = '@' + name + ' · GO Pokédex Tracker'; } catch {}
   const host = $('#socialView');
   if (!host) { socialState._opening = null; return; }
-  // Immediate shell so it never looks like a Social search page
+  // Immediate shell — never the Social search board
   host.innerHTML = `<div class="panel profileLoading profileHolder"><div class="empty small"><i class="spin"></i> Opening @${esc(name)}…</div></div>`;
 
   if (!sb()) {
@@ -719,6 +717,21 @@ async function openProfile(name, opts = {}) {
     openProfile(name);
   };
 
+  
+  // Live presence on profile avatar
+  try {
+    const pic = host.querySelector('#socialPic, .profilePic');
+    if (pic && window.PDX_ONLINE && window.PDX_ONLINE.has(c.user_id)) {
+      const wrap = pic.parentElement || pic;
+      if (wrap && !wrap.querySelector('.presenceDot')) {
+        wrap.style.position = 'relative';
+        const d = document.createElement('span');
+        d.className = 'presenceDot profilePresence';
+        d.title = 'Online now';
+        wrap.appendChild(d);
+      }
+    }
+  } catch {}
   document.dispatchEvent(new CustomEvent('pdx:profile', { detail: { user_id: c.user_id, username: c.username, el: host, hide_badges: !!(c.hide_badges && !(user && user.id === c.user_id)) } }));
   } catch (err) {
     console.error('openProfile', err);
@@ -1332,7 +1345,10 @@ function onView(v) {
   else if (v === 'suggestions') renderSuggestions();
   else if (v === 'social') {
     warmSocial();
-    // Profile deep-link: keep viewing / open profile, never wipe to the board
+    // Any time a profile is open or loading, do NOT paint the Social board
+    if (socialState._opening || socialState.viewing) {
+      if (/^\/u\//.test(location.pathname || '')) return;
+    }
     if (/^\/u\//.test(location.pathname || '')) {
       const m = location.pathname.match(/\/u\/([^\/\?#]+)/);
       if (m) {
@@ -1342,11 +1358,13 @@ function onView(v) {
         return;
       }
     }
-    // If URL is not a profile path, show the board (not a stuck profile)
     if (socialState.viewing && !/^\/u\//.test(location.pathname || '')) {
       socialState.viewing = null;
       socialState._opening = null;
     }
+    // Final guard: never clobber an on-screen profile
+    const host = $('#socialView');
+    if (host && host.querySelector('.profileHolder, .profileLoading')) return;
     renderSocial();
   }
 }
@@ -1550,9 +1568,10 @@ function socCardHtml(r) {
   const ex = { ...ex0, avatar: safeImg(String(r.avatar_url || '').trim()) || ex0.avatar, banner: safeImg(String(r.banner_url || '').trim()) || ex0.banner };
   const badges = (ex.badges || []).slice(0, 4), extra = (ex.badges || []).length - badges.length;
   const bio = r.bio ? esc(r.bio.slice(0, 90)) + (r.bio.length > 90 ? '…' : '') : '';
-  return `<div class="socCard" data-u="${esc(r.username)}" tabindex="0" role="link" aria-label="Open ${esc(r.username)}'s profile" style="--tc:${tc}">
+  const online = !!(window.PDX_ONLINE && r.user_id && window.PDX_ONLINE.has(r.user_id));
+  return `<div class="socCard${online ? ' isOnline' : ''}" data-u="${esc(r.username)}" data-uid="${esc(r.user_id || '')}" tabindex="0" role="link" aria-label="Open ${esc(r.username)}'s profile" style="--tc:${tc}">
     <div class="socBanner">${ex.banner ? `<img src="${esc(ex.banner)}" alt="" loading="eager" decoding="async" draggable="false">` : ''}</div>
-    <div class="socAvWrap">${avatarHtml(ex.avatar, r.team, 'socAv')}${TEAMS[r.team] ? `<span class="socTeam" title="${TEAMS[r.team][1]}">${TEAMS[r.team][0]}</span>` : ''}</div>
+    <div class="socAvWrap">${avatarHtml(ex.avatar, r.team, 'socAv')}${online ? '<span class="presenceDot" title="Online now"></span>' : ''}${TEAMS[r.team] ? `<span class="socTeam" title="${TEAMS[r.team][1]}">${TEAMS[r.team][0]}</span>` : ''}</div>
     <div class="socBody">
       <div class="socName">${badges.map(badgeIcon).join('')}${extra > 0 ? `<span class="sbmore">+${extra}</span>` : ''}<b ${ex.nameColor ? `style="color:${esc(ex.nameColor)}"` : ''}>${esc(r.username)}</b>${clanTag(ex.clan)}</div>
       <div class="socStatRow"><span class="socPct">${Number(r.pct || 0).toFixed(1)}%</span><span class="socMeta">${fmtNum(r.caught)} registered · ${fmtNum(r.shiny)} shiny</span></div>
@@ -1668,11 +1687,18 @@ async function postActivity(kind, title, body, url) {
 
 function renderSocial() {
   const v = $('#socialView'); if (!v) return;
+  // Absolute guard: never wipe a profile shell or live profile
+  if (socialState._opening) return;
+  if (v.querySelector('.profileHolder, .profileLoading')) return;
   if (socialState.viewing) {
-    // Never paint the social board while a profile is open or loading
-    if (socialState._opening) return;
-    if (v.querySelector('.profileHolder, .profileLoading')) return;
     return void openProfile(socialState.viewing);
+  }
+  if (/^\/u\//.test(location.pathname || '')) {
+    const m = location.pathname.match(/\/u\/([^\/\?#]+)/);
+    if (m) {
+      let n = m[1]; try { n = decodeURIComponent(n); } catch {}
+      return void openProfile(n);
+    }
   }
   const myPublished = myCard && myCard.show_trade;
   v.innerHTML = `<div class="panel"><div class="xhead"><div><b>🌐 Social</b><div class="muted">Find trainers, follow people, and see updates from accounts you follow.</div></div>
@@ -1784,3 +1810,19 @@ document.addEventListener('pdx:dex', () => { try { if (P() && P().trade) store.s
   document.addEventListener('pdx:dex', updateLiving);
   setTimeout(updateLiving, 1500);
 })();
+
+window.addEventListener('pdx:presence', () => {
+  document.querySelectorAll('.socCard[data-uid]').forEach(card => {
+    const id = card.dataset.uid;
+    const on = !!(window.PDX_ONLINE && id && window.PDX_ONLINE.has(id));
+    card.classList.toggle('isOnline', on);
+    let dot = card.querySelector('.presenceDot');
+    const wrap = card.querySelector('.socAvWrap');
+    if (on && !dot && wrap) {
+      dot = document.createElement('span');
+      dot.className = 'presenceDot';
+      dot.title = 'Online now';
+      wrap.appendChild(dot);
+    } else if (!on && dot) dot.remove();
+  });
+});

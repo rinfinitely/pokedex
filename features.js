@@ -975,7 +975,7 @@ async function tabSettings(body) {
 function paintSettings(body) {
   const c = IC.settings; if (!c || !body) return;
   if (c.err) { body.innerHTML = `<div class="panel"><div class="empty small">${esc(c.err)}</div></div>`; return; }
-  const S = Object.fromEntries(c.rows.map(r => [r.key, r.value])), g = goal || S.donation_goal || {}, vp = (S.push || {}).public_key || '';
+  const S = Object.fromEntries(c.rows.map(r => [r.key, r.value])), g = goal || S.donation_goal || {}, vp = (S.push || {}).public_key || '', ann = S.staff_announcement || {};
   // Site-wide background image (rain is always on — no admin toggle)
   const bg = S.background || (window.PdxBackground && PdxBackground.get()) || { url: '' };
   const bgUrl = (bg.url || '').trim();
@@ -988,6 +988,18 @@ function paintSettings(body) {
     <label>Link (https)<input name="url" value="${esc(g.url || '')}" placeholder="https://www.patreon.com/…"></label><label>Hover note (optional)<input name="note" maxlength="120" value="${esc(g.note || '')}"></label>
     <div class="xactions"><button class="xbtn primary" type="submit">Save</button><button class="xbtn" type="button" id="fsPatreon">Sync from Patreon now</button><span class="muted" id="fsGoalMsg"></span></div>
     <div class="muted fsmall" id="fsGoalSync">${g.synced_at ? `Last Patreon sync: <b>${esc(new Date(g.synced_at).toLocaleString())}</b>${g.patrons != null ? ` · ${fmtNum(g.patrons)} active patrons` : ''}${g.mode === 'lifetime' ? ' · counting lifetime support' : ' · counting monthly pledges'}.` : 'Not synced from Patreon yet.'}</div></form></div>
+
+    <div class="panel"><b>📣 Staff announcement bar</b>
+      <div class="muted">Pinned above Global chat for everyone. Clear the message to hide it.</div>
+      <form id="fsStaffAnn" class="xform" style="margin-top:10px">
+        <label>Title<input name="title" maxlength="80" value="${esc(ann.title || '')}" placeholder="e.g. Community Day this Saturday"></label>
+        <label>Message<textarea name="text" rows="2" maxlength="300" placeholder="Short message shown in chat…">${esc(ann.text || '')}</textarea></label>
+        <label>Optional link<input name="url" maxlength="300" value="${esc(ann.url || '')}" placeholder="https://…"></label>
+        <div class="xactions"><button class="xbtn primary" type="submit">Publish to chat</button>
+          <button class="xbtn" type="button" id="fsStaffAnnClear">Clear</button>
+          <span class="muted" id="fsStaffAnnMsg"></span></div>
+      </form>
+    </div>
 
     <div class="panel"><b>🖼 Background image / video</b>
       <div class="muted">Site-wide wallpaper for every visitor. Upload an image or an MP4/WebM video. A fixed dark overlay keeps the UI readable.</div>
@@ -1018,6 +1030,19 @@ document.addEventListener('submit', async e => {
     const value = { ...(goal || {}), enabled: f.enabled.checked, auto: f.auto.checked, title: f.title.value.trim().slice(0, 60), currency: f.currency.value.trim().slice(0, 3) || '$', current: Math.max(0, +f.current.value || 0), goal: Math.max(1, +f.goal.value || 1), url, note: f.note.value.trim().slice(0, 120) };
     const { error } = await sb().from('site_settings').upsert({ key: 'donation_goal', value, updated_at: new Date().toISOString() }); if (error) return void (msg.textContent = errText(error));
     goal = value; cacheSetting('donation_goal', value); paintGoal(); msg.textContent = 'Saved ✓'; logMod('update donation goal', value.title, `${value.current}/${value.goal}`);
+  }
+  if (f.id === 'fsStaffAnn') {
+    e.preventDefault();
+    const msg = $('#fsStaffAnnMsg');
+    const value = { title: f.title.value.trim().slice(0, 80), text: f.text.value.trim().slice(0, 300), url: f.url.value.trim().slice(0, 300) };
+    if (value.url && !okUrl(value.url)) return void (msg.textContent = 'Link must start with https://');
+    if (!value.text && !value.title) return void (msg.textContent = 'Enter a message or clear instead.');
+    const { error } = await sb().from('site_settings').upsert({ key: 'staff_announcement', value, updated_at: new Date().toISOString() });
+    if (error) return void (msg.textContent = errText(error));
+    cacheSetting('staff_announcement', value);
+    msg.textContent = 'Published ✓';
+    logMod('staff announcement', value.title || value.text.slice(0, 40));
+    try { if (window.PDX_LOAD_ANN) window.PDX_LOAD_ANN(); } catch {}
   }
   if (f.id === 'fsPush') { e.preventDefault(); const k = f.k.value.trim(); if (k && !/^[A-Za-z0-9_-]{60,100}$/.test(k)) return toast('That doesn’t look like a VAPID public key.'); const { error } = await sb().from('site_settings').upsert({ key: 'push', value: { public_key: k }, updated_at: new Date().toISOString() }); if (!error) cacheSetting('push', { public_key: k }); toast(error ? errText(error) : 'Key saved.'); }
   if (f.id === 'fsAnn') {
@@ -1248,3 +1273,15 @@ setTimeout(() => {
   const v = document.body.dataset.view; if (v) onView(v);
 }, 700);
 })();
+
+document.addEventListener('click', async e => {
+  if (e.target.id !== 'fsStaffAnnClear') return;
+  const msg = $('#fsStaffAnnMsg');
+  const { error } = await sb().from('site_settings').upsert({ key: 'staff_announcement', value: {}, updated_at: new Date().toISOString() });
+  if (error) return toast(errText(error));
+  cacheSetting('staff_announcement', {});
+  if (msg) msg.textContent = 'Cleared';
+  const f = $('#fsStaffAnn'); if (f) f.reset();
+  try { if (window.PDX_LOAD_ANN) window.PDX_LOAD_ANN(); } catch {}
+  logMod('clear staff announcement', '');
+});

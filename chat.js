@@ -547,9 +547,19 @@ function mkMsg(m, cont) {
   }
   av.style.cursor = 'pointer';
   av.title = 'Open profile';
-  av.onclick = e => { e.preventDefault(); e.stopPropagation(); if (window.PDX_OPEN_PROFILE) window.PDX_OPEN_PROFILE(who); };
+  av.onclick = e => {
+    e.preventDefault(); e.stopPropagation();
+    const go = window.PDX_OPEN_PROFILE || window.openProfile;
+    if (go) go(who);
+    else { try { location.assign('/u/' + encodeURIComponent(who)); } catch {} }
+  };
   nm.style.cursor = 'pointer'; nm.title = 'Open profile';
-  nm.onclick = e => { e.preventDefault(); e.stopPropagation(); if (window.PDX_OPEN_PROFILE) window.PDX_OPEN_PROFILE(who); };
+  nm.onclick = e => {
+    e.preventDefault(); e.stopPropagation();
+    const go = window.PDX_OPEN_PROFILE || window.openProfile;
+    if (go) go(who);
+    else { try { location.assign('/u/' + encodeURIComponent(who)); } catch {} }
+  };
   const tm = mk('time', 'ctimehov', fmtTime(m.created_at)); tm.title = fmtFull(m.created_at); act.prepend(tm);
   const main = mk('div', 'cmain'); main.append(top, quoteEl(m), bodyEl(m.body));
   row.append(av, main, act);
@@ -742,11 +752,17 @@ function subscribe() {
   if (channel) sb.removeChannel(channel);
   typers.forEach(t => clearTimeout(t.timer)); typers.clear(); renderTyping();
   channel = sb.channel('global-chat', { config: { broadcast: { self: false }, presence: { key: me ? me.id : undefined } } })
-    .on('presence', { event: 'sync' }, () => { const o = $('#chatOnline'); if (o) o.textContent = Object.keys(channel.presenceState()).length; })
+    .on('presence', { event: 'sync' }, () => {
+      const state = channel.presenceState() || {};
+      const ids = Object.keys(state);
+      const o = $('#chatOnline'); if (o) o.textContent = ids.length;
+      window.PDX_ONLINE = new Set(ids);
+      try { window.dispatchEvent(new CustomEvent('pdx:presence', { detail: { ids } })); } catch {}
+    })
     .on('broadcast', { event: 'typing' }, p => onTyping(p && p.payload))
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, p => addLive(p.new))
     .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, p => { if (msgs.delete(p.old.id)) render(); })
-    .subscribe(st => { if (st === 'SUBSCRIBED' && me) { try { channel.track({ u: me.id }); } catch {} } });
+    .subscribe(st => { if (st === 'SUBSCRIBED' && me) { try { channel.track({ u: me.id, username: (profile && profile.username) || '' }); } catch {} } });
 }
 
 /* ---------- typing indicator (Realtime broadcast; nothing is stored) ---------- */
@@ -800,9 +816,9 @@ function setWho() {
   nmEl.onclick = e => {
     e.preventDefault(); e.stopPropagation();
     const uname = profile.username;
-    if (window.PDX_OPEN_PROFILE) window.PDX_OPEN_PROFILE(uname);
-    else if (typeof openProfile === 'function') openProfile(uname);
-    else { try { location.href = '/u/' + encodeURIComponent(uname); } catch {} }
+    const go = window.PDX_OPEN_PROFILE || window.openProfile;
+    if (go) go(uname);
+    else { try { location.assign('/u/' + encodeURIComponent(uname)); } catch {} }
   };
   w.replaceChildren(nmEl);
   const tag = userClan.get(me && me.id);
@@ -818,8 +834,9 @@ function paintCachedWho() {
     nm.title = 'Open your profile'; nm.style.cursor = 'pointer';
     nm.onclick = e => {
       e.preventDefault(); e.stopPropagation();
-      if (window.PDX_OPEN_PROFILE) window.PDX_OPEN_PROFILE(j.n);
-      else { try { location.href = '/u/' + encodeURIComponent(j.n); } catch {} }
+      const go = window.PDX_OPEN_PROFILE || window.openProfile;
+      if (go) go(j.n);
+      else { try { location.assign('/u/' + encodeURIComponent(j.n)); } catch {} }
     };
     w.replaceChildren(nm);
     const ci = $('#cColor'); if (ci && j.c) ci.value = j.c;   // the picker swatch too, so it doesn't flash the default colour
@@ -891,6 +908,7 @@ async function startChat2() {
   window.PDX_USER = { id: me.id, username: pr.username, is_owner: !!pr.is_owner, is_admin: !!(pr.is_owner || pr.is_admin), is_mod: !!(pr.is_owner || pr.is_admin || pr.is_mod) };
   window.PDX_AUTH_READY = true; adminGate();
   refreshBannedWords();
+  loadStaffAnnouncement();
   setNeedLogin(false);
   $('#chatMain').hidden = false; $('#chatAuth').hidden = true;
   window.dispatchEvent(new CustomEvent('pdx:login', { detail: window.PDX_USER }));
@@ -1684,6 +1702,34 @@ function listenStaff() {
       log.append(mkMsg(m, false)); scrollEnd();
     }).subscribe();
 }
+
+/* Staff announcements bar (pinned above Global chat) */
+async function loadStaffAnnouncement() {
+  let bar = document.getElementById('staffAnnBar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'staffAnnBar';
+    bar.className = 'staffAnnBar';
+    bar.hidden = true;
+    const log = $('#chatLog');
+    if (log && log.parentNode) log.parentNode.insertBefore(bar, log);
+  }
+  try {
+    if (!sb) return;
+    const { data } = await sb.from('site_settings').select('value').eq('key', 'staff_announcement').maybeSingle();
+    const v = data && data.value;
+    if (!v || !v.text) { bar.hidden = true; bar.innerHTML = ''; return; }
+    bar.hidden = false;
+    bar.innerHTML = `<span class="staffAnnIco">📣</span><div class="staffAnnTxt"><b>${esc(v.title || 'Announcement')}</b> ${esc(v.text)}</div>${v.url ? `<a class="staffAnnLink" href="${esc(v.url)}" target="_blank" rel="noopener">Open</a>` : ''}<button type="button" class="staffAnnX" aria-label="Dismiss">✕</button>`;
+    bar.querySelector('.staffAnnX').onclick = () => { bar.hidden = true; try { store.set('pdx.annDismiss', (v.title || '') + '|' + (v.text || '')); } catch {} };
+    try {
+      const key = (v.title || '') + '|' + (v.text || '');
+      if (store.get('pdx.annDismiss') === key) bar.hidden = true;
+    } catch {}
+  } catch {}
+}
+window.PDX_LOAD_ANN = loadStaffAnnouncement;
+
 window.PDX_STAFF_CHAT_SQL = `
 create table if not exists public.staff_messages (
   id bigint generated always as identity primary key,

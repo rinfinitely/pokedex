@@ -64,15 +64,31 @@
 @media (min-width: 1400px) { #grid .card .sprite { width: 140px; height: 140px; } }
 @media (max-width: 640px)  { #grid .card .sprite { width: 100px; height: 100px; } }
 #grid .card .sprite > img:not(.bgimg) { width: 100%; height: 100%; object-fit: contain; image-rendering: auto; image-rendering: high-quality; }
-#grid .card .lock { top: 6.2rem; }
+#grid .card .sprite { position: relative; }
+#grid .card .lock {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0; padding: 0; z-index: 6;
+  width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
+  color: #fff; filter: drop-shadow(0 2px 4px #000c);
+  pointer-events: none; opacity: 1;
+}
+#grid .card .lock svg { display: block; width: 36px; height: 36px; }
+
 
 /* name */
 #grid .card .pname {
-  margin-top: auto; width: 100%; min-height: 2.6em; padding: 0 .35rem;
+  margin-top: auto; width: 100%; min-height: 2.7em; max-height: 2.7em; padding: 0 .4rem;
   display: flex; align-items: center; justify-content: center; text-align: center;
-  font-size: 13px; font-weight: 500; line-height: 1.3; color: #e2e8f0; white-space: normal; overflow: visible; text-overflow: clip;
+  font-size: 13px !important; font-weight: 600; line-height: 1.25; color: #e2e8f0;
+  white-space: normal; overflow: hidden; text-overflow: clip;
 }
-#grid .card .pname span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; max-width: 100%; }
+#grid .card .pname span {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; word-break: break-word; overflow-wrap: anywhere;
+  max-width: 100%; font-size: 13px !important; line-height: 1.25;
+  white-space: normal; text-overflow: clip;
+}
 
 /* locked (species not in GO yet) keep a dashed outline */
 #grid .card.unreleased { border-style: dashed !important; opacity: 1; }

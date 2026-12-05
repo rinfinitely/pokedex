@@ -467,7 +467,7 @@ function groupBgs(list){const m=new Map();
  for(const it of list){const e=it.entry;if(!e||!e.url)continue;let g=m.get(e.url);if(!g){g={bgGroup:true,items:[],entry:{url:e.url,img:e.img,remote:e.remote,label:e.label,bgOnlyKey:''}};m.set(e.url,g)}g.items.push(it);if(it.bgOnly)g.entry.bgOnlyKey=e.key}
  return [...m.values()].sort((a,b)=>String(a.entry.label).localeCompare(String(b.entry.label),undefined,{numeric:true,sensitivity:'base'}))}
 function openBg(url){selBg=url;selTab=active;fadeNext=true;render();const h=document.querySelector('.sectionhead.dexonly');if(h)h.scrollIntoView({block:'start'})}
-function closeBg(){selBg=null;fadeNext=true;render()}
+function closeBg(){selBg=null;window._bgMissOnly=false;fadeNext=true;render()}
 function syncBgBar(list){let bar=document.querySelector('#bgBar');const grid=document.querySelector('#grid');
  if(!selBg||!isBgTab()){if(bar)bar.hidden=true;return}
  if(!bar){bar=document.createElement('div');bar.id='bgBar';bar.className='bgbar dexonly';grid.before(bar);
@@ -475,7 +475,14 @@ function syncBgBar(list){let bar=document.querySelector('#bgBar');const grid=doc
   bar.addEventListener('change',ev=>{if(ev.target.id==='bgMark'){setBgOwn(bar.dataset.ck,ev.target.checked);save();bar.classList.toggle('on',ev.target.checked)}})}
  const f=list[0]&&list[0].entry,own=f?bgOwn(f.bgOnlyKey||bgcKey(f.img)):false;
  bar.dataset.ck=f?(f.bgOnlyKey||bgcKey(f.img)):'';bar.hidden=false;bar.classList.toggle('on',own);
- bar.innerHTML=`<button type="button" id="bgBack" class="bgback">← Back</button><div class="bgbartxt"><b>${esc(f?f.label:'Background')}</b><span>${list.length} Pokémon</span></div><label class="bgmark"><input type="checkbox" id="bgMark" ${own?'checked':''}><span>${own?'✓ Background collected':'Mark background collected'}</span></label>`}
+ const missOnly=!!window._bgMissOnly;
+ const missN=list.filter(it=>!getOwn(it,key,mk)).length;
+ bar.innerHTML=`<button type="button" id="bgBack" class="bgback">← Back</button><div class="bgbartxt"><b>${esc(f?f.label:'Background')}</b><span>${list.length} Pokémon · ${missN} missing</span></div>
+  <label class="bgmiss"><input type="checkbox" id="bgMissOnly" ${missOnly?'checked':''}><span>Missing only</span></label>
+  <label class="bgmark"><input type="checkbox" id="bgMark" ${own?'checked':''}><span>${own?'✓ Background collected':'Mark background collected'}</span></label>`;
+ const missEl=bar.querySelector('#bgMissOnly');
+ if(missEl&&!missEl._bound){missEl._bound=1;missEl.addEventListener('change',()=>{window._bgMissOnly=!!missEl.checked;render()})}
+}
 function imgFallback(e){const im=e.currentTarget,l=(im.dataset.fallbacks||'').split('|').filter(Boolean),i=+(im.dataset.fb||0);if(i<l.length){im.dataset.fb=i+1;im.src=l[i]}else{im.style.opacity='.15'}}
 /* Card name, written the way the cards read: "Mega Charizard X", "Alolan Raichu", "Gigantamax Venusaur", "Shadow Bulbasaur", "Pikachu (Party Hat)". */
 /* Clean species name: strip PokéAPI form suffixes ("Darmanitan-Standard" → "Darmanitan",
@@ -491,7 +498,10 @@ function cleanSpeciesName(p){
 }
 function cardName(p,it,fname){
  const base=cleanSpeciesName(p);
- let f=String((it.entry&&!it.entry.url&&it.entry.label)||fname||'').trim();
+ // Prefer explicit form labels: entry.label (National/Forms), stem parse, then fname
+ let f=String((it.entry&&!it.entry.url&&it.entry.label)||'').trim();
+ if(!f&&it.stem){try{const ps=parseStem(String(it.stem).replace(/\.s$/,''));if(ps&&ps.label)f=String(ps.label).trim()}catch{}}
+ if(!f)f=String(fname||'').trim();
  if(!f)return base;
  const mega=/^Mega(?:\s+([XYZ]))?$/i.exec(f);if(mega)return mega[1]?`Mega ${base} ${mega[1].toUpperCase()}`:`Mega ${base}`;
  if(/^(Gigantamax|G-?Max)$/i.test(f))return 'Gigantamax '+base;
@@ -542,7 +552,7 @@ function render(){
     const oa=own(a),ob=own(b);if(oa!==ob)return (fsrt==='owned')===oa?-1:1;return idx.get(a)-idx.get(b)})}
   if(fv!=='all'){const r=list.filter(own).length;formInfo=` · ${r.toLocaleString()} registered, ${(list.length-r).toLocaleString()} missing`}}
  let bgGroups=null;
- if(isBgTab()){if(selBg)list=list.filter(it=>it.entry&&it.entry.url===selBg);else bgGroups=groupBgs(list)}
+ if(isBgTab()){if(selBg){list=list.filter(it=>it.entry&&it.entry.url===selBg);if(window._bgMissOnly)list=list.filter(it=>!getOwn(it,key,mk))}else{window._bgMissOnly=false;bgGroups=groupBgs(list)}}
  bgTop=!!bgGroups;
  document.querySelector('#shown').textContent=`${list.length.toLocaleString()} shown · ${tabTotals().tot.toLocaleString()} total`+formInfo;if(bgGroups)document.querySelector('#shown').textContent=`${bgGroups.length.toLocaleString()} backgrounds · ${list.length.toLocaleString()} Pokémon shown · ${tabTotals().tot.toLocaleString()} total`;visible=list;visKey=key;visMk=mk;updateCheckAll();updateGenCount(g,key,mk);stats();
  document.querySelector('#listTitle').textContent=[...categories,...shinyCats].find(x=>x[0]===active)?.[1]||((isShiny()?'Shiny ':'')+(VARIANT_NAMES[baseTab()]||''))||'All Pokémon';
@@ -560,7 +570,7 @@ function render(){
  const PRIORITY=120;
  let buildIdx=0;
  const build=it=>{const hi=buildIdx<PRIORITY;buildIdx++;
-  if(it.bgGroup){const e=it.entry,only=it.items.length===1&&it.items[0].bgOnly,ck=only?e.bgOnlyKey:bgcKey(e.img),own=bgOwn(ck),n=only?0:it.items.length,got=only?0:it.items.filter(x=>getOwn(x,key,mk)).length,
+  if(it.bgGroup){const e=it.entry,pokeItems=it.items.filter(x=>x&&(x.p||!x.bgOnly)),only=pokeItems.length===0,ck=only?(e.bgOnlyKey||bgcKey(e.img)):bgcKey(e.img),own=bgOwn(ck),n=only?0:pokeItems.length,got=only?0:pokeItems.filter(x=>getOwn(x,key,mk)).length,
    card=document.createElement('article');card.className='card bgtile'+(own?' caught':'');card.tabIndex=0;card.setAttribute('role','button');card.title=e.label;
    card.innerHTML=`<div class="sprite withbg bgfill"><img class="bgimg" loading="eager" decoding="async" referrerpolicy="no-referrer" alt="" data-fallbacks="${esc(e.remote||'')}" ${LZ(esc(e.url),hi)}${hi?' fetchpriority="high"':''}></div><label class="own" title="Mark this background as collected"><input type="checkbox" ${own?'checked':''} aria-label="Mark ${esc(e.label)} as collected"><i class="chk" aria-hidden="true">✓</i></label><div class="bgbody"><p class="bgtitle">${esc(e.label)}</p><div class="bgfoot"><span class="bgcount"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>${only?'':got+' / '}${n}</span></div></div>`;
    card.querySelectorAll('.sprite img').forEach(im=>im.addEventListener('error',imgFallback));
@@ -581,7 +591,7 @@ function render(){
   const imgHtml=`<img loading="eager" decoding="async" referrerpolicy="no-referrer" ${LZ(si.urls[0],hi)} data-fallbacks="${si.urls.slice(1).join('|')}" alt="${esc(p.name+(fname?' '+fname:''))}"${hi?' fetchpriority="high"':''}${si.scale!==1?` style="transform:scale(${si.scale})"`:''}>`;
   const custom=(baseTab()==='costume'&&!un&&!it.entry)?(()=>{const lk='costumes';return `<div class="customs"><div style="color:#8fa2b8;font-size:11px">Costumes</div><div class="checkgrid" style="margin-top:5px">${(d[lk]||[]).map((x,i)=>`<label class="check"><input type="checkbox" data-list="${lk}" data-index="${i}" data-prop="${prop}" ${x[prop]?'checked':''}><span>${x.name}</span></label>`).join('')||'<span style="font-size:10px;color:#71869b">No entries yet.</span>'}</div><button class="detailbtn" data-add="${lk}">＋ Costume</button></div>`})():'';
   const bgd=!!(it.entry&&it.entry.url);
-  card.innerHTML=`<div class="cardtop"><span class="poke-dex">#${p.id}</span><div class="gencol">${bgd?`<span class="genlbl">GEN ${genFor(p.id)}</span>`:''}${isSoftUnrel?'<span class="unrel">🔒 Unreleased</span>':`<label class="own"><input type="checkbox" data-key="${kk}" ${own?'checked':''}><i class="chk" aria-hidden="true">✓</i></label>`}</div></div>${showLock?'<div class="lock" aria-hidden="true">🔒</div>':''}<div class="sprite${si.bg?' withbg':''}${it.entry&&it.entry.url?' bgfill':''}${(V==='shadow'||V==='lucky')&&!si.bg?' hasaura':''}${V==='xxl'?' size-xxl':''}${V==='xxs'?' size-xxs':''}${VT_LABEL[V]&&(!it.entry||it.vt)?' vt vt-'+V:''}">${VT_LABEL[V]&&(!it.entry||it.vt)?vtBadge(V):''}${V==='shadow'&&!si.bg?'<span class="shadowaura"></span>':''}${V==='lucky'&&!si.bg?'<span class="luckyaura"></span>':''}${si.bg?`<img class="bgimg" loading="eager" decoding="async" referrerpolicy="no-referrer" alt="" data-fallbacks="${esc((it.entry&&it.entry.remote)||'')}" ${LZ(esc(si.bg),hi)}${hi?' fetchpriority="high"':''}>`:''}${imgHtml}</div><div class="pname" title="${esc(cardName(p,it,fname)+(it.entry&&it.entry.event?' · '+it.entry.event:''))}"><span>${esc(cardName(p,it,fname))}</span></div>${bgd&&it.entry.label?`<div class="bgname">${esc(it.entry.label)}</div>`:''}${custom}`;
+  card.innerHTML=`<div class="cardtop"><span class="poke-dex">#${p.id}</span><div class="gencol">${bgd?`<span class="genlbl">GEN ${genFor(p.id)}</span>`:''}${isSoftUnrel?'<span class="unrel">🔒 Unreleased</span>':`<label class="own"><input type="checkbox" data-key="${kk}" ${own?'checked':''}><i class="chk" aria-hidden="true">✓</i></label>`}</div></div><div class="sprite${si.bg?' withbg':''}${it.entry&&it.entry.url?' bgfill':''}${(V==='shadow'||V==='lucky')&&!si.bg?' hasaura':''}${V==='xxl'?' size-xxl':''}${V==='xxs'?' size-xxs':''}${VT_LABEL[V]&&(!it.entry||it.vt)?' vt vt-'+V:''}">${showLock?'<div class="lock" aria-hidden="true"><svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><path fill="currentColor" d="M12 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm6-7h-1V7a5 5 0 0 0-10 0v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zM9 7a3 3 0 0 1 6 0v3H9V7z"/></svg></div>':''}${VT_LABEL[V]&&(!it.entry||it.vt)?vtBadge(V):''}${V==='shadow'&&!si.bg?'<span class="shadowaura"></span>':''}${V==='lucky'&&!si.bg?'<span class="luckyaura"></span>':''}${si.bg?`<img class="bgimg" loading="eager" decoding="async" referrerpolicy="no-referrer" alt="" data-fallbacks="${esc((it.entry&&it.entry.remote)||'')}" ${LZ(esc(si.bg),hi)}${hi?' fetchpriority="high"':''}>`:''}${imgHtml}</div><div class="pname" title="${esc(cardName(p,it,fname)+(it.entry&&it.entry.event?' · '+it.entry.event:''))}"><span>${esc(cardName(p,it,fname))}</span></div>${bgd&&it.entry.label?`<div class="bgname">${esc(it.entry.label)}</div>`:''}${custom}`;
   const onErr=e=>{let im=e.currentTarget,list=(im.dataset.fallbacks||'').split('|').filter(Boolean),i=+(im.dataset.fb||0);if(i<list.length){im.dataset.fb=i+1;im.src=list[i]}else{im.style.opacity='.15'}};
   card.querySelectorAll('.sprite img').forEach(im=>im.addEventListener('error',onErr));
   card.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>openCustom(p.id,b.dataset.add)));

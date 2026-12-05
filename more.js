@@ -392,6 +392,40 @@ function paintSeasonalTracks(m) {
   box.innerHTML = `<h3>Seasonal tracks</h3><p class="mmuted">Lightweight seasonal goals based on your current numbers. They reset only when you clear browser data.</p>${html}`;
 }
 
+
+/* Seasonal banner under the main tab bar — auto-switches by month */
+function currentSeasonId() {
+  const m = new Date().getMonth(); // 0-11
+  if (m >= 2 && m <= 4) return 'spring';
+  if (m >= 5 && m <= 7) return 'summer';
+  if (m >= 8 && m <= 10) return 'fall';
+  return 'winter';
+}
+function paintSeasonBanner() {
+  let el = document.getElementById('seasonBanner');
+  const tr = SEASON_TRACKS.find(t => t.id === currentSeasonId()) || SEASON_TRACKS[0];
+  if (!tr) return;
+  const parts = tr.goals.map(g => {
+    const val = seasonMetric(g.metric);
+    const pct = Math.min(100, Math.round(val / Math.max(1, g.need) * 100));
+    const done = val >= g.need;
+    return `<span class="sbGoal${done ? ' done' : ''}" title="${g.label}"><i style="width:${pct}%"></i><em>${done ? '✓' : val + '/' + g.need}</em></span>`;
+  }).join('');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'seasonBanner';
+    el.className = 'seasonBanner';
+    const vb = document.getElementById('viewbar') || document.getElementById('goalBar');
+    if (vb && vb.parentNode) vb.parentNode.insertBefore(el, vb.nextSibling);
+    else document.body.prepend(el);
+  }
+  el.dataset.season = tr.id;
+  el.innerHTML = `<span class="sbIcon">${tr.icon}</span><div class="sbMain"><b>${esc(tr.name)}</b><small>${esc(tr.hint)}</small></div><div class="sbGoals">${parts}</div>`;
+}
+window.PDX_SEASON_BANNER = paintSeasonBanner;
+setTimeout(paintSeasonBanner, 600);
+setInterval(paintSeasonBanner, 60 * 1000);
+
 function paintTitles(m) {
   const box = $('#mTitleBox', m); if (!box) return;
   const ctx = titleCtx(), cur = store.get('title') || 'rookie';
