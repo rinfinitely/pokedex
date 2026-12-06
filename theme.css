@@ -765,51 +765,50 @@ header {
 .sugformfoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .sugchars { font-size: 12px; color: #64748b; }
 
-/* ========== Suggestion board (polished) ========== */
+
+/* ========== Suggestion board ========== */
 .sugPanel { border: 1px solid #243044; }
-.sugBoard { margin-top: 22px; }
+.sugBoard { margin-top: 20px; }
 .sughead {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  margin-bottom: 4px;
 }
-.sughead > b { font-size: 15px; letter-spacing: .01em; }
+.sughead > b { font-size: 15px; }
 .sugcount {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px;
   background: #1a2433; color: #94a3b8; font-size: 12px; font-weight: 700;
 }
 .sugsort { margin-left: auto; display: flex; gap: 6px; }
-.sugsortbtn {
-  border-radius: 999px !important; padding: .3rem .75rem !important; font-size: 12px !important;
-}
+.sugsortbtn { border-radius: 999px !important; padding: .3rem .75rem !important; font-size: 12px !important; }
 .sugsortbtn.active {
   background: linear-gradient(180deg, #334155, #1e293b) !important;
   border-color: #64748b !important; color: #f8fafc !important;
 }
-.sugList { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+.sugList { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
 .sugcard {
-  display: flex; gap: 12px; align-items: stretch;
-  padding: 12px 14px;
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 8px 12px;
+  align-items: start;
+  padding: 11px 14px;
   border: 1px solid #243044;
   border-radius: 14px;
-  background: linear-gradient(180deg, #121b28 0%, #0e1622 100%);
-  box-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 8px 24px rgba(0,0,0,.18);
-  transition: border-color .15s, transform .15s;
+  background: #0e1622;
+  box-shadow: 0 1px 0 rgba(255,255,255,.03) inset;
 }
-.sugcard:hover { border-color: #334155; }
-.sugcard[style*="--sc"] { box-shadow: inset 3px 0 0 var(--sc), 0 1px 0 rgba(255,255,255,.04) inset, 0 8px 24px rgba(0,0,0,.18); }
+.sugcard[style*="--sc"] { box-shadow: inset 3px 0 0 var(--sc), 0 1px 0 rgba(255,255,255,.03) inset; }
 .sugvotes {
-  display: flex; flex-direction: column; align-items: stretch; gap: 6px;
-  min-width: 44px; user-select: none; flex-shrink: 0;
+  grid-row: 1 / span 2;
+  display: flex; flex-direction: column; gap: 6px;
+  user-select: none;
 }
 .sugvote {
   display: flex; flex-direction: column; align-items: center; gap: 2px;
   background: #0c131d; border: 1px solid #243044; border-radius: 10px;
-  color: #94a3b8; cursor: pointer; padding: 6px 8px; min-width: 44px;
-  transition: border-color .15s, color .15s, background .15s;
+  color: #94a3b8; cursor: pointer; padding: 6px 8px; min-width: 42px;
 }
 .sugvote:hover { border-color: #3b4d66; color: #e2e8f0; background: #152033; }
-.sugvote .sugarrow { font-size: 11px; line-height: 1; opacity: .9; }
+.sugvote .sugarrow { font-size: 11px; line-height: 1; }
 .sugvote .sugcount { font-weight: 700; font-size: 13px; line-height: 1; font-variant-numeric: tabular-nums; }
 .sugvote .sugcount.up { color: #34d399; }
 .sugvote .sugcount.down { color: #f87171; }
@@ -817,18 +816,27 @@ header {
 .sugvote.up.on .sugarrow { color: #34d399; }
 .sugvote.down.on { border-color: #f8717166; background: #2a1518; }
 .sugvote.down.on .sugarrow { color: #f87171; }
-.sugmain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.sugheadrow {
-  display: flex; align-items: center; gap: 10px; min-height: 36px;
-}
 .sugav {
+  grid-row: 1;
   width: 36px; height: 36px; border-radius: 50%; overflow: hidden;
   background: #1e293b; display: flex; align-items: center; justify-content: center;
-  flex-shrink: 0; font-weight: 700; font-size: 14px; color: #cbd5e1;
-  box-shadow: 0 0 0 2px #1a2433;
+  font-weight: 700; font-size: 14px; color: #cbd5e1;
+  align-self: start;
 }
-.sugav img { width: 100%; height: 100%; object-fit: cover; }
-.sugid { flex: 1; min-width: 0; }
+.sugav img, .sugav video {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.sugmain {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 1px;
+}
+.sugtop {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 20px;
+}
 .sugline {
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
   font-size: 13px; color: #94a3b8; line-height: 1.2;
@@ -838,14 +846,14 @@ header {
 .sugtime { color: #64748b; font-size: 12px; }
 .sugtime::before { content: "·"; margin-right: 6px; color: #3b4d66; }
 .sugbody {
-  margin: 0; padding: 0; margin-left: 46px;
-  white-space: pre-wrap; word-break: break-word;
-  line-height: 1.45; font-size: 14px; color: #e8eef6;
+  margin: 0;
+  padding: 0;
+  font-size: 14.5px;
+  line-height: 1.35;
+  color: #f1f5f9;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 .sugdel { flex-shrink: 0; }
 .sugformfoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .sugchars { font-size: 12px; color: #64748b; }
-@media (max-width: 520px) {
-  .sugbody { margin-left: 0; }
-  .sugcard { padding: 10px 12px; }
-}

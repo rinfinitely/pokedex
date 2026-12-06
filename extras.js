@@ -1141,7 +1141,7 @@ const cleanTrade = t => { const f = a => (Array.isArray(a) ? a : []).map(x => ({
 const fmtCode = c => String(c || '').replace(/(\d{4})(\d{4})(\d{4})/, '$1 $2 $3');
 
 /* ---- shared: avatars, banners, badges, clan + friend code for a set of trainers (loaded after the text, never blocks it) ---- */
-const safeImg = u => /^(https?:|data:image\/)/i.test(u || '') ? u : '';
+const safeImg = u => /^(https?:|data:image\/|data:video\/)/i.test(u || '') ? u : '';
 const extraCache = new Map();
 async function loadTrainerExtras(ids) {
   const need = [...new Set(ids)].filter(id => id && !extraCache.has(id));
@@ -1486,7 +1486,15 @@ function sortedSugRows() {
 function sugCard(s) {
   const m = (sug.meta && sug.meta[s.user_id]) || {};
   const name = s.username || 'Trainer';
-  const av = m.avatar ? `<img src="${esc(m.avatar)}" alt="" loading="lazy" draggable="false">` : `<span>${esc(name.slice(0, 1).toUpperCase())}</span>`;
+  let av = `<span>${esc(name.slice(0, 1).toUpperCase())}</span>`;
+  if (m.avatar) {
+    const a = String(m.avatar);
+    if (/\.(mp4|webm|mov)(\?|$)/i.test(a) || /^data:video\//i.test(a)) {
+      av = `<video src="${esc(a)}" autoplay muted loop playsinline draggable="false"></video>`;
+    } else {
+      av = `<img src="${esc(a)}" alt="" loading="lazy" draggable="false">`;
+    }
+  }
   const nc = hexOk(m.nameColor), cc = hexOk(m.clanColor);
   const accent = cc || nc || '';
   const clan = m.clan ? `<span class="sugclan"${cc ? ` style="color:${cc}"` : ''}>[${esc(m.clan)}]</span>` : '';
@@ -1499,17 +1507,15 @@ function sugCard(s) {
     </div>`;
   return `<article class="sugcard"${accent ? ` style="--sc:${accent}"` : ''} data-id="${esc(s.id)}">
     ${voteBox}
+    <div class="sugav">${av}</div>
     <div class="sugmain">
-      <header class="sugheadrow">
-        <div class="sugav">${av}</div>
-        <div class="sugid">
-          <div class="sugline">
-            <b class="sugname"${nc ? ` style="color:${nc}"` : ''}>${esc(name)}</b>${clan}
-            <span class="sugtime" title="${esc(new Date(s.created_at).toLocaleString())}">${esc(ago(s.created_at))}</span>
-          </div>
+      <div class="sugtop">
+        <div class="sugline">
+          <b class="sugname"${nc ? ` style="color:${nc}"` : ''}>${esc(name)}</b>${clan}
+          <span class="sugtime" title="${esc(new Date(s.created_at).toLocaleString())}">${esc(ago(s.created_at))}</span>
         </div>
         ${del}
-      </header>
+      </div>
       <p class="sugbody">${esc(s.body)}</p>
     </div>
   </article>`;
