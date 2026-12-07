@@ -115,7 +115,8 @@ function paintNoteMarkers() {
       b.onclick = e => { e.stopPropagation(); openNoteFor(id); };
       c.appendChild(b);
     }
-    b.textContent = all[id] ? '📝' : '＋';
+    const want = all[id] ? '📝' : '＋';
+    if (b.textContent !== want) b.textContent = want;
     b.classList.toggle('has', !!all[id]);
   });
 }
@@ -213,7 +214,9 @@ function applyMissingFirst() {
       !!c.querySelector('input[type=checkbox]:checked');
     (on ? have : miss).push(c);
   });
-  miss.concat(have).forEach(c => grid.appendChild(c));
+  const ordered = miss.concat(have);
+  if (ordered.every((c, i) => c === cards[i])) return;
+  ordered.forEach(c => grid.appendChild(c));
 }
 function toggleMissingFirst() {
   store.set('pdx.missingFirst', store.get('pdx.missingFirst') === '1' ? '0' : '1');
@@ -417,10 +420,16 @@ document.addEventListener('DOMContentLoaded', () => { ensureNav(); paintNoteMark
 setTimeout(() => { ensureNav(); paintNoteMarkers(); applyMissingFirst(); }, 900);
 setTimeout(paintNoteMarkers, 2500);
 
+let moTimer = 0;
 const mo = new MutationObserver(() => {
-  ensureNav();
-  paintNoteMarkers();
-  applyMissingFirst();
+  if (moTimer) return;
+  moTimer = setTimeout(() => {
+    moTimer = 0;
+    mo.disconnect();            // our own DOM edits must not re-trigger us (that was an infinite loop)
+    try { ensureNav(); paintNoteMarkers(); applyMissingFirst(); } catch (e) { console.warn('[pack-next]', e); }
+    mo.observe(document.documentElement, { childList: true, subtree: true });
+    mo.takeRecords();
+  }, 250);
 });
 mo.observe(document.documentElement, { childList: true, subtree: true });
 })();
