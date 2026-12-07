@@ -877,6 +877,11 @@ function genProgress(){const key=isShiny()?'shiny_'+(tabKey[baseTab()]||'caught'
 window.PDX={
  get active(){return active}, get TAB_ICO(){return TAB_ICO}, get SHINY_ICO(){return SHINY_ICO}, setAvail(v,quiet){availMode=(v==='released'||v==='unreleased')?v:'all';if(!quiet)render()}, tabTotals, genProgress, isUnreleased, genFor, entry,
  get IMG(){return IMG},
+ /* Every sprite + background URL (for the offline download in offline.js). {all:true} also includes forms / costumes / megas. */
+ offlineUrls(o){o=o||{};const out=new Set();
+  try{for(const [,arr] of IMG.byId)for(const it of arr){if(it.g2)continue;if(!o.all&&stemCat(it)!=='base')continue;if(it.n)out.add(spriteSrc(it.stem,false));if(it.s)out.add(spriteSrc(it.stem,true))}
+   for(const f of Object.keys(BGJ||{})){if(f[0]==='_')continue;const b=bgSplit(f);out.add(BG_DIR[b.kind]+bgEnc(b.image))}}catch(e){console.warn('offlineUrls',e)}
+  return [...out]},
  setTab(t){{const sh=t==='shiny'||t.startsWith('shiny_'),b=t==='shiny'?'caught':sh?t.slice(6):t;if(!['national','xxl','xxs','location','special','unreleased','lucky','dynamax','gigantamax','mega','shadow','purified','perfect','nundo','costume','form'].includes(b))t=(sh?'shiny_':'')+'national'}
   active=t;selBg=null;fadeNext=true;render();document.dispatchEvent(new Event('pdx:tab'))},
  get data(){return data}, get trade(){return trade}, get pokemon(){return pokemon}, TOTAL,
@@ -1116,7 +1121,23 @@ async function init(){
  stats()
 }
 stats();console.log('[perf] initial stats done',Math.round(performance.now())+'ms');
+
+// Keep chat panel below the sticky header so 🔔 / Support / Discord stay usable
+function syncChatTop() {
+  try {
+    const h = document.querySelector('header');
+    if (!h) return;
+    const y = Math.ceil(h.getBoundingClientRect().bottom);
+    document.documentElement.style.setProperty('--chat-top', Math.max(56, y) + 'px');
+  } catch {}
+}
+window.addEventListener('resize', syncChatTop);
+window.addEventListener('load', syncChatTop);
+document.addEventListener('DOMContentLoaded', syncChatTop);
+setTimeout(syncChatTop, 0);
+setTimeout(syncChatTop, 400);
+
 init();
 // Image cache (needs the site to be served over http/https)
-if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js?v=20261206t').catch(()=>{})});
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js?v=20261207a',{updateViaCache:'none'}).catch(()=>{})});
 })();

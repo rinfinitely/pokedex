@@ -250,9 +250,13 @@ function cardForm() {
      <label class="xcheck"><input type="checkbox" name="hide_pct" ${c.hide_pct ? 'checked' : ''}> <span>Hide completion %</span></label>
      <label class="xcheck"><input type="checkbox" name="hide_badges" ${c.hide_badges ? 'checked' : ''}> <span>Hide badges on profile</span></label>
      <label class="xcheck"><input type="checkbox" name="hide_from_leaderboard" ${c.hide_from_leaderboard ? 'checked' : ''}> <span>Hide from leaderboard</span></label>
+     <label class="xcheck"><input type="checkbox" name="hide_friend_code" ${c.hide_friend_code ? 'checked' : ''}> <span>Hide friend code</span></label>
+     <label class="xcheck"><input type="checkbox" name="hide_online" ${c.hide_online ? 'checked' : ''}> <span>Hide online status</span></label>
    </div>
    <div class="xrow"><label>Team<select name="team"><option value="">—</option>${Object.entries(TEAMS).map(([k, v]) => `<option value="${k}" ${c.team === k ? 'selected' : ''}>${v[0]} ${v[1]}</option>`).join('')}</select></label>
    <label>Profile theme<select name="profile_theme"><option value="">Default</option><option value="indigo" ${c.profile_theme === 'indigo' ? 'selected' : ''}>Indigo</option><option value="rose" ${c.profile_theme === 'rose' ? 'selected' : ''}>Rose</option><option value="forest" ${c.profile_theme === 'forest' ? 'selected' : ''}>Forest</option><option value="sunset" ${c.profile_theme === 'sunset' ? 'selected' : ''}>Sunset</option><option value="midnight" ${c.profile_theme === 'midnight' ? 'selected' : ''}>Midnight</option></select></label>
+   <label>Trainer level<input name="trainer_level" type="number" min="1" max="80" placeholder="1–80" value="${c.trainer_level != null && c.trainer_level !== '' ? esc(c.trainer_level) : ''}"></label>
+   <label class="xgrow">Title under name<input name="display_title" maxlength="40" placeholder="e.g. Shiny hunter" value="${esc(c.display_title || '')}"></label>
    <label class="xgrow">Custom URL slug<input name="profile_slug" maxlength="40" pattern="[a-zA-Z0-9_-]*" placeholder="optional · letters, numbers, - _" value="${esc(c.profile_slug || '')}" title="Public link becomes /u/your-slug"></label></div>
    <label class="xgrow">About me<input name="bio" maxlength="160" placeholder="Region, goals, what you collect…" value="${esc(c.bio || '')}"></label>
    <div class="xactions"><button class="xbtn primary" type="submit">Save trainer card</button>${link ? `<button class="xbtn" type="button" id="copyProfile" data-link="${esc(link)}">Copy profile link</button>` : ''}<span id="cardMsg" class="muted"></span></div>
@@ -543,7 +547,7 @@ async function openProfile(name, opts = {}) {
   try { history.replaceState(null, '', '/u/' + encodeURIComponent(c.profile_slug || c.username) + location.search); } catch {}
 
   host.innerHTML = `
-  <div id="profileHolder" class="profileHolder">
+  <div id="profileHolder" class="profileHolder" data-uid="${esc(c.user_id || '')}" data-username="${esc(c.username || name)}">
     <button class="xbtn profBackBtn" type="button" id="profBack">← Social</button>
     <div class="scrollItemNew profileShell${banner ? ' hasBanner' : ''}${(c.profile_theme ? ' ptheme-' + c.profile_theme : '')}"${banner ? ` style="--profile-banner:url('${esc(banner)}')"` : ''}>
       <div id="hackText"${isBanned ? ' style="display:block"' : ''}>BANNED</div>
@@ -554,7 +558,7 @@ async function openProfile(name, opts = {}) {
       </div>
       <div id="rightProfile">
         <div class="leftTopHolder">
-          ${nameBadges}<span class="profileName" id="nameSwitch" style="${nameColor ? `color:${esc(nameColor)}` : ''}">${esc(c.username)}</span>${clanHtml ? ' ' + clanHtml : ''}
+          ${nameBadges}<span class="profileName" id="nameSwitch" data-uid="${esc(c.user_id || '')}" style="${nameColor ? `color:${esc(nameColor)}` : ''}">${esc(c.username)}</span>${clanHtml ? ' ' + clanHtml : ''}
         </div>
         <div class="leftMidHolder">Since <span>${joined}</span></div>
         <div class="leftBottomHolder">
@@ -2027,3 +2031,14 @@ window.addEventListener('pdx:presence', () => {
     } else if (!on && dot) dot.remove();
   });
 });
+
+/* expose supabase client for nextbatch compare */
+try {
+  const _sbProbe = () => { try { return sb(); } catch { return null; } };
+  const _pub = () => { const c = _sbProbe(); if (c) window.__pdxSb = c; };
+  _pub();
+  setInterval(_pub, 2000);
+  document.addEventListener('pdx:auth', _pub);
+} catch {}
+
+try { window.findMatches = findMatches; } catch {}

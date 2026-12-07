@@ -237,6 +237,7 @@ if (!window.supabase || !window.supabase.createClient) {
   return;
 }
 const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY);
+window.__pdxSb = sb; window.PDX_SB = sb;
 window.PDX_SB = sb;   // shared with extras.js (same logged-in session)
 let me = null, profile = null, channel = null, mode = 'login', tsId = null, tsToken = '';
 let bannedWordsCache = []; // lowercased phrases from banned_words
@@ -518,7 +519,7 @@ function nameFor(uid) {
 function rememberName(uid, name) { if (uid && name) nameCache.set(uid, name); }
 
 function mkMsg(m, cont) {
-  const row = mk('div', 'cmsg' + (m.user_id === me.id ? ' mine' : '') + (cont ? ' cont' : '') + (mentionsMe(m) ? ' ment' : '')); row.dataset.id = m.id;
+  const row = mk('div', 'cmsg' + (m.user_id === me.id ? ' mine' : '') + (cont ? ' cont' : '') + (mentionsMe(m) ? ' ment' : '')); row.dataset.id = m.id; if (m.user_id) row.dataset.uid = m.user_id;
   const top = mk('div', 'cmeta');
   const bl = userBadges.get(m.user_id) || [];
   bl.slice(0, 6).forEach(b => {
@@ -534,7 +535,7 @@ function mkMsg(m, cont) {
   const t = mk('span', 'ctime', fmtTime(m.created_at)); t.title = fmtFull(m.created_at); top.append(t);
   const act = mk('span', 'cact');
   const btn = (label, title, fn, html) => { const b = mk('button', ''); b.type = 'button'; b.title = title; if (html) b.innerHTML = label; else b.textContent = label; b.onclick = fn; act.append(b); };
-  btn('↩', 'Reply', () => startReply(m));
+  btn('↩', 'Reply', () => startReply(m)); btn('😀', 'Add reaction', () => openReactPicker(m, row));
   if (m.user_id !== me.id) { btn('<img src="/report-icon.png" alt="" width="14" height="14" class="chatactico">', 'Report this message', () => reportMsg(m), true); btn('⚑', 'Block this user', () => blockUser(m)); }
   if (m.user_id === me.id || profile.is_admin || profile.is_mod) btn('🗑', 'Delete this message', () => deleteMsg(m.id));
   if ((profile.is_admin || profile.is_mod) && m.user_id !== me.id) {
@@ -546,6 +547,7 @@ function mkMsg(m, cont) {
   }
   const who = m.username || nameFor(m.user_id) || 'user';
   const av = mk('span', 'cav'); av.setAttribute('aria-hidden', 'true'); av.dataset.initials = (who.trim()[0] || '?').toUpperCase();
+  try { if (window.PDX_ONLINE && window.PDX_ONLINE.has(String(m.user_id))) av.classList.add('online'); } catch {}
   const avUrl = userAvatars.get(m.user_id);
   if (avUrl) {
     const img = document.createElement('img');
@@ -573,6 +575,10 @@ function mkMsg(m, cont) {
   const tm = mk('time', 'ctimehov', fmtTime(m.created_at)); tm.title = fmtFull(m.created_at); act.prepend(tm);
   const main = mk('div', 'cmain'); main.append(top, quoteEl(m), bodyEl(m.body));
   row.append(av, main, act);
+  // reactions bar
+  const rb = mk('div', 'creacts'); rb.dataset.mid = String(m.id);
+  paintReacts(rb, m.id);
+  row.append(rb);
   return row;
 }
 /* light formatting: **bold**  *italic*  ~~strike~~  `code`  and @mentions (plain text only, never HTML) */
@@ -649,12 +655,13 @@ function render(stick) {
   log.replaceChildren(frag);
   if (stick === 'keep') log.scrollTop = prevT + (log.scrollHeight - prevH); else if (stick || atBottom) scrollEnd(); else log.scrollTop = prevT;
 }
-function addMsgs(list, stick) {
+async function addMsgs(list, stick) {
   list.forEach(m => { msgs.set(m.id, m); if (m.user_id && m.username) rememberName(m.user_id, m.username); });
   // Only numeric ids for oldest/pruning (ignore optimistic tmp_* keys)
   const nums = [...msgs.keys()].filter(k => typeof k === 'number' || (/^\d+$/.test(String(k))));
   while (nums.length > 600) { const first = Math.min(...nums); msgs.delete(first); nums.shift(); }
   oldestId = nums.length ? Math.min(...nums.map(Number)) : null;
+  await loadReacts([...msgs.keys()]);
   render(stick);
 }
 async function addLive(m) {
@@ -807,10 +814,37 @@ function subscribe() {
       const state = channel.presenceState() || {};
       const ids = Object.keys(state);
       const o = $('#chatOnline'); if (o) o.textContent = ids.length;
-      window.PDX_ONLINE = new Set(ids);
+      window.PDX_ONLINE = new Set(ids.map(String));
+      try {
+        document.querySelectorAll('#chatLog .cav').forEach(av => {
+          const row = av.closest('.cmsg');
+          // online class toggled via data-uid if present
+        });
+        document.querySelectorAll('#chatLog .cmsg').forEach(row => {
+          const av = row.querySelector('.cav');
+          if (!av) return;
+          // match by looking up username -> hard: store data-uid on row
+        });
+      } catch {}
       try { window.dispatchEvent(new CustomEvent('pdx:presence', { detail: { ids } })); } catch {}
+      // refresh dots without full re-render
+      try {
+        document.querySelectorAll('#chatLog .cmsg[data-uid]').forEach(row => {
+          const av = row.querySelector('.cav');
+          if (!av) return;
+          av.classList.toggle('online', window.PDX_ONLINE.has(String(row.dataset.uid)));
+        });
+      } catch {}
     })
     .on('broadcast', { event: 'typing' }, p => onTyping(p && p.payload))
+    .on('broadcast', { event: 'react' }, p => {
+      const x = p && p.payload; if (!x || !x.message_id) return;
+      if (!reacts.has(x.message_id)) reacts.set(x.message_id, new Map());
+      const map = reacts.get(x.message_id);
+      if (!map.has(x.emoji)) map.set(x.emoji, new Set());
+      if (x.on) map.get(x.emoji).add(x.user_id); else map.get(x.emoji).delete(x.user_id);
+      document.querySelectorAll('.creacts[data-mid="' + x.message_id + '"]').forEach(el => paintReacts(el, x.message_id));
+    })
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, p => addLive(p.new))
     .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, p => { if (msgs.delete(p.old.id)) render(); })
     .subscribe(st => { if (st === 'SUBSCRIBED' && me) { try { channel.track({ u: me.id, username: (profile && profile.username) || '' }); } catch {} } });
@@ -1190,6 +1224,92 @@ $('#cOlder').onclick = () => loadHistory(true);
 $('#cOut').onclick = () => sb.auth.signOut();
 
 /* ---------- chat upgrades: replies, emoji, @mention alerts, new-message pill ---------- */
+
+/* ---------- message reactions ---------- */
+const REACT_EMOJI = ['👍','❤️','🔥','😂','😮','🎉','💯','✨'];
+const reacts = new Map(); // message_id -> Map(emoji -> Set(user_id))
+let reactOK = true;
+
+async function loadReacts(ids) {
+  ids = [...new Set(ids.map(Number).filter(Boolean))];
+  if (!ids.length || !reactOK) return;
+  try {
+    const { data, error } = await sb.from('message_reactions').select('message_id,user_id,emoji').in('message_id', ids);
+    if (error) {
+      if (/does not exist|42P01|relation/i.test(error.message || '')) reactOK = false;
+      return;
+    }
+    (data || []).forEach(r => {
+      if (!reacts.has(r.message_id)) reacts.set(r.message_id, new Map());
+      const m = reacts.get(r.message_id);
+      if (!m.has(r.emoji)) m.set(r.emoji, new Set());
+      m.get(r.emoji).add(r.user_id);
+    });
+  } catch { reactOK = false; }
+}
+
+function paintReacts(el, mid) {
+  if (!el) return;
+  mid = Number(mid) || mid;
+  const map = reacts.get(mid) || new Map();
+  el.replaceChildren();
+  [...map.entries()].filter(([, s]) => s.size).forEach(([emoji, set]) => {
+    const b = mk('button', 'creact' + (me && set.has(me.id) ? ' on' : ''));
+    b.type = 'button';
+    b.title = [...set].length + ' reaction' + (set.size === 1 ? '' : 's');
+    b.textContent = emoji + ' ' + set.size;
+    b.onclick = e => { e.stopPropagation(); toggleReact(mid, emoji); };
+    el.append(b);
+  });
+}
+
+function openReactPicker(m, row) {
+  if (!me) return flash('Log in to react.', true);
+  let pop = row.querySelector('.creactpop');
+  if (pop) { pop.remove(); return; }
+  pop = mk('div', 'creactpop');
+  REACT_EMOJI.forEach(em => {
+    const b = mk('button', ''); b.type = 'button'; b.textContent = em;
+    b.onclick = e => { e.stopPropagation(); pop.remove(); toggleReact(m.id, em); };
+    pop.append(b);
+  });
+  row.style.position = 'relative';
+  row.append(pop);
+  const close = e => { if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('mousedown', close); } };
+  setTimeout(() => document.addEventListener('mousedown', close), 0);
+}
+
+async function toggleReact(mid, emoji) {
+  if (!me || !reactOK) {
+    if (!reactOK) flash('Run chat-reactions.sql in Supabase to enable reactions.', true);
+    return;
+  }
+  mid = Number(mid);
+  if (!reacts.has(mid)) reacts.set(mid, new Map());
+  const map = reacts.get(mid);
+  if (!map.has(emoji)) map.set(emoji, new Set());
+  const set = map.get(emoji);
+  const on = set.has(me.id);
+  if (on) {
+    set.delete(me.id);
+    try { await sb.from('message_reactions').delete().eq('message_id', mid).eq('user_id', me.id).eq('emoji', emoji); } catch {}
+  } else {
+    set.add(me.id);
+    try {
+      const { error } = await sb.from('message_reactions').upsert({ message_id: mid, user_id: me.id, emoji }, { onConflict: 'message_id,user_id,emoji' });
+      if (error) {
+        set.delete(me.id);
+        if (/does not exist|42P01/i.test(error.message || '')) { reactOK = false; flash('Run chat-reactions.sql in Supabase to enable reactions.', true); }
+        else flash(error.message, true);
+      }
+    } catch (e) { set.delete(me.id); }
+  }
+  document.querySelectorAll('.creacts[data-mid="' + mid + '"]').forEach(el => paintReacts(el, mid));
+  // live broadcast so others see without refresh
+  try { if (channel && channel.state === 'joined') channel.send({ type: 'broadcast', event: 'react', payload: { message_id: mid, user_id: me.id, emoji, on: !on } }); } catch {}
+}
+
+
 function startReply(m) {
   replyTo = { id: m.id, username: m.username, body: m.body };
   const b = $('#chatReply'); b.replaceChildren();
@@ -1199,6 +1319,81 @@ function startReply(m) {
 }
 function clearReply() { replyTo = null; const b = $('#chatReply'); if (b) { b.hidden = true; b.replaceChildren(); } }
 $('#cText').addEventListener('keydown', e => { if (e.key === 'Escape') { clearReply(); } });
+
+/* ---------- @mention autocomplete ---------- */
+(function mentionAC() {
+  const box = document.createElement('div');
+  box.id = 'mentionAC';
+  box.className = 'mentionAC';
+  box.hidden = true;
+  const foot = document.querySelector('.chatsend') || document.querySelector('#chatSend');
+  if (foot && foot.parentNode) foot.parentNode.insertBefore(box, foot);
+  else return;
+
+  const namesFromChat = () => {
+    const s = new Set();
+    msgs.forEach(m => { if (m.username) s.add(m.username); });
+    try {
+      if (window.PDX_ONLINE && channel) {
+        const st = channel.presenceState() || {};
+        Object.values(st).forEach(arr => (arr || []).forEach(p => { if (p.username) s.add(p.username); }));
+      }
+    } catch {}
+    if (profile && profile.username) s.delete(profile.username);
+    return [...s].sort((a, b) => a.localeCompare(b));
+  };
+
+  let active = -1, list = [];
+  function hide() { box.hidden = true; box.replaceChildren(); active = -1; list = []; }
+
+  function show(filter) {
+    list = namesFromChat().filter(n => n.toLowerCase().startsWith(filter.toLowerCase())).slice(0, 8);
+    if (!list.length) return hide();
+    box.hidden = false;
+    box.replaceChildren(...list.map((n, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'macItem' + (i === active ? ' on' : '');
+      b.textContent = '@' + n;
+      b.onmousedown = e => { e.preventDefault(); insertMention(n); };
+      return b;
+    }));
+  }
+
+  function insertMention(name) {
+    const inp = document.getElementById('cText');
+    if (!inp) return;
+    const v = inp.value;
+    const caret = inp.selectionStart || v.length;
+    const left = v.slice(0, caret);
+    const right = v.slice(caret);
+    const m = left.match(/@([A-Za-z0-9_]{0,24})$/);
+    if (!m) return hide();
+    const start = caret - m[0].length;
+    inp.value = v.slice(0, start) + '@' + name + ' ' + right;
+    const pos = start + name.length + 2;
+    inp.setSelectionRange(pos, pos);
+    inp.focus();
+    hide();
+    inp.dispatchEvent(new Event('input'));
+  }
+
+  document.getElementById('cText')?.addEventListener('input', e => {
+    const inp = e.target;
+    const left = inp.value.slice(0, inp.selectionStart || 0);
+    const m = left.match(/@([A-Za-z0-9_]{0,24})$/);
+    if (m) { active = 0; show(m[1]); } else hide();
+  });
+  document.getElementById('cText')?.addEventListener('keydown', e => {
+    if (box.hidden) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); active = Math.min(list.length - 1, active + 1); show(list[0] ? (document.getElementById('cText').value.match(/@([A-Za-z0-9_]*)$/) || ['',''])[1] : ''); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(0, active - 1); }
+    else if (e.key === 'Enter' || e.key === 'Tab') {
+      if (list[active]) { e.preventDefault(); insertMention(list[active]); }
+    } else if (e.key === 'Escape') hide();
+  });
+})();
+
 
 /* @mention alerts: sound always (if enabled), desktop notification when the tab is in the background */
 const alertsOn = true; let actx = null;   // mention alerts can't be switched off
