@@ -1,3 +1,12 @@
+
+/* Discord invite button — uses POKEDEX_CONFIG.DISCORD_INVITE when set */
+(function wireDiscordBtn() {
+  const a = document.getElementById('discordBtn');
+  if (!a) return;
+  const url = (window.POKEDEX_CONFIG && window.POKEDEX_CONFIG.DISCORD_INVITE) || a.getAttribute('href') || '';
+  if (url) a.href = url;
+  a.hidden = !url;
+})();
 /* features.js — badges (milestone + custom), trade cost calculator, match alerts, 🔔 inbox + push notifications,
    event auto-fill extras, admin Insights (analytics, moderation, badge manager, settings) and the donation goal bar.
    Needs supabase/features.sql (run after setup.sql). Everything shows a "run features.sql" notice instead of breaking if it isn't set up.
@@ -299,15 +308,45 @@ function ensureCalc() {
   const box = document.createElement('div'); box.id = 'fCalc'; box.className = 'panel fcalc';
   box.innerHTML = `<div class="xhead"><div><b>💫 Trading costs</b><div class="muted">Stardust each trainer pays at trade time.</div></div></div>
     <div class="fcLayout">
-      <div class="fcTiers" role="table" aria-label="Trading stardust costs">
-        <div class="fcTierHead" role="row">
-          <span>Friendship</span><span>Regular</span><span>Special</span><span>New</span><span>Legendary</span>
-        </div>
-        <div class="fcTier" role="row"><span class="fcName">${fcDots(1)}Good</span><span>100</span><span>20k</span><span>20k</span><span>1M</span></div>
-        <div class="fcTier" role="row"><span class="fcName">${fcDots(2)}Great</span><span>100</span><span>16k</span><span>16k</span><span>800k</span></div>
-        <div class="fcTier" role="row"><span class="fcName">${fcDots(3)}Ultra</span><span>100</span><span>1.6k</span><span>1.6k</span><span>80k</span></div>
-        <div class="fcTier fcBest" role="row"><span class="fcName">${fcDots(4)}Best</span><span>100</span><span>800</span><span>800</span><span>40k</span></div>
+      <div class="fcTiers">
+        <table class="fcTable" aria-label="Trading stardust costs">
+          <thead>
+            <tr>
+              <th scope="col">Friendship</th>
+              <th scope="col">Regular</th>
+              <th scope="col">Special</th>
+              <th scope="col">New</th>
+              <th scope="col">Legendary</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><span class="fcName">${fcDots(1)}Good</span></th><td>100</td><td>20k</td><td>20k</td><td>1M</td></tr>
+            <tr><th scope="row"><span class="fcName">${fcDots(2)}Great</span></th><td>100</td><td>16k</td><td>16k</td><td>800k</td></tr>
+            <tr><th scope="row"><span class="fcName">${fcDots(3)}Ultra</span></th><td>100</td><td>1.6k</td><td>1.6k</td><td>80k</td></tr>
+            <tr class="fcBest"><th scope="row"><span class="fcName">${fcDots(4)}Best</span></th><td>100</td><td>800</td><td>800</td><td>40k</td></tr>
+          </tbody>
+        </table>
         <p class="fcNote">Special covers shiny, shadow, purified, costume, and legendaries already in the dex. In-game always shows the exact cost.</p>
+      </div>
+      <div class="fcTiers fcBonusBox">
+        <table class="fcTable fcBonus" aria-label="Friendship bonuses">
+          <thead>
+            <tr>
+              <th scope="col">Friendship</th>
+              <th scope="col">Days</th>
+              <th scope="col">Level XP</th>
+              <th scope="col">Candy XL</th>
+              <th scope="col">Premier Balls</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><span class="fcName">${fcDots(1)}Good</span></th><td>1</td><td>3,000</td><td>2%</td><td>1</td></tr>
+            <tr><th scope="row"><span class="fcName">${fcDots(2)}Great</span></th><td>7</td><td>10,000</td><td>5%</td><td>2</td></tr>
+            <tr><th scope="row"><span class="fcName">${fcDots(3)}Ultra</span></th><td>30</td><td>50,000</td><td>7%</td><td>3</td></tr>
+            <tr class="fcBest"><th scope="row"><span class="fcName">${fcDots(4)}Best</span></th><td>90</td><td>100,000</td><td>10%</td><td>4</td></tr>
+          </tbody>
+        </table>
+        <p class="fcNote">Premier Balls are for raid trades / lucky trades context in-game; XP is awarded when the friendship level is reached.</p>
       </div>
     </div>`;
   bar.before(box);
@@ -346,6 +385,9 @@ async function scanMatches(manual) {
         showSystemNotification('🤝 Trade match with ' + m.r.username, body, '?view=trade');
       });
       if (fresh.length > 3) toast(`…and ${fresh.length - 3} more trade matches.`, 6000);
+        try { window.dispatchEvent(new CustomEvent('pdx:matches', { detail: { count: fresh.length } })); } catch {}
+        // refresh Matches tab badge
+        try { if (window.findMatches) window.findMatches(true); } catch {}
       const week = Math.floor(Date.now() / 6048e5);
       await sb().from('notifications').upsert(fresh.slice(0, 10).map(m => ({ user_id: user.id, kind: 'match', title: 'Trade match with ' + m.r.username, body: (m.give.length ? m.give.length + ' you want' : '') + (m.give.length && m.take.length ? ' · ' : '') + (m.take.length ? m.take.length + ' they want' : ''), url: '?view=trade', dedupe_key: `match:${m.r.user_id}:${week}` })), { onConflict: 'user_id,dedupe_key', ignoreDuplicates: true });
       loadNotifs();
