@@ -297,7 +297,7 @@ function fcDots(filled) {
 function ensureCalc() {
   const bar = $('#tradeView .tradebar'); if (!bar || $('#fCalc')) return;
   const box = document.createElement('div'); box.id = 'fCalc'; box.className = 'panel fcalc';
-  box.innerHTML = `<div class="xhead"><div><b>💫 Trading costs</b><div class="muted">Stardust each trainer pays at trade time. Tap the chart to enlarge.</div></div></div>
+  box.innerHTML = `<div class="xhead"><div><b>💫 Trading costs</b><div class="muted">Stardust each trainer pays at trade time.</div></div></div>
     <div class="fcLayout">
       <div class="fcTiers" role="table" aria-label="Trading stardust costs">
         <div class="fcTierHead" role="row">
@@ -309,19 +309,9 @@ function ensureCalc() {
         <div class="fcTier fcBest" role="row"><span class="fcName">${fcDots(4)}Best</span><span>100</span><span>800</span><span>800</span><span>40k</span></div>
         <p class="fcNote">Special covers shiny, shadow, purified, costume, and legendaries already in the dex. In-game always shows the exact cost.</p>
       </div>
-      <button type="button" class="fczoom" data-zoom="trade" title="View official chart" aria-label="Enlarge the trading cost chart">
-        <img src="/trade-cost-chart.png?v=2" width="1136" height="1064" loading="lazy" decoding="async" alt="Pokémon GO trading costs chart">
-        <span class="fczoomhint">Official chart · enlarge</span>
-      </button>
     </div>`;
   bar.before(box);
 }
-
-document.addEventListener('click', e => {
-  if (!e.target.closest('[data-zoom="trade"]')) return;
-  const m = modal('<img class="fczoomimg" src="/trade-cost-chart.png?v=2" alt="Pokémon GO trading costs chart">', 'fzoom');
-  if (m) m.addEventListener('click', () => closeModal());
-});
 
 /* =====================================================================================================
    4. MATCH ALERTS (Trading tab) — finds new two-way (or any) matches in the background and tells you

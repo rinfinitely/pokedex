@@ -2684,7 +2684,7 @@ button.primary:hover { filter: brightness(1.08) }
 #fCalc.panel { padding: 16px 18px 18px; }
 #fCalc .fcLayout {
   display: grid;
-  grid-template-columns: 1.2fr 0.9fr;
+  grid-template-columns: 1fr;
   gap: 14px;
   margin-top: 12px;
   align-items: stretch;
@@ -2703,10 +2703,11 @@ button.primary:hover { filter: brightness(1.08) }
 #fCalc .fcTierHead,
 #fCalc .fcTier {
   display: grid;
-  grid-template-columns: 1.3fr repeat(4, 1fr);
+  grid-template-columns: max-content repeat(4, minmax(0, 1fr));
+  column-gap: 12px;
   gap: 6px;
   align-items: center;
-  padding: 11px 14px;
+  padding: 11px 16px 11px 14px;
 }
 #fCalc .fcTierHead {
   background: #121a27;
