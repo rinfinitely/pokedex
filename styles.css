@@ -2717,6 +2717,7 @@ button.primary:hover { filter: brightness(1.08) }
   letter-spacing: .05em;
   border-bottom: 1px solid #1c2736;
 }
+#fCalc .fcTierHead > span:not(:first-child) { text-align: center; }
 #fCalc .fcTier {
   border-bottom: 1px solid #152033;
   color: #e8eef6;
@@ -2730,10 +2731,18 @@ button.primary:hover { filter: brightness(1.08) }
   display: inline-flex; align-items: center; gap: 8px;
   color: #f1f5f9; font-weight: 700;
 }
-#fCalc .fcName i {
-  font-style: normal; color: #fbbf24; letter-spacing: 1px; font-size: 11px;
+#fCalc .fcDots {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-style: normal;
+}
+#fCalc .fcDot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: transparent;
+  border: 1.5px solid #fbbf24;
+  box-sizing: border-box;
   opacity: .95;
 }
+#fCalc .fcDot.on { background: #fbbf24; }
 #fCalc .fcBest { background: linear-gradient(90deg, rgba(251,191,36,.08), transparent); }
 #fCalc .fcBest > span:not(.fcName) { color: #fde68a; }
 #fCalc .fcNote {
@@ -2759,6 +2768,7 @@ button.primary:hover { filter: brightness(1.08) }
   transition: transform .25s ease;
 }
 #fCalc .fczoom:hover img { transform: scale(1.03); }
+
 #fCalc .fczoomhint {
   position: absolute; left: 10px; bottom: 10px;
   background: rgba(0,0,0,.72);

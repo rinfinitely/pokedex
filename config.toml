@@ -1,0 +1,7 @@
+# Pinned to the live pokedex.world project — do not switch to another ref
+project_id = "fxdyjlfplvxkjlfmlclo"
+
+[api]
+enabled = true
+
+[functions]

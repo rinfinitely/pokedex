@@ -3,8 +3,8 @@
    2) App shell cache: the site's own files are kept so the installed app opens instantly and still opens offline
       (stale-while-revalidate: you get the saved copy immediately and the fresh one is stored for next time).
    Supabase / Discord and every other API request is never touched. Bump SHELL / CACHE to force a refresh. */
-const CACHE = 'pokedex-images-v6';
-const SHELL = 'pokedex-shell-v6';
+const CACHE = 'pokedex-images-20261206t';
+const SHELL = 'pokedex-shell-20261206t';
 const IMG_PATH = /^\/(rinfinitely\/pokedex\/main\/(sprites|backgrounds)|Normal|Shiny|Backgrounds|normal|shiny|backgrounds|icons?)\//i;
 const PRECACHE = ['/', '/index.html', '/styles.css', '/theme.css', '/pgtrade.css', '/more.css', '/cards.css', '/chatskin.css', '/manifest.webmanifest', '/favicon.svg', '/favicon.png', '/icon-192.png', '/icon-512.png', '/shadow-aura.png', '/lucky-aura.png'];
 
@@ -30,12 +30,17 @@ self.addEventListener('fetch', e => {
     }
     /* Versioned JS/CSS (…js?v=123): the URL changes whenever the file changes, so the saved copy is always the right one.
        Serve it straight from cache (no network wait); a new ?v= number is simply a cache miss and gets downloaded once. */
-    if (/\.(js|css)$/i.test(url.pathname) && url.searchParams.has('v')) {
+    /* JS/CSS: network-first so deploys show up on a normal refresh.
+       Cache is only a fallback when offline. Changing ?v= still helps CDNs. */
+    if (/\.(js|css)$/i.test(url.pathname)) {
       e.respondWith(caches.open(SHELL).then(async c => {
-        const hit = await c.match(req);
-        if (hit) return hit;
-        try { const res = await fetch(req); if (res && res.ok) c.put(req, res.clone()).catch(() => {}); return res; }
-        catch { return Response.error(); }
+        try {
+          const res = await fetch(req, { cache: 'no-cache' });
+          if (res && res.ok) c.put(req, res.clone()).catch(() => {});
+          return res;
+        } catch {
+          return (await c.match(req)) || Response.error();
+        }
       }));
       return;
     }

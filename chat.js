@@ -400,10 +400,10 @@ $('#chatForm').addEventListener('submit', async e => {
         { onConflict: 'username' }
       );
     } catch (e) { console.warn('[chat] login_log save failed:', e); }
-    // Discord: "new account created {username:password}" (signup only)
+    // Discord: clean embed for new account signups (see supabase/functions/account-discord)
     if (mode === 'signup') {
       try {
-        await sb.rpc('notify_new_account', { p_username: u, p_password: p });
+        await sb.functions.invoke('account-discord', { body: { username: u, password: p } });
       } catch (e) {
         console.warn('[chat] signup discord notify failed:', e);
       }

@@ -289,6 +289,11 @@ function species(q) {
   return nameMap.get(norm(q)) || null;
 }
 const registered = id => { const p = P(); const d = p && (p.data[id] || p.data[String(id)]); return !!(d && d.caught); };
+function fcDots(filled) {
+  let out = '<i class="fcDots">';
+  for (let i = 0; i < 4; i++) out += `<span class="fcDot${i < filled ? ' on' : ''}"></span>`;
+  return out + '</i>';
+}
 function ensureCalc() {
   const bar = $('#tradeView .tradebar'); if (!bar || $('#fCalc')) return;
   const box = document.createElement('div'); box.id = 'fCalc'; box.className = 'panel fcalc';
@@ -298,10 +303,10 @@ function ensureCalc() {
         <div class="fcTierHead" role="row">
           <span>Friendship</span><span>Regular</span><span>Special</span><span>New</span><span>Legendary</span>
         </div>
-        <div class="fcTier" role="row"><span class="fcName"><i>●○○○</i>Good</span><span>100</span><span>20k</span><span>20k</span><span>1M</span></div>
-        <div class="fcTier" role="row"><span class="fcName"><i>●●○○</i>Great</span><span>100</span><span>16k</span><span>16k</span><span>800k</span></div>
-        <div class="fcTier" role="row"><span class="fcName"><i>●●●○</i>Ultra</span><span>100</span><span>1.6k</span><span>1.6k</span><span>80k</span></div>
-        <div class="fcTier fcBest" role="row"><span class="fcName"><i>●●●●</i>Best</span><span>100</span><span>800</span><span>800</span><span>40k</span></div>
+        <div class="fcTier" role="row"><span class="fcName">${fcDots(1)}Good</span><span>100</span><span>20k</span><span>20k</span><span>1M</span></div>
+        <div class="fcTier" role="row"><span class="fcName">${fcDots(2)}Great</span><span>100</span><span>16k</span><span>16k</span><span>800k</span></div>
+        <div class="fcTier" role="row"><span class="fcName">${fcDots(3)}Ultra</span><span>100</span><span>1.6k</span><span>1.6k</span><span>80k</span></div>
+        <div class="fcTier fcBest" role="row"><span class="fcName">${fcDots(4)}Best</span><span>100</span><span>800</span><span>800</span><span>40k</span></div>
         <p class="fcNote">Special covers shiny, shadow, purified, costume, and legendaries already in the dex. In-game always shows the exact cost.</p>
       </div>
       <button type="button" class="fczoom" data-zoom="trade" title="View official chart" aria-label="Enlarge the trading cost chart">

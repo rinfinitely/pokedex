@@ -1118,5 +1118,5 @@ async function init(){
 stats();console.log('[perf] initial stats done',Math.round(performance.now())+'ms');
 init();
 // Image cache (needs the site to be served over http/https)
-if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{})});
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js?v=20261206t').catch(()=>{})});
 })();
