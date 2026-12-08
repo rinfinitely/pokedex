@@ -70,8 +70,48 @@
  </div>
 </div></div>
 <script src="/config.js?v=20261206y"></script><script src="/i18n.js?v=20261207a"></script><script src="/data.js?v=20261206t"></script><script src="/app.js?v=20261206t"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+/* Loads supabase-js with a time limit + backup CDN, then the rest of the app scripts in order.
+   (A plain <script src=cdn> blocks the whole page forever if that CDN stalls: endless spinner, chat/staff never start.) */
+(function () {
+  var libs = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js', 'https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'];
+  var rest = [
+  "/chat.js?v=20261206aa",
+  "/extras.js?v=20261206ac",
+  "/features.js?v=20261206y",
+  "/more.js?v=20261206t",
+  "/pack20.js?v=20261206ag",
+  "/pack-next.js?v=20261206ah",
+  "/trader.js?v=20261207a",
+  "/shop.js?v=20261207a",
+  "/offline.js?v=20261207a",
+  "/background.js?v=20261206t"
+];
+  var add = document.addEventListener;
+  /* these scripts now run after the page is parsed: run their DOMContentLoaded handlers right away instead of never */
+  document.addEventListener = function (t, fn, o) {
+    if (t === 'DOMContentLoaded' && document.readyState !== 'loading') { setTimeout(function () { try { fn.call(document, new Event('DOMContentLoaded')); } catch (e) { console.error(e); } }, 0); return; }
+    return add.apply(this, arguments);
+  };
+  function load(src, ms, cb) {
+    var s = document.createElement('script'), done = false, t;
+    function fin(ok) { if (done) return; done = true; clearTimeout(t); cb(ok); }
+    s.async = false; s.src = src; s.onload = function () { fin(true); }; s.onerror = function () { fin(false); };
+    t = setTimeout(function () { console.warn('[loader] timed out:', src); fin(false); }, ms);
+    document.head.appendChild(s);
+  }
+  function runRest(i) {
+    if (i >= rest.length) { document.addEventListener = add; return; }
+    load(rest[i], 15000, function () { runRest(i + 1); });
+  }
+  function lib(i) {
+    if (window.supabase || i >= libs.length) return runRest(0);
+    load(libs[i], 6000, function () { lib(i + 1); });
+  }
+  lib(0);
+})();
+</script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
-<script src="/chat.js?v=20261206aa"></script><script src="/extras.js?v=20261206ac"></script><script src="/features.js?v=20261206y"></script><script src="/more.js?v=20261206t"></script><script src="/nextbatch.js?v=20261206z"></script><script src="/regionals.js?v=20261206ab"></script><script src="/profile-meta.js?v=20261206ab"></script><script src="/ux-polish.js?v=20261206ac"></script><script src="/site-extras.js?v=20261206ad"></script><script src="/accounts-tools.js?v=20261206ae"></script><script src="/go-tools.js?v=20261206af"></script><script src="/pack20.js?v=20261206ag"></script><script src="/pack-next.js?v=20261206ah"></script><script src="/trader.js?v=20261207a"></script><script src="/shop.js?v=20261207a"></script><script src="/offline.js?v=20261207a"></script>
-<script src="/background.js?v=20261206t"></script>
+
+
 </body></html>
