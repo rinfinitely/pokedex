@@ -1742,30 +1742,7 @@ body[data-view=trade] .dexonly {
 }
 
 @media(max-width: 650px) {
-    .discordbtn {
-    flex: none;
-    color: #fff;
-    background: #5865F2;
-    font-weight: 700;
-    font-size: 15px;
-    letter-spacing: .2px;
-    padding: 12px 18px;
-    border-radius: 14px;
-    border: 1px solid #7289da;
-    text-decoration: none;
-    white-space: nowrap;
-    box-shadow: 0 6px 18px #5865F255;
-    transition: transform .15s, box-shadow .15s, filter .15s;
-}
-.discordbtn:hover {
-    transform: translateY(-1px);
-    filter: brightness(1.08);
-    box-shadow: 0 8px 24px #5865F288;
-}
-@media (max-width: 650px) {
-    .discordbtn { font-size: 12px; padding: 8px 11px; }
-}
-.donate {
+    .donate {
         font-size:12px;
         padding: 8px 11px
     }

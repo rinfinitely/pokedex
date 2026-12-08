@@ -236,7 +236,18 @@ if (!window.supabase || !window.supabase.createClient) {
   $('#chatAuth').innerHTML = '<p class="chaterr">Chat could not load (the Supabase library was blocked). Refresh the page or try again later.</p>';
   return;
 }
-const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY);
+/* A request that never answers used to leave startChat() waiting forever (no profile, so no staff tab). Time REST/auth calls out,
+   and don't let a stuck cross-tab auth lock block them. */
+const sbFetch = (url, opts = {}) => {
+  if (!/\/(rest|auth)\/v1\//.test(String(url))) return fetch(url, opts);
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 15000);
+  if (opts.signal) { if (opts.signal.aborted) ac.abort(); else opts.signal.addEventListener('abort', () => ac.abort(), { once: true }); }
+  return fetch(url, { ...opts, signal: ac.signal }).finally(() => clearTimeout(t));
+};
+const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY, {
+  global: { fetch: sbFetch },
+  auth: { lock: async (name, acquireTimeout, fn) => await fn() }
+});
 window.__pdxSb = sb; window.PDX_SB = sb;
 window.PDX_SB = sb;   // shared with extras.js (same logged-in session)
 let me = null, profile = null, channel = null, mode = 'login', tsId = null, tsToken = '';

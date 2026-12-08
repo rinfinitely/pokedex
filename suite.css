@@ -85,3 +85,28 @@ body[data-skin]{background-image:none;background-color:var(--bg)}
 .offRow.small{font-size:12px}.offSheet .small{font-size:12px}
 .offProg{margin:10px 0}
 body.is-offline [data-needs-net]{opacity:.45;pointer-events:none}
+
+/* ---- Header buttons: Discord matches the Support (Patreon) button, in Discord colours ---- */
+header .donate, header .discordbtn {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  font-weight: 700; font-size: 16px; letter-spacing: .2px; line-height: 1.2;
+  padding: 13px 24px !important; border-radius: 10px !important; text-decoration: none !important; white-space: nowrap;
+  text-shadow: none !important; box-shadow: none !important; transform: none; filter: none;
+  transition: background .15s, border-color .15s;
+}
+header .discordbtn, header a#discordBtn {
+  background: #5865F2 !important; border: 1px solid #5865F2 !important; color: #fff !important;
+}
+header .discordbtn:hover, header a#discordBtn:hover {
+  background: color-mix(in srgb, #5865F2 85%, #fff) !important; border-color: transparent !important; transform: none; filter: none;
+}
+header .discordbtn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 900px) {
+  header .donate, header .discordbtn { font-size: 12px !important; padding: 7px 10px !important; }
+}
+
+/* ---- Chat: keep it below the header at every width so the bell + Support button are never covered ---- */
+@media (min-width: 901px) {
+  #chat:not(.min) { top: var(--chat-top, 78px) !important; }
+  header { z-index: 80 !important; }
+}

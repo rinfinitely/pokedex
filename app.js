@@ -173,9 +173,12 @@ const spriteFile=(stem,sh)=>encodeURIComponent(realStem(stem)+(sh?'.s':'')+'.ico
 const spriteSrc=(stem,sh)=>spriteDirs(stem,sh)[0]+spriteFile(stem,sh);
 const spriteSrcFb=(stem,sh)=>spriteDirs(stem,sh).slice(1).map(d=>d+spriteFile(stem,sh)); // other folders only, same file name: a shiny never falls back to the base (non-.s) sprite
 // ---- Preloader: pulls every image into the browser cache in the background (current tab first) so tabs/search/picker show instantly.
-const PRELOAD=true, WARM_CONC=12;
+const PRELOAD=true, WARM_CONC=6;
+let WARM_READY=false;   // don't start background sprite downloads until the page itself is done loading (they used to compete with it)
+const warmStart=()=>setTimeout(()=>{WARM_READY=true;warmPump()},2500);
+if(document.readyState==='complete')warmStart();else window.addEventListener('load',warmStart,{once:true});
 const WARM_SEEN=new Set(); let warmQ=[], warmRun=0;
-function warmPump(){while(warmRun<WARM_CONC&&warmQ.length){const u=warmQ.shift();warmRun++;const im=new Image(),done=()=>{warmRun--;warmPump()};im.referrerPolicy='no-referrer';im.decoding='async';try{im.fetchPriority='low'}catch{}im.onload=im.onerror=done;im.src=u}}
+function warmPump(){if(!WARM_READY)return;while(warmRun<WARM_CONC&&warmQ.length){const u=warmQ.shift();warmRun++;const im=new Image(),done=()=>{warmRun--;warmPump()};im.referrerPolicy='no-referrer';im.decoding='async';try{im.fetchPriority='low'}catch{}im.onload=im.onerror=done;im.src=u}}
 function warmAdd(urls,front){if(!PRELOAD||(navigator.connection&&navigator.connection.saveData))return;
  const queued=front?new Set(warmQ):null,add=[];
  for(const u of urls){if(!u)continue;if(!WARM_SEEN.has(u)){WARM_SEEN.add(u);add.push(u)}else if(front&&queued.has(u))add.push(u)}   // front: also pull already-queued images to the head
@@ -1136,6 +1139,7 @@ window.addEventListener('load', syncChatTop);
 document.addEventListener('DOMContentLoaded', syncChatTop);
 setTimeout(syncChatTop, 0);
 setTimeout(syncChatTop, 400);
+try{const hh=document.querySelector('header');if(hh&&window.ResizeObserver)new ResizeObserver(syncChatTop).observe(hh)}catch{}
 
 init();
 // Image cache (needs the site to be served over http/https)

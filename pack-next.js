@@ -115,7 +115,8 @@ function paintNoteMarkers() {
       b.onclick = e => { e.stopPropagation(); openNoteFor(id); };
       c.appendChild(b);
     }
-    b.textContent = all[id] ? '📝' : '＋';
+    const want = all[id] ? '📝' : '＋';
+    if (b.textContent !== want) b.textContent = want;
     b.classList.toggle('has', !!all[id]);
   });
 }
@@ -213,7 +214,9 @@ function applyMissingFirst() {
       !!c.querySelector('input[type=checkbox]:checked');
     (on ? have : miss).push(c);
   });
-  miss.concat(have).forEach(c => grid.appendChild(c));
+  const ordered = miss.concat(have);
+  if (ordered.every((c, i) => c === cards[i])) return;
+  ordered.forEach(c => grid.appendChild(c));
 }
 function toggleMissingFirst() {
   store.set('pdx.missingFirst', store.get('pdx.missingFirst') === '1' ? '0' : '1');
