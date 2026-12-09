@@ -136,3 +136,6 @@ header .discordbtn:focus-visible, header .donate:focus-visible { outline: 2px so
   }
   body.haschat.compactChat:not(.chatmin) header { padding-right: 314px !important; }
 }
+
+/* ---- Header clean-up: keep only OLED, Missing-first and Sound. The rest of the toggle pills are hidden. ---- */
+#uxFocus, #uxMotion, #uxOneHand, #uxBigTap, #uxCB, #uxGlow, #uxDm, #uxRel, #uxCompact, #uxSticky { display: none !important; }
