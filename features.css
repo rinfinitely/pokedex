@@ -1046,7 +1046,43 @@ body.season-summer {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
-  align-items: flex-start;
+  align-items: stretch;
 }
-.fcLayout > * { flex: 1 1 280px; min-width: 0; }
-.fcInteractive { margin: 0 !important; }
+.fcLayout > * {
+  flex: 1 1 300px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.fcLayout .fcTiers,
+.fcLayout .fcInteractive {
+  margin: 0 !important;
+  height: 100%;
+  background: var(--panel2, #0a0a0a) !important;
+  border: 1px solid var(--line, #1a1a1a) !important;
+  border-radius: 14px !important;
+  padding: 14px 16px !important;
+  box-sizing: border-box;
+}
+.fcLayout .fcInteractive.panel {
+  background: var(--panel2, #0a0a0a) !important;
+  border: 1px solid var(--line, #1a1a1a) !important;
+  box-shadow: none !important;
+}
+.fcLayout .fcInteractive .xhead { margin-bottom: 10px; }
+.fcLayout .fcCalcForm { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+.fcLayout .fcResult {
+  margin-top: auto;
+  background: rgba(58,166,196,.12);
+  border: 1px solid rgba(58,166,196,.25);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.fcalc.panel {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.fcalc > .xhead { margin-bottom: 12px; padding: 0 2px; }

@@ -5,7 +5,6 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const DEX_KEY = 'goPokedexTracker.v1';
 const SEARCH_KEY = 'pdx.recentSearches';
-const DATES_KEY = 'pdx.dates'; // { accountId: { speciesId: { caught?: iso, shiny?: iso } } }
 
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -82,69 +81,16 @@ function ensureCompactBtn() {
 
 function activeId() { return 'main'; }
 
-/* ========== Date stamps ========== */
-function datesMap() {
-  const all = store.json(DATES_KEY, {});
-  const id = activeId();
-  if (!all[id]) all[id] = {};
-  return { all, map: all[id], id };
-}
-function stampDate(speciesId, kind) {
-  const { all, map, id } = datesMap();
-  if (!map[speciesId]) map[speciesId] = {};
-  if (!map[speciesId][kind]) map[speciesId][kind] = new Date().toISOString().slice(0, 10);
-  all[id] = map;
-  store.save(DATES_KEY, all);
-}
-function paintDates() {
-  const { map } = datesMap();
-  document.querySelectorAll('#grid .card').forEach(c => {
-    const id = +(c.dataset.id || 0);
-    if (!id || !map[id]) return;
-    let el = c.querySelector('.dateStamp');
-    if (!el) {
-      el = document.createElement('div');
-      el.className = 'dateStamp';
-      c.appendChild(el);
-    }
-    const bits = [];
-    if (map[id].caught) bits.push('✓ ' + map[id].caught);
-    if (map[id].shiny) bits.push('✨ ' + map[id].shiny);
-    el.textContent = bits.join(' · ');
-  });
-}
-// When a checkbox-like toggle happens on cards, stamp dates
-document.addEventListener('change', e => {
-  const t = e.target;
-  if (!t || !t.closest) return;
-  const card = t.closest('#grid .card');
-  if (!card) return;
-  const id = +(card.dataset.id || 0);
-  if (!id) return;
-  // Heuristic: if checked, stamp
-  if (t.type === 'checkbox' && t.checked) {
-    const lab = (t.name || t.className || t.id || '').toLowerCase();
-    if (/shiny/.test(lab)) stampDate(id, 'shiny');
-    else stampDate(id, 'caught');
-    paintDates();
-  }
-});
-document.addEventListener('pdx:dex', () => {
-  setTimeout(() => { paintDates(); }, 80);
-});
-
 /* boot */
 document.addEventListener('DOMContentLoaded', () => {
   bindSearch();
   applyCompact();
-  setTimeout(ensureCompactBtn, 600);
+  setTimeout(ensureCompactBtn, 0);
 });
-setTimeout(() => { bindSearch(); applyCompact(); ensureCompactBtn(); paintDates(); }, 1200);
-setTimeout(() => { paintDates(); bindSearch(); }, 3000);
+setTimeout(() => { bindSearch(); applyCompact(); ensureCompactBtn(); }, 0);
+setTimeout(() => { bindSearch(); }, 0);
 
 const mo = new MutationObserver(() => {
-
-  paintDates();
   bindSearch();
   ensureCompactBtn();
 });

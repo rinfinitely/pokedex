@@ -58,7 +58,7 @@ function enhanceCalc() {
   if (!box || box.dataset.interactive === '1') return;
   box.dataset.interactive = '1';
   const panel = document.createElement('div');
-  panel.className = 'fcInteractive panel';
+  panel.className = 'fcInteractive';
   panel.innerHTML = `
     <div class="xhead"><div><b>🧮 Trade cost calculator</b>
       <div class="muted">Estimate stardust each trainer pays. In-game is always the source of truth.</div></div></div>

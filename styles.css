@@ -3096,12 +3096,6 @@ body.season-summer { --cyan: #38bdf8; --accent: #0ea5e9; }
 
 /* Multi-account + pins + recent search + compact chat */
 .card { position: relative; }
-.dateStamp {
-  position: absolute; left: 6px; bottom: 4px;
-  font-size: 9px; color: var(--muted); opacity: .85;
-  pointer-events: none; max-width: 90%;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
 .recentSearches {
   display: flex; flex-wrap: wrap; gap: 4px;
   margin-top: 6px;
@@ -3269,3 +3263,5 @@ body.oled, body.oled header { background: #000 !important; }
 }
 .xpPill .xpBar i { display: block; height: 100%; background: linear-gradient(90deg, #3aa6c4, #62d9ef); }
 
+
+.dateStamp { display: none !important; }

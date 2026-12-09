@@ -360,7 +360,7 @@ function ensureNav() {
   }
 }
 document.addEventListener('DOMContentLoaded', () => { ensureNav(); });
-setTimeout(() => { ensureNav(); applyMissingFirst(); }, 900);
+setTimeout(() => { ensureNav(); applyMissingFirst(); }, 0);
 
 const mo = new MutationObserver(() => {
   ensureNav();

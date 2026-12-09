@@ -281,7 +281,7 @@ function tabTotals(tabs){let tot=0,own=0;const per={};const keep=active;try{if(p
  for(const t of (tabs||[keep])){active=t;
   const key=isShiny()?'shiny_'+(tabKey[baseTab()]||'caught'):(tabKey[active]||'caught'),mk=isShiny()?'shiny_mega_':'mega_';
   let all=_ttLists.get(t);
-  if(!all){all=expand(pokemon).filter(it=>{if(it.bgOnly||it.unrel)return true;if(isUnreleased(it.p)||!inTab(it.p,entry(it.p.id)))return false;if(isShiny()){const stem=it.stem||(it.entry&&it.entry.stem)||baseStem(it.p.id);if(!IMG.idx.get(realStem(stem))?.s)return false}if(fv==='base'&&it.form)return false;if(fv==='forms'&&!it.form)return false;return true});_ttLists.set(t,all)}
+  if(!all){all=expand(pokemon).filter(it=>{if(it.bgOnly||it.unrel)return true;if(isUnreleased(it.p)||!inTab(it.p,entry(it.p.id)))return false;if(isShiny()){const stem=it.stem||(it.entry&&it.entry.stem)||baseStem(it.p.id);if(!IMG.idx.get(realStem(stem))?.s)return false}if(fv==='forms')return!!it.form;if(fv==='base'){if(it.vt||it.form)return false;const st=(it.stem||(it.entry&&it.entry.stem)||'');if(/\.c[A-Z]|fMega|fDynamax|fGigantamax|fPrimal/i.test(st))return false;const lab=String((it.entry&&it.entry.label)||'').toLowerCase();if(/shadow|purified|lucky|mega|dynamax|gigantamax|costume/.test(lab))return false}return true});_ttLists.set(t,all)}
   const o=all.filter(it=>getOwn(it,key,mk)).length;per[t]={tot:all.length,own:o};tot+=all.length;own+=o}}}catch{}finally{active=keep}return {tot,own,per}}
 function stats(){let caught=0,shiny=0,special=0;for(let i=1;i<=1025;i++){const d=data[i]||data[String(i)];if(!d)continue;if(d.caught)caught++;shiny+=shinyCount(d);const extras=specialExtras(d);special+=extras;caught+=extras}
 {const vb=validBgKeys();for(const k in (data.bgs||{}))if(data.bgs[k]&&(!vb||vb.has(k.replace(/^shiny_/,'')))){special++;caught++;if(k.startsWith('shiny_'))shiny++}}
@@ -563,7 +563,7 @@ function render(){
     Combine with the Status filter above (Registered / Not registered) to see which forms you have and which you don't. */
  const fv=(document.querySelector('#formView')||{}).value||'all',fsrt=(document.querySelector('#formSort')||{}).value||'dex';
  let formInfo='';
- if(fv!=='all')list=list.filter(it=>{if(it.bgOnly||it.bgGroup)return false;if(fv==='forms')return!!it.form;/* base: no forms, no costume stems */if(it.form)return false;if(it.stem&&/\.c[A-Z]/.test(it.stem))return false;if(it.entry&&it.entry.stem&&/\.c[A-Z]/.test(it.entry.stem))return false;return true});
+ if(fv!=='all')list=list.filter(it=>{if(it.bgOnly||it.bgGroup)return false;if(fv==='forms')return!!it.form;/* base only: no variants, forms, mega/dmax/gmax, costumes */if(it.vt)return false;if(it.form)return false;const st=(it.stem||(it.entry&&it.entry.stem)||'');if(/\.c[A-Z]|fMega|fDynamax|fGigantamax|fPrimal/i.test(st))return false;const lab=String((it.entry&&it.entry.label)||'').toLowerCase();if(/shadow|purified|lucky|mega|dynamax|gigantamax|costume|form/.test(lab))return false;return true});
  {const own=it=>it.bgOnly?!!bgOwn(it.entry.key):!!entry(it.p.id)[ik(it,key,mk)];
   if(fsrt!=='dex'){
    const idx=new Map(list.map((it,i)=>[it,i])),nm=it=>String(it.form||'').toLowerCase();
@@ -942,7 +942,7 @@ window.PDX={
    for(const f of Object.keys(BGJ||{})){if(f[0]==='_')continue;const b=bgSplit(f);out.add(BG_DIR[b.kind]+bgEnc(b.image))}}catch(e){console.warn('offlineUrls',e)}
   return [...out]},
  setTab(t){{const sh=t==='shiny'||t.startsWith('shiny_'),b=t==='shiny'?'caught':sh?t.slice(6):t;if(!['national','xxl','xxs','location','special','unreleased','lucky','dynamax','gigantamax','mega','shadow','purified','perfect','nundo','costume','form'].includes(b))t=(sh?'shiny_':'')+'national'}
-  active=t;selBg=null;fadeNext=true;{const bb=baseTab();document.body.classList.toggle('size-tab',bb==='xxl'||bb==='xxs')}render();document.dispatchEvent(new Event('pdx:tab'))},
+  active=t;selBg=null;fadeNext=false;{const bb=baseTab();document.body.classList.toggle('size-tab',bb==='xxl'||bb==='xxs')}render();document.dispatchEvent(new Event('pdx:tab'))},
  get data(){return data}, get trade(){return trade}, get pokemon(){return pokemon}, TOTAL,
  setData(d){data=(d&&typeof d==='object')?d:{};try{localStorage.setItem(KEY,JSON.stringify(data))}catch{}stats();render()},
  setTrade(t){trade={want:cleanItems(t&&t.want),offer:cleanItems(t&&t.offer,true)};try{localStorage.setItem(TKEY,JSON.stringify(trade))}catch{}renderTrade()},
@@ -954,7 +954,7 @@ const PATH_VIEW={'/':'dex','/dex':'dex','/pokedex':'dex','/trade':'dashboard','/
 const VIEW_TITLE={dex:'Pokédex',dashboard:'Dashboard',matches:'Matches',list:'List Generator',community:'Community',codes:'Friend codes',suggestions:'Suggestions',social:'Social',badges:'Badges',insights:'Insights',admin:'Admin'};
 const curPath=()=>(location.pathname||'/').replace(/\/+$/,'')||'/';
 /* mode: undefined = push a history entry, 'replace' = replace it, 'pop'/'keep' = leave the URL alone */
-function setView(v,mode){if(v==='trade')v='dashboard';if(v==='admin'&&window.PDX_AUTH_READY&&!(window.PDX_USER&&(window.PDX_USER.is_admin||window.PDX_USER.is_mod)))v='dex';view=v;if(v==='dex')fadeNext=true;document.body.dataset.view=v;document.querySelectorAll('#viewbar [data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+function setView(v,mode){if(v==='trade')v='dashboard';if(v==='admin'&&window.PDX_AUTH_READY&&!(window.PDX_USER&&(window.PDX_USER.is_admin||window.PDX_USER.is_mod)))v='dex';view=v;if(v==='dex')fadeNext=false;document.body.dataset.view=v;document.querySelectorAll('#viewbar [data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
  try{document.title=(VIEW_TITLE[v]||'Home')+' · GO Pokédex Tracker'}catch{}
  if(mode!=='pop'&&mode!=='keep')try{const path=VIEW_PATH[v]||('/'+v),q=location.search||'';
   const hash=(v==='social'&&/^#u=/.test(location.hash||''))?location.hash:'';
