@@ -218,7 +218,7 @@ function openPicker() {
       ${LANGS.map(l => `<button type="button" class="i18nOpt ${cur === l.code ? 'on' : ''}" data-l="${l.code}" translate="no"><span>${l.native}</span><small>${l.name}</small></button>`).join('')}
     </div>
     <div class="i18nFoot"><button type="button" class="xbtn" id="i18nMiss">Download untranslated strings</button>
-      <a class="xbtn" href="https://discord.gg/pokedex" target="_blank" rel="noopener noreferrer">Help translate</a></div></div>`;
+      <a class="xbtn" href="https://discord.com/invite/f5MgdTFKRt" target="_blank" rel="noopener noreferrer">Help translate</a></div></div>`;
   document.body.appendChild(back);
   run(() => walk(back));
   back.addEventListener('click', async e => {

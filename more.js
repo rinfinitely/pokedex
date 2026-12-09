@@ -108,7 +108,7 @@ function buildPanel() {
     panel.innerHTML = `
     <div class="mrow">
       <div class="mgroup" title="Show the normal or the shiny version of every card on the tab you are on."><span class="mlabel">Version</span>
-        <span class="mseg" id="mShinySeg"><button type="button" data-sh="0">Normal</button><button type="button" data-sh="1">✨ Shiny</button><button type="button" data-sh="miss">Missing</button></span></div>
+        <span class="mseg" id="mShinySeg"><button type="button" data-sh="0">Normal</button><button type="button" data-sh="1">✨ Shiny</button><button type="button" data-sh="miss">Missing</button><button type="button" data-sh="base">Base</button></span></div>
       <span class="minfo" id="mFilterInfo"></span>
     </div>
     <div class="mrow">
@@ -145,9 +145,12 @@ function syncSegs() {
   const base = act === 'shiny' ? 'caught' : sh ? act.slice(6) : act;
   $$('#mTrackTabs .mtrackbtn').forEach(b => { const on = b.dataset.track === base; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   const miss = !!(P() && P().missingMode);
+  const baseOnly = ((document.querySelector('#formView') || {}).value === 'base');
   $$('#mShinySeg button').forEach(b => {
-    if (b.dataset.sh === 'miss') b.classList.toggle('on', miss);
-    else b.classList.toggle('on', !miss && (b.dataset.sh === '1') === sh);
+    const k = b.dataset.sh;
+    if (k === 'miss') b.classList.toggle('on', miss && !baseOnly);
+    else if (k === 'base') b.classList.toggle('on', baseOnly && !miss);
+    else b.classList.toggle('on', !miss && !baseOnly && (k === '1') === sh);
   });
 }
 function applyFilters() {
@@ -180,12 +183,26 @@ function wireFilters() {
   const shBox = $('#mShinySeg');
   if (shBox) shBox.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || !P()) return;
+    const fv = document.querySelector('#formView');
     if (b.dataset.sh === 'miss') {
+      if (fv) fv.value = 'all';
       if (P().setMissingView) P().setMissingView(true);
       syncSegs();
       return;
     }
+    if (b.dataset.sh === 'base') {
+      if (P().setMissingView) P().setMissingView(false);
+      if (fv) fv.value = 'base';
+      // stay on normal (non-shiny) unless already shiny — base works with either
+      if (P().render) P().render(); else if (typeof render === 'function') render();
+      // trigger change so app listens
+      if (fv) fv.dispatchEvent(new Event('change'));
+      syncSegs();
+      return;
+    }
     if (P().setMissingView) P().setMissingView(false);
+    if (fv) fv.value = 'all';
+    if (fv) fv.dispatchEvent(new Event('change'));
     const act = P().active || 'national', cur = act === 'shiny' ? 'caught' : act.replace(/^shiny_/, '');
     P().setTab(b.dataset.sh === '1' ? 'shiny_' + cur : cur);
     syncSegs();

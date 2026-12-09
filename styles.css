@@ -3095,30 +3095,6 @@ body.season-spring { --cyan: #86efac; --accent: #4ade80; }
 body.season-summer { --cyan: #38bdf8; --accent: #0ea5e9; }
 
 /* Multi-account + pins + recent search + compact chat */
-.accChip {
-  display: flex; align-items: center; gap: 6px;
-  margin-right: 8px;
-  min-height: 36px; /* reserved header slot — filled in place, no shift */
-  min-width: 12rem;
-}
-.accChip:empty { min-width: 12rem; }
-.accLab {
-  display: flex; align-items: center; gap: 6px;
-  font-size: 12px; color: var(--muted); font-weight: 700;
-}
-.accLab select {
-  background: #111b27; color: var(--text); border: 1px solid var(--line);
-  border-radius: 10px; padding: 6px 8px; font: inherit; font-size: 12px;
-}
-.pinBtn {
-  position: absolute; top: 6px; right: 6px; z-index: 3;
-  background: rgba(0,0,0,.45); border: 1px solid var(--line);
-  border-radius: 8px; width: 28px; height: 28px; padding: 0;
-  cursor: pointer; font-size: 13px; line-height: 1;
-  opacity: .55;
-}
-.card:hover .pinBtn, .card.pinned .pinBtn { opacity: 1; }
-.card.pinned { outline: 1px solid #fbbf2488; box-shadow: 0 0 0 1px #fbbf2433; }
 .card { position: relative; }
 .dateStamp {
   position: absolute; left: 6px; bottom: 4px;
@@ -3186,10 +3162,8 @@ body.reducedMotion *, body.reducedMotion *::before, body.reducedMotion *::after 
 .fcQR { margin-top: 12px; text-align: center; }
 .fcQR img { display: block; margin: 8px auto; border-radius: 8px; background: #fff; }
 .relFlair { margin-left: 4px; }
-.card.spoilerHide {
-  filter: blur(8px); opacity: .55;
-}
-.card.spoilerHide:hover { filter: blur(2px); }
+/* Spoiler-hide blur removed */
+.card.spoilerHide { filter: none !important; opacity: 1 !important; }
 body.oneHand #viewbar, body.oneHand .filters, body.oneHand .quickFilters {
   position: sticky; bottom: 0; top: auto; z-index: 20;
   background: var(--bg); padding-bottom: env(safe-area-inset-bottom, 0);
@@ -3226,14 +3200,6 @@ body.nameGlow .chatwho-name, body.nameGlow .profileName, body.nameGlow .cname {
 .tcRow b { color: var(--cyan); }
 .dustForm { display: grid; grid-template-columns: 100px 1fr auto; gap: 8px; margin-bottom: 10px; }
 .dustForm input { background: #0e1722; border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 8px; font: inherit; }
-.noteBtn {
-  position: absolute; top: 6px; left: 6px; z-index: 3;
-  background: rgba(0,0,0,.45); border: 1px solid var(--line);
-  border-radius: 8px; width: 26px; height: 26px; padding: 0;
-  cursor: pointer; font-size: 12px; opacity: .5;
-}
-.card:hover .noteBtn, .noteBtn.has { opacity: 1; }
-.noteBtn.has { border-color: var(--gold); }
 .buddyRef { display: grid; gap: 8px; }
 .buddyRef > div {
   display: flex; justify-content: space-between; gap: 12px;
@@ -3286,7 +3252,6 @@ body.frame-mono #grid .card { filter: saturate(.35); }
 
 /* Removed UI */
 #quickFilters, .quickFilters { display: none !important; }
-#accChip:empty, #accChip[hidden] { display: none !important; }
 #status, #formSort { display: none !important; }
 body.oled { --bg: #000 !important; --panel: #050505 !important; --panel2: #0a0a0a !important; --line: #1a1a1a !important; }
 body.oled, body.oled header { background: #000 !important; }
@@ -3303,3 +3268,4 @@ body.oled, body.oled header { background: #000 !important; }
   width: 80px; height: 6px; border-radius: 99px; background: #111b27; overflow: hidden;
 }
 .xpPill .xpBar i { display: block; height: 100%; background: linear-gradient(90deg, #3aa6c4, #62d9ef); }
+

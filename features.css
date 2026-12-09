@@ -1041,3 +1041,12 @@ body.season-summer {
   border-radius: 999px;
   border: 1px solid rgba(255,255,255,.08);
 }
+
+.fcLayout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+.fcLayout > * { flex: 1 1 280px; min-width: 0; }
+.fcInteractive { margin: 0 !important; }

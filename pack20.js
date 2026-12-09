@@ -285,21 +285,10 @@ function toggleHideSpecies(id) {
   applyHidden();
 }
 function applyHidden() {
-  const s = hiddenSpecies();
-  $$('#grid .card').forEach(c => {
-    const id = +(c.dataset.id || 0);
-    c.classList.toggle('spoilerHide', s.has(id));
-  });
+  // Spoiler-hide blur disabled — clear any leftover class
+  $$('#grid .card.spoilerHide').forEach(c => c.classList.remove('spoilerHide'));
 }
-document.addEventListener('contextmenu', e => {
-  const card = e.target.closest && e.target.closest('#grid .card');
-  if (!card) return;
-  e.preventDefault();
-  const id = +(card.dataset.id || 0);
-  if (!id) return;
-  toggleHideSpecies(id);
-  toast(hiddenSpecies().has(id) ? 'Species hidden' : 'Species shown');
-});
+/* Right-click hide/blur removed — users keep the normal browser context menu */
 
 /* 17: DM request confirmation flag (local preference) */
 function applyDmPref() {

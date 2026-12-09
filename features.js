@@ -328,26 +328,6 @@ function ensureCalc() {
         </table>
         <p class="fcNote">Special covers shiny, shadow, purified, costume, and legendaries already in the dex. In-game always shows the exact cost.</p>
       </div>
-      <div class="fcTiers fcBonusBox">
-        <table class="fcTable fcBonus" aria-label="Friendship bonuses">
-          <thead>
-            <tr>
-              <th scope="col">Friendship</th>
-              <th scope="col">Days</th>
-              <th scope="col">Level XP</th>
-              <th scope="col">Candy XL</th>
-              <th scope="col">Premier Balls</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><th scope="row"><span class="fcName">${fcDots(1)}Good</span></th><td>1</td><td>3,000</td><td>2%</td><td>1</td></tr>
-            <tr><th scope="row"><span class="fcName">${fcDots(2)}Great</span></th><td>7</td><td>10,000</td><td>5%</td><td>2</td></tr>
-            <tr><th scope="row"><span class="fcName">${fcDots(3)}Ultra</span></th><td>30</td><td>50,000</td><td>7%</td><td>3</td></tr>
-            <tr class="fcBest"><th scope="row"><span class="fcName">${fcDots(4)}Best</span></th><td>90</td><td>100,000</td><td>10%</td><td>4</td></tr>
-          </tbody>
-        </table>
-        <p class="fcNote">Premier Balls are for raid trades / lucky trades context in-game; XP is awarded when the friendship level is reached.</p>
-      </div>
     </div>`;
   bar.before(box);
 }

@@ -563,7 +563,7 @@ function render(){
     Combine with the Status filter above (Registered / Not registered) to see which forms you have and which you don't. */
  const fv=(document.querySelector('#formView')||{}).value||'all',fsrt=(document.querySelector('#formSort')||{}).value||'dex';
  let formInfo='';
- if(fv!=='all')list=list.filter(it=>!it.bgOnly&&(fv==='forms'?!!it.form:!it.form));
+ if(fv!=='all')list=list.filter(it=>{if(it.bgOnly||it.bgGroup)return false;if(fv==='forms')return!!it.form;/* base: no forms, no costume stems */if(it.form)return false;if(it.stem&&/\.c[A-Z]/.test(it.stem))return false;if(it.entry&&it.entry.stem&&/\.c[A-Z]/.test(it.entry.stem))return false;return true});
  {const own=it=>it.bgOnly?!!bgOwn(it.entry.key):!!entry(it.p.id)[ik(it,key,mk)];
   if(fsrt!=='dex'){
    const idx=new Map(list.map((it,i)=>[it,i])),nm=it=>String(it.form||'').toLowerCase();

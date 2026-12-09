@@ -37,8 +37,6 @@ function openBackup() {
     at: new Date().toISOString(),
     dex: JSON.parse(dex),
     trade: (() => { try { return JSON.parse(trade); } catch { return {}; } })(),
-    notes: store.json('pdx.speciesNotes', {}),
-    pins: store.json('pdx.pins.main', []),
     accounts: store.json('pdx.accounts', []),
   };
   const back = modal(`<div class="xhead"><div><b>💾 Backup</b><div class="muted">Export or restore this browser’s data</div></div>
@@ -49,7 +47,7 @@ function openBackup() {
         <input type="file" id="bkFile" accept="application/json,.json" hidden>
       </label>
     </div>
-    <p class="muted" style="margin-top:10px;font-size:12px">Import replaces local dex/trade/notes on this device. Cloud sync still uses your account save.</p>`);
+    <p class="muted" style="margin-top:10px;font-size:12px">Import replaces local dex/trade on this device. Cloud sync still uses your account save.</p>`);
   $('#bkDl', back).onclick = () => {
     const blob = new Blob([JSON.stringify(pack, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -66,7 +64,6 @@ function openBackup() {
       if (data.trade) {
         try { localStorage.setItem('goPokedexTracker.trade.v1', JSON.stringify(data.trade)); } catch {}
       }
-      if (data.notes) store.save('pdx.speciesNotes', data.notes);
       if (window.PDX && window.PDX.setData && data.dex) window.PDX.setData(data.dex);
       if (window.PDX && window.PDX.setTrade && data.trade) window.PDX.setTrade(data.trade);
       toast('Backup restored — reloading…');
@@ -76,51 +73,6 @@ function openBackup() {
     }
   };
 }
-
-/* 2. Species notes */
-function notesMap() { return store.json('pdx.speciesNotes', {}); }
-function openNoteFor(id) {
-  const all = notesMap();
-  const cur = all[id] || '';
-  const p = P();
-  const name = p && p.pokemon && p.pokemon[id - 1] ? p.pokemon[id - 1].name : '#' + id;
-  const back = modal(`<div class="xhead"><div><b>📝 Note · ${esc(name)}</b></div>
-    <button type="button" class="xbtn" data-close>Close</button></div>
-    <textarea id="noteBody" rows="5" maxlength="500" placeholder="IVs, location, trade plans…">${esc(cur)}</textarea>
-    <div class="xactions"><button type="button" class="xbtn primary" id="noteSave">Save</button>
-    <button type="button" class="xbtn" id="noteClear">Clear</button></div>`);
-  $('#noteSave', back).onclick = () => {
-    const v = $('#noteBody', back).value.trim();
-    const all = notesMap();
-    if (v) all[id] = v; else delete all[id];
-    store.save('pdx.speciesNotes', all);
-    toast('Note saved');
-    back.remove();
-    paintNoteMarkers();
-  };
-  $('#noteClear', back).onclick = () => {
-    const all = notesMap(); delete all[id];
-    store.save('pdx.speciesNotes', all);
-    back.remove(); paintNoteMarkers();
-  };
-}
-function paintNoteMarkers() {
-  const all = notesMap();
-  $$('#grid .card').forEach(c => {
-    const id = +(c.dataset.id || 0);
-    let b = c.querySelector('.noteBtn');
-    if (!b) {
-      b = document.createElement('button');
-      b.type = 'button'; b.className = 'noteBtn'; b.title = 'Species note';
-      b.onclick = e => { e.stopPropagation(); openNoteFor(id); };
-      c.appendChild(b);
-    }
-    const want = all[id] ? '✎' : '＋';
-    if (b.textContent !== want) b.textContent = want;
-    b.classList.toggle('has', !!all[id]);
-  });
-}
-document.addEventListener('pdx:dex', () => setTimeout(paintNoteMarkers, 100));
 
 /* 3. Keyboard shortcuts help */
 function openShortcuts() {
@@ -132,7 +84,6 @@ function openShortcuts() {
       <div><kbd>?</kbd></div><div>This help</div>
       <div><kbd>Esc</kbd></div><div>Close modal / clear reply</div>
       <div><kbd>b</kbd></div><div>Backup panel</div>
-      <div><kbd>n</kbd></div><div>Notes on focused card (click card first)</div>
     </div>`);
 }
 document.addEventListener('keydown', e => {
@@ -235,15 +186,7 @@ function toggleStickyFilters() {
 applyStickyFilters();
 
 /* 8. Sound toggle for alerts */
-function applySound() {
-  window.PDX_SOUND = store.get('pdx.sound') !== '0';
-}
-function toggleSound() {
-  store.set('pdx.sound', store.get('pdx.sound') === '0' ? '1' : '0');
-  applySound();
-  toast(window.PDX_SOUND ? 'Sounds on' : 'Sounds muted');
-}
-applySound();
+window.PDX_SOUND = true; // alert sounds always on (header toggle removed)
 
 /* 9. Card frame cosmetic */
 function applyFrame() {
@@ -413,16 +356,14 @@ function ensureNav() {
     };
     // Missing is now a Version option (Normal / Shiny / Missing) — no header chip
     mk('uxSticky', 'Sticky', 'Sticky filters', toggleStickyFilters, store.get('pdx.stickyFilters') === '1');
-    mk('uxSound', '🔊', 'Alert sounds', toggleSound, store.get('pdx.sound') !== '0');
+    
   }
 }
-document.addEventListener('DOMContentLoaded', () => { ensureNav(); paintNoteMarkers(); });
-setTimeout(() => { ensureNav(); paintNoteMarkers(); applyMissingFirst(); }, 900);
-setTimeout(paintNoteMarkers, 2500);
+document.addEventListener('DOMContentLoaded', () => { ensureNav(); });
+setTimeout(() => { ensureNav(); applyMissingFirst(); }, 900);
 
 const mo = new MutationObserver(() => {
   ensureNav();
-  paintNoteMarkers();
   applyMissingFirst();
 });
 mo.observe(document.documentElement, { childList: true, subtree: true });
