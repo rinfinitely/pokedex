@@ -86,24 +86,42 @@ body[data-skin]{background-image:none;background-color:var(--bg)}
 .offProg{margin:10px 0}
 body.is-offline [data-needs-net]{opacity:.45;pointer-events:none}
 
-/* ---- Header buttons: Discord matches the Support (Patreon) button, in Discord colours ---- */
+/* ---- Header: Support (coral) and Discord (blurple) are identical in size/shape, side by side; Install button removed ---- */
+#installBtn { display: none !important; }
 header .donate, header .discordbtn {
-  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px; flex: none;
+  min-width: 13rem; height: 48px; box-sizing: border-box;
   font-weight: 700; font-size: 16px; letter-spacing: .2px; line-height: 1.2;
-  padding: 13px 24px !important; border-radius: 10px !important; text-decoration: none !important; white-space: nowrap;
-  text-shadow: none !important; box-shadow: none !important; transform: none; filter: none;
+  padding: 0 24px !important; border-radius: 10px !important; text-decoration: none !important; white-space: nowrap;
+  color: #fff !important; text-shadow: none !important; box-shadow: none !important; transform: none; filter: none;
   transition: background .15s, border-color .15s;
 }
-header .discordbtn, header a#discordBtn {
-  background: #5865F2 !important; border: 1px solid #5865F2 !important; color: #fff !important;
-}
-header .discordbtn:hover, header a#discordBtn:hover {
-  background: color-mix(in srgb, #5865F2 85%, #fff) !important; border-color: transparent !important; transform: none; filter: none;
-}
-header .discordbtn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+header .donate, header a#donateBtn { background: #ff424d !important; border: 1px solid #ff424d !important; }
+header .donate:hover, header a#donateBtn:hover { background: color-mix(in srgb, #ff424d 85%, #fff) !important; border-color: transparent !important; transform: none; filter: none; }
+header .discordbtn, header a#discordBtn { background: #5865F2 !important; border: 1px solid #5865F2 !important; }
+header .discordbtn:hover, header a#discordBtn:hover { background: color-mix(in srgb, #5865F2 85%, #fff) !important; border-color: transparent !important; transform: none; filter: none; }
+header .discordbtn .dcico { flex: none; width: 22px; height: 22px; }
+header .discordbtn:focus-visible, header .donate:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 @media (max-width: 900px) {
-  header .donate, header .discordbtn { font-size: 12px !important; padding: 7px 10px !important; }
+  header .donate, header .discordbtn { min-width: 0; height: auto; font-size: 12px !important; padding: 7px 10px !important; gap: 6px; }
+  header .discordbtn .dcico { width: 16px; height: 16px; }
 }
+
+/* ---- Cards: the pin + note buttons used to sit on top of the owned checkbox (top-right) and the #dex number (top-left).
+        Move them to the bottom corners, as clean mono icons that appear on hover. ---- */
+#grid .card .noteBtn, #grid .card .pinBtn {
+  top: auto !important; bottom: 8px !important; width: 24px !important; height: 24px !important;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 14px !important; line-height: 1; border-radius: 7px !important; color: #94a3b8;
+  background: rgba(15,23,42,.75) !important; border: 1px solid #334155 !important; opacity: 0; transition: opacity .15s;
+}
+#grid .card .noteBtn { left: 8px !important; right: auto !important; }
+#grid .card .pinBtn  { right: 8px !important; left: auto !important; }
+#grid .card:hover .noteBtn, #grid .card:hover .pinBtn, #grid .card .noteBtn.has, #grid .card.pinned .pinBtn,
+#grid .card .noteBtn:focus-visible, #grid .card .pinBtn:focus-visible { opacity: 1; }
+#grid .card .noteBtn.has { color: #fbbf24; border-color: #fbbf24 !important; }
+#grid .card.pinned .pinBtn { color: #fbbf24; border-color: #fbbf24 !important; }
+@media (hover: none) { #grid .card .noteBtn, #grid .card .pinBtn { opacity: .7; } }
 
 /* ---- Chat: full-height square panel flush with the right edge; the header makes room for it instead ---- */
 @media (min-width: 901px) {

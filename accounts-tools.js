@@ -166,7 +166,8 @@ function applyPins() {
       btn.onclick = e => { e.stopPropagation(); togglePin(id); };
       c.appendChild(btn);
     }
-    btn.textContent = p.has(id) ? '📌' : '📍';
+    btn.textContent = p.has(id) ? '★' : '☆';
+    btn.title = p.has(id) ? 'Unpin species' : 'Pin species';
   });
   // move pinned to front once
   const grid = $('#grid');

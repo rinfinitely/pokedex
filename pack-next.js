@@ -115,7 +115,7 @@ function paintNoteMarkers() {
       b.onclick = e => { e.stopPropagation(); openNoteFor(id); };
       c.appendChild(b);
     }
-    const want = all[id] ? '📝' : '＋';
+    const want = all[id] ? '✎' : '＋';
     if (b.textContent !== want) b.textContent = want;
     b.classList.toggle('has', !!all[id]);
   });
