@@ -440,14 +440,10 @@ let visible=[],visKey='caught',visMk='mega_',moreIO=null;
    ready      cards "fill in": each card's frame is already there, its contents rise + fade in with a short cascade
    per sprite fades + scales in as its image arrives */
 let _ldT1=0,_ldT2=0;
-function gLoad(on){const g=document.querySelector('#grid');if(!g)return;clearTimeout(_ldT1);clearTimeout(_ldT2);g.classList.remove('out');
+function gLoad(on){const g=document.querySelector('#grid');if(!g)return;clearTimeout(_ldT1);clearTimeout(_ldT2);g.classList.remove('out','skelmode');
  if(!on)return;
  const r0=g.getBoundingClientRect();if(r0.top<0)window.scrollBy(0,r0.top-70);   // switching tabs while scrolled deep: start the new tab at the top of its list
- g.style.minHeight=Math.min(g.offsetHeight,innerHeight*.8)+'px';   // hold some height while the grid is swapped so nothing below it jumps
- g.classList.add('out');
- _ldT1=setTimeout(()=>{_ldT2=setTimeout(()=>{g.classList.remove('out');g.classList.add('skelmode');
-  const cols=Math.max(1,getComputedStyle(g).gridTemplateColumns.split(' ').length),n=Math.min(40,cols*3);   // about three rows of cards, whatever the screen width
-  g.innerHTML='<i class="skel"><b></b><s></s></i>'.repeat(n)},0)},250)}
+ /* Instant swap: no skeleton, no fade-out — cards appear in final position immediately. */}
 function markLoaded(imgs){for(const im of imgs)if(!im.classList.contains('ld')&&im.complete&&im.naturalWidth&&!String(im.src).startsWith('data:'))im.classList.add('ld')}
 let fadeNext=false,outTimer=0;   // set when a tab / view is switched: the next grid commit fades in (search & filters stay instant)
 function updateCheckAll(){const b=document.querySelector('#checkAll'),g=document.querySelector('#generation').value;if(!b)return;if(bgTop){b.hidden=true;return}const rel=visible.filter(it=>!isUnrel(it));if((g==='all'&&!isListTab())||!rel.length){b.hidden=true;return}b.hidden=false;const allOn=rel.every(it=>getOwn(it,visKey,visMk));b.textContent=allOn?'✕ Uncheck all':'✓ Check all';b.dataset.mode=allOn?'off':'on'}
@@ -567,7 +563,7 @@ function render(){
  if(!list.length){fadeNext=false;grid.classList.remove('out');grid.style.minHeight='';const none=isBgTab()&&!((sprites.backgrounds||{})[baseTab()]||{}).entries?.length;gLoad(false);grid.innerHTML=none?`<div class="empty">No ${baseTab()} backgrounds listed yet.<br>${LOAD_ERR.length?'Could not load: <b>'+esc(LOAD_ERR.join('; '))+'</b>.<br>Upload it next to index.html.':'Check that <b>background.json</b> has entries.'}</div>`:(baseTab()==='dynamax'&&!IMG.byId.size?'<div class="empty">Loading…</div>':baseTab()==='dynamax'&&!document.querySelector('#search').value?'<div class="empty">No Dynamax sprites are listed in pokemon_images.txt yet, so this tab has nothing to show.<br>Add <b>pmN.fDYNAMAX.icon.png</b> entries and they will appear here.</div>':'<div class="empty">No Pokémon match these filters.</div>');return}
  const isTabSwap=fadeNext,tSwap=performance.now();
  if(fadeNext)gLoad(true);
- if(!grid._ld){grid._ld=1;grid.classList.add('fadeimgs');grid.addEventListener('load',e=>{const im=e.target;if(im&&im.tagName==='IMG'&&!String(im.src).startsWith('data:'))im.classList.add('ld')},true)}
+ if(!grid._ld){grid._ld=1;/* no fadeimgs: sprites paint at full opacity in place */}
  let frag=document.createDocumentFragment();
  if(moreIO){moreIO.disconnect();moreIO=null}
  const tick=(card,it,on)=>{card.classList.toggle('caught',on);
@@ -623,15 +619,14 @@ function render(){
  list.slice(0,FIRST).forEach(build);   // first screen now; the rest is appended in the background so the tab opens at once
  /* No-flicker swap: the new cards are built off-screen and their first-screen sprites load there. The current grid stays visible
     until those sprites are loaded and decoded, then the new grid replaces it in one step. Already-cached sprites swap instantly. */
- const commit=()=>{if(rs!==renderSeq)return;console.log('[perf] cards committed',Math.round(performance.now())+'ms since page start,',list.length,'cards');const first=!!grid.querySelector('.skel')||fadeNext;fadeNext=false;gLoad(false);markLoaded(frag.querySelectorAll('.sprite>img'));grid.classList.remove('skelmode');if(!first)grid.classList.remove('gin');grid.replaceChildren(frag);if(first)grid.querySelectorAll('.card').forEach((c,i)=>{if(i<30)c.style.setProperty('--i',i)});fitTags(grid);lazyBgs(grid);lazyImgs(grid);grid.classList.remove('out');appendRest();setTimeout(()=>{if(rs===renderSeq)grid.style.minHeight=''},500);if(first){grid.removeAttribute('aria-busy');grid.classList.remove('gin');void grid.offsetWidth;grid.classList.add('gin')}};   // first load only: fade in; later renders (search/filter) stay instant
+ const commit=()=>{if(rs!==renderSeq)return;console.log('[perf] cards committed',Math.round(performance.now())+'ms since page start,',list.length,'cards');fadeNext=false;gLoad(false);markLoaded(frag.querySelectorAll('.sprite>img'));grid.classList.remove('skelmode','out','gin');grid.replaceChildren(frag);fitTags(grid);lazyBgs(grid);lazyImgs(grid);appendRest();grid.style.minHeight='';grid.removeAttribute('aria-busy')};   // instant: cards land in final position, no cascade/fade
  let nextAt=FIRST;
  /* The rest of the cards arrive in growing batches (each append costs one layout of the whole grid, so a few big batches beat many small ones),
    and label-fitting (which forces a layout) waits until the last batch is in. */
  _gridBusy=nextAt<list.length;
  const appendRest=()=>{if(rs!==renderSeq)return;if(nextAt>=list.length){_gridBusy=false;_fitFlushSoon();return}setTimeout(()=>{if(rs!==renderSeq)return;frag=document.createDocumentFragment();const end=Math.min(list.length,nextAt+Math.min(1400,Math.max(200,nextAt)));for(;nextAt<end;nextAt++)build(list[nextAt]);const nodes=[...frag.querySelectorAll('.formtag')];lazyBgs(frag);lazyImgs(frag,true);markLoaded(frag.querySelectorAll('.sprite>img'));grid.append(frag);fitList(nodes);appendRest()},40)};
- // Commit ASAP — don't block the UI waiting for remote sprites (they fade in as they arrive)
- const commitSoon=()=>setTimeout(commit, isTabSwap ? 40 : 0);
- commitSoon();
+ // Commit instantly — cards appear in their final spots with no delay
+ commit();
  // Only warm the first screen of images, not the entire list (was flooding the network)
  try{
   const w=[];

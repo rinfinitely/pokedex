@@ -3192,3 +3192,14 @@ body.frame-gold #grid .card { box-shadow: inset 0 0 0 1px #fbbf2466, 0 0 12px #f
 body.frame-aurora #grid .card { box-shadow: inset 0 0 0 1px #22d3ee55, inset 0 0 20px #a78bfa22; }
 body.frame-mono #grid .card { filter: saturate(.35); }
 #noteBody { width: 100%; background: #0e1722; color: var(--text); border: 1px solid var(--line); border-radius: 9px; padding: 10px; font: inherit; margin-bottom: 10px; }
+
+/* ===== instant load: no skeleton cascade, no card rise, no sprite fade =====
+   Cards and sprites appear at full opacity in their final layout positions. */
+.grid.out { opacity: 1 !important; transition: none !important; pointer-events: auto !important; }
+.grid.skelmode .skel { animation: none !important; opacity: 1 !important; }
+.grid.gin .card:nth-child(-n+30) > *,
+.grid.gin .card > * { animation: none !important; opacity: 1 !important; transform: none !important; }
+.grid.fadeimgs .sprite > img { transition: none !important; opacity: 1 !important; scale: 1 !important; }
+.grid.fadeimgs .sprite > img:not(.ld):not(.bgimg) { opacity: 1 !important; scale: 1 !important; }
+.grid.fadeimgs .sprite:not(.withbg):has(> img:not(.ld):not(.bgimg)) { animation: none !important; background: none !important; }
+.skel { animation: none !important; opacity: 1 !important; }
