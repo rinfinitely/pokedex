@@ -277,7 +277,6 @@ function paintGoal() {
   const href = okUrl(goal.url) ? goal.url : ($('#donateBtn') ? $('#donateBtn').href : '#');
   if (!el) { el = document.createElement('div'); el.id = 'goalBar'; el.className = 'fgoalwrap'; const vb = $('#viewbar'); if (vb) vb.before(el); }
   el.hidden = false;
-  else { const vb = $('#viewbar'); if (vb && el.nextElementSibling !== vb) vb.before(el); }
   el.innerHTML = `<a class="fgoal" href="${esc(href)}" target="_blank" rel="noopener noreferrer" title="${esc(goal.note || 'Help cover hosting costs')}"><span class="fgtitle">🎯 ${esc(goal.title || 'Donation goal')}</span>
     <span class="fgbar" role="progressbar" aria-valuemin="0" aria-valuemax="${tot}" aria-valuenow="${cur}"><i style="width:${pct.toFixed(1)}%"></i></span>
     <span class="fgnum">${cc}${fmtNum(cur)} / ${cc}${fmtNum(tot)} · ${Math.floor(pct)}%</span><span class="fgcta">${pct >= 100 ? '🎉 Goal reached — thank you!' : 'Chip in ☕'}</span></a>`;
@@ -752,7 +751,9 @@ async function lookupUser(name) {
     ${p.is_admin ? '<div class="muted">Admins can’t be moderated from here.</div>' : `<div class="xrow fmact"><label>Mute for<select id="fmDur">${DURS.map(d => `<option value="${d[1]}">${d[0]}</option>`).join('')}</select></label><label class="xgrow">Reason (optional)<input id="fmWhy" maxlength="200"></label></div>
     <div class="xrow fmact"><label>Ban for<select id="fmBanDur">${isAdmin() ? '<option value="0">Permanent</option>' : ''}<option value="24">24 hours</option><option value="168">7 days</option><option value="720">30 days</option></select></label>${!isAdmin() ? '<span class="muted" style="align-self:end;padding-bottom:6px">Mods can only issue temporary bans</span>' : ''}</div>
     <div class="xactions"><button class="xbtn" data-mod="umute" data-uid="${p.id}" data-name="${esc(p.username)}" type="button">Mute</button>${muted ? `<button class="xbtn" data-mod="unmute" data-uid="${p.id}" data-name="${esc(p.username)}" type="button">Unmute</button>` : ''}
-      ${isAdmin() && !p.is_admin ? `<button class="xbtn" data-mod="${p.is_mod ? 'demotemod' : 'promotemod'}" data-uid="${p.id}" data-name="${esc(p.username)}" type="button">${p.is_mod ? 'Remove mod' : 'Make mod'}</button>` : ''}
+      ${isAdmin() && !p.is_admin ? `<button class="xbtn" data-mod="${p.is_mod ? 'demotemod' : 'promotemod'}" data-uid="${p.id}" data-name="${esc(p.username)}" type="button">${p.is_mod ? 'Remove mod' : 'Make mod'}</button>
+      <button class="xbtn" data-mod="promoteadmin" data-uid="${p.id}" data-name="${esc(p.username)}" type="button">Make admin</button>` : ''}
+      ${isAdmin() && p.is_admin && !p.is_owner ? `<button class="xbtn" data-mod="demoteadmin" data-uid="${p.id}" data-name="${esc(p.username)}" type="button">Remove admin</button>` : ''}
       <button class="xbtn ${p.banned ? '' : 'danger'}" data-mod="${p.banned ? 'unban' : 'ban'}" data-uid="${p.id}" data-name="${esc(p.username)}" type="button">${p.banned ? 'Unban' : 'Ban'}</button>
       ${isAdmin() ? `<button class="xbtn danger" data-mod="wipemsgs" data-uid="${p.id}" data-name="${esc(p.username)}" type="button">Delete all their messages</button>
       <button class="xbtn danger" data-mod="delcard" data-uid="${p.id}" data-name="${esc(p.username)}" type="button">Remove from leaderboard</button>
@@ -778,9 +779,25 @@ async function modAction(b) {
     if (act === 'promotemod' || act === 'demotemod') {
       if (!isAdmin()) return toast('Admins only.');
       const on = act === 'promotemod';
-      const { error } = await sb().from('profiles').update({ is_mod: on }).eq('id', d.uid);
+      const patch = { is_mod: on };
+      if (on) patch.clan = 'MOD';
+      else patch.clan = null; // clear MOD clan on demote (won't clear STAFF/DEV etc. if they somehow had it)
+      const { error } = await sb().from('profiles').update(patch).eq('id', d.uid);
       if (error) return toast(error.message);
-      return done(on ? (name + ' is now a mod.') : (name + ' is no longer a mod.'), on ? 'promote mod' : 'demote mod');
+      // Ensure MOD clan exists
+      if (on) try { await sb().from('clans').upsert({ tag: 'MOD', color: '#60a5fa' }, { onConflict: 'tag' }); } catch {}
+      return done(on ? (name + ' is now a mod (MOD clan).') : (name + ' is no longer a mod.'), on ? 'promote mod' : 'demote mod');
+    }
+    if (act === 'promoteadmin' || act === 'demoteadmin') {
+      if (!isAdmin()) return toast('Admins only.');
+      const on = act === 'promoteadmin';
+      if (on && !confirm(`Make ${name} an admin? They will join the STAFF clan.`)) return;
+      const patch = { is_admin: on };
+      if (on) { patch.clan = 'STAFF'; patch.is_mod = true; }
+      const { error } = await sb().from('profiles').update(patch).eq('id', d.uid);
+      if (error) return toast(error.message);
+      if (on) try { await sb().from('clans').upsert({ tag: 'STAFF', color: '#f472b6' }, { onConflict: 'tag' }); } catch {}
+      return done(on ? (name + ' is now an admin (STAFF clan).') : (name + ' is no longer an admin.'), on ? 'promote admin' : 'demote admin');
     }
     if (act === 'ban' || act === 'unban') {
       if (act === 'ban') {

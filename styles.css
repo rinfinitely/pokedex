@@ -997,17 +997,69 @@ body[data-view=trade] .dexonly {
     inset: 0
 }
 
-/* XXL / XXS size scaling on the sprite */
-.sprite.size-xxl>img:not(.bgimg) {
-    transform: scale(1.55);
-    transform-origin: center bottom
-}
+/* XXL / XXS size scaling on the sprite
+   --sz is the live scale (from height input or defaults). Falls back to classic fixed scales. */
+.sprite.size-xxl>img:not(.bgimg),
 .sprite.size-xxs>img:not(.bgimg) {
-    transform: scale(0.74);
-    transform-origin: center bottom
+    transform: scale(var(--sz, 1));
+    transform-origin: center bottom;
 }
-.sprite.size-xxl,.sprite.size-xxs {
-    overflow: visible
+.sprite.size-xxl { --sz: 1.55; overflow: visible; }
+.sprite.size-xxs { --sz: 0.74; overflow: visible; }
+
+/* Size control bar on XXL / XXS tabs */
+.sizeBar {
+  display: none;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin: 8px 0 4px;
+  padding: 10px 12px;
+  background: var(--panel2, #182434);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 13px;
+}
+body.size-tab .sizeBar { display: flex; }
+.sizeBar b { color: var(--cyan); font-weight: 700; }
+.sizeBar label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.sizeBar input[type=number] {
+  width: 5.5rem;
+  background: #0e1722;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font: inherit;
+}
+.sizeBar input[type=range] {
+  width: min(220px, 40vw);
+  accent-color: var(--cyan);
+}
+.sizeBar .szVal {
+  min-width: 4.5rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  font-weight: 700;
+}
+.sizeBar .szHint { color: var(--muted); font-size: 12px; }
+.sizeBar button.szReset {
+  background: #111b27;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.sizeBar button.szReset:hover { border-color: var(--cyan); color: var(--text); }
+.card .szTag {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 /* PokÃ©mon types: colours taken from the type badge sheet */
@@ -3231,3 +3283,23 @@ body.frame-mono #grid .card { filter: saturate(.35); }
   opacity: 1 !important;
   animation: none !important;
 }
+
+/* Removed UI */
+#quickFilters, .quickFilters { display: none !important; }
+#accChip:empty, #accChip[hidden] { display: none !important; }
+#status, #formSort { display: none !important; }
+body.oled { --bg: #000 !important; --panel: #050505 !important; --panel2: #0a0a0a !important; --line: #1a1a1a !important; }
+body.oled, body.oled header { background: #000 !important; }
+
+/* XP pill near stats */
+.xpPill {
+  display: inline-flex; align-items: center; gap: 8px;
+  margin: 6px 0 10px; padding: 6px 12px;
+  background: #0e1722; border: 1px solid var(--line); border-radius: 999px;
+  font-size: 12.5px; color: var(--muted);
+}
+.xpPill b { color: var(--cyan); font-weight: 700; }
+.xpPill .xpBar {
+  width: 80px; height: 6px; border-radius: 99px; background: #111b27; overflow: hidden;
+}
+.xpPill .xpBar i { display: block; height: 100%; background: linear-gradient(90deg, #3aa6c4, #62d9ef); }

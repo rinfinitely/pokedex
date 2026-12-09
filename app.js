@@ -234,16 +234,34 @@ const TOTAL=3484, KEY='goPokedexTracker.v1';
 const gens=[['Kanto',1,151],['Johto',152,251],['Hoenn',252,386],['Sinnoh',387,493],['Unova',494,649],['Kalos',650,721],['Alola',722,809],['Galar & Hisui',810,905],['Paldea',906,1025]];
 const categories=[['caught','Standard'],['location','Location Background'],['special','Special Background']];
 const VT_LABEL={xxl:'XXL',xxs:'XXS',perfect:'Hundo',nundo:'Nundo',purified:'Purified'};
+/* Size preview (XXL / XXS tabs): height in metres → sprite scale.
+   Baseline 1.0 m ≈ average/normal sprite. Clamped so tiny/huge still fit the card. */
+const SIZE_KEY='pdx.sizePreview';
+let sizePreview={xxl:1.55,xxs:0.50}; // metres (defaults: typical XXL ~1.55×, XXS ~0.5× of a 1 m baseline)
+try{const j=JSON.parse(localStorage.getItem(SIZE_KEY)||'null');if(j&&typeof j==='object'){if(+j.xxl>0)sizePreview.xxl=+j.xxl;if(+j.xxs>0)sizePreview.xxs=+j.xxs}}catch{}
+const saveSizePreview=()=>{try{localStorage.setItem(SIZE_KEY,JSON.stringify(sizePreview))}catch{}};
+const sizeScaleFromM=m=>{m=Math.max(0.01,+m||0.01);return Math.max(0.2,Math.min(2.5,m/1.0))};
+const sizeMForTab=()=>{const b=baseTab();return b==='xxl'?sizePreview.xxl:b==='xxs'?sizePreview.xxs:null};
+const sizeScaleForCard=(id,tab)=>{
+  const b=tab||baseTab();
+  if(b!=='xxl'&&b!=='xxs')return null;
+  const d=data[id]||data[String(id)]||{};
+  const per=b==='xxl'?d.xxlH:d.xxsH;
+  if(+per>0)return sizeScaleFromM(per);
+  return sizeScaleFromM(b==='xxl'?sizePreview.xxl:sizePreview.xxs);
+};
 const vtBadge=t=>{if(!VT_LABEL[t])return '';const ic=TAB_ICO[t]?`<img class="vbico" src="${TAB_ICO[t]}" alt="" draggable="false">`:(t==='xxl'?'<span class="vbem">🐘</span>':t==='xxs'?'<span class="vbem">🐭</span>':'');return `<span class="vbadge vb-${t}">${ic}${VT_LABEL[t]}</span>`};
 const tabKey={all:'caught',caught:'caught',shiny:'shiny',shadow:'shadow',purified:'purified',lucky:'lucky',perfect:'perfect',nundo:'nundo',mega:'mega',dynamax:'dynamax',gigantamax:'gigantamax',xxl:'xxl',xxs:'xxs',costume:'costumeOwned'};
 const VARIANT_NAMES={mega:'Mega',dynamax:'Dynamax',gigantamax:'Gigantamax',shadow:'Shadow',purified:'Purified',lucky:'Lucky',perfect:'Hundo (100% IV)',nundo:'Nundo (0% IV)',xxl:'XXL',xxs:'XXS',costume:'Costume',regional:'Regional',form:'Forms',national:'National Dex',unreleased:'Unreleased'};
 const shinyBase=['location','special'];
 const shinyCats=[['shiny','Shiny'],...shinyBase.map(k=>['shiny_'+k,'Shiny '+categories.find(c=>c[0]===k)[1]])];
 const isShiny=()=>active==='shiny'||active.startsWith('shiny_'), baseTab=()=>active==='shiny'?'caught':isShiny()?active.slice(6):active;
+let missingMode=false; // Version → Missing: only show unchecked cards on the current tab
+const setMissingMode=on=>{missingMode=!!on;try{document.body.classList.toggle('missing-mode',missingMode)}catch{};render();};
 const types=['normal','fire','water','electric','grass','ice','fighting','poison','ground','flying','psychic','bug','rock','ghost','dragon','dark','steel','fairy'];
 let pokemon=[], data=load(), active='national', pending=null;
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch{return {}}}
-function save(){localStorage.setItem(KEY,JSON.stringify(data));stats();document.dispatchEvent(new Event('pdx:dex'))}
+function save(){localStorage.setItem(KEY,JSON.stringify(data));stats();try{xpSummary();paintXpPill()}catch{}document.dispatchEvent(new Event('pdx:dex'))}
 function entry(id){return data[id]||(data[id]={caught:false,shiny:false,shadow:false,purified:false,lucky:false,perfect:false,nundo:false,mega:false,dynamax:false,gigantamax:false,male:false,female:false,costumes:[]})}
 function specialExtras(d){if(!d)return 0;const base=['shadow','purified','lucky','perfect','nundo','mega','dynamax','gigantamax','xxl','xxs','costumeOwned'];const shinyBase=base.map(k=>'shiny_'+k);let n=0;for(const k of Object.keys(d)){if(!d[k])continue;if(base.includes(k)||shinyBase.includes(k))n++;else if(k.startsWith('nd_')||k.startsWith('shiny_nd_')||k.startsWith('mega_')||k.startsWith('shiny_mega_')||k.startsWith('bg_')||k.startsWith('shiny_bg_')||k.startsWith('cos_')||k.startsWith('shiny_cos_'))n++}n+=(d.costumes||[]).filter(x=>x.caught||x.shiny).length;return n}
 function shinyCount(d){if(!d)return 0;let n=d.shiny?1:0;for(const k of Object.keys(d)){if(k.startsWith('shiny_')&&d[k]===true)n++}n+=(d.costumes||[]).filter(x=>x.shiny).length;return n}
@@ -533,7 +551,7 @@ function render(){
  if(view==='list'){renderListGen();return}
  if(view==='matches')return;
  if(selBg&&selTab!==active)selBg=null;
- const q=document.querySelector('#search').value.trim().toLowerCase(),g=document.querySelector('#generation').value,t=document.querySelector('#type').value,s=document.querySelector('#status').value;
+ const q=document.querySelector('#search').value.trim().toLowerCase(),g=document.querySelector('#generation').value,t=document.querySelector('#type').value,s=(document.querySelector('#status')||{value:'all'}).value;
  const key=isShiny()?'shiny_'+(tabKey[baseTab()]||'caught'):(tabKey[active]||'caught'),mk=isShiny()?'shiny_mega_':'mega_',prop=isShiny()?'shiny':'caught';
  let list=expand(pokemon).filter(it=>{
  /* Shiny views must contain only entries with an actual shiny asset. Do not let
@@ -557,7 +575,8 @@ function render(){
  if(isBgTab()){if(selBg){list=list.filter(it=>it.entry&&it.entry.url===selBg);if(window._bgMissOnly)list=list.filter(it=>!getOwn(it,key,mk))}else{window._bgMissOnly=false;bgGroups=groupBgs(list)}}
  bgTop=!!bgGroups;
  document.querySelector('#shown').textContent=`${list.length.toLocaleString()} shown · ${tabTotals().tot.toLocaleString()} total`+formInfo;if(bgGroups)document.querySelector('#shown').textContent=`${bgGroups.length.toLocaleString()} backgrounds · ${list.length.toLocaleString()} Pokémon shown · ${tabTotals().tot.toLocaleString()} total`;visible=list;visKey=key;visMk=mk;updateCheckAll();updateGenCount(g,key,mk);stats();
- document.querySelector('#listTitle').textContent=[...categories,...shinyCats].find(x=>x[0]===active)?.[1]||((isShiny()?'Shiny ':'')+(VARIANT_NAMES[baseTab()]||''))||'All Pokémon';
+  if(missingMode)list=list.filter(it=>{if(it.bgOnly){return !bgOwn(it.entry.key)}if(it.bgGroup)return true;try{return !getOwn(it,key,mk)}catch{return true}});
+document.querySelector('#listTitle').textContent=[...categories,...shinyCats].find(x=>x[0]===active)?.[1]||((isShiny()?'Shiny ':'')+(VARIANT_NAMES[baseTab()]||''))||'All Pokémon';
  const grid=document.querySelector('#grid');const rs=++renderSeq;   // old cards stay on screen until the new first screen of sprites is ready
  syncBgBar(list);grid.classList.toggle('bggrid',!!bgGroups);grid.classList.toggle('bgdetail',!!selBg&&isBgTab());if(bgGroups)list=bgGroups;
  if(!list.length){fadeNext=false;grid.classList.remove('out');grid.style.minHeight='';const none=isBgTab()&&!((sprites.backgrounds||{})[baseTab()]||{}).entries?.length;gLoad(false);grid.innerHTML=none?`<div class="empty">No ${baseTab()} backgrounds listed yet.<br>${LOAD_ERR.length?'Could not load: <b>'+esc(LOAD_ERR.join('; '))+'</b>.<br>Upload it next to index.html.':'Check that <b>background.json</b> has entries.'}</div>`:(baseTab()==='dynamax'&&!IMG.byId.size?'<div class="empty">Loading…</div>':baseTab()==='dynamax'&&!document.querySelector('#search').value?'<div class="empty">No Dynamax sprites are listed in pokemon_images.txt yet, so this tab has nothing to show.<br>Add <b>pmN.fDYNAMAX.icon.png</b> entries and they will appear here.</div>':'<div class="empty">No Pokémon match these filters.</div>');return}
@@ -600,11 +619,12 @@ function render(){
    });
    card.addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target===card){ev.preventDefault();if(only){card.click();return}openBg(e.url)}});
    frag.append(card);return}
-  if(it.bgOnly){const e=it.entry,own=bgOwn(e.key),card=document.createElement('article');card.className='card bgonly bgcard'+(own?' caught':'');card.innerHTML=`<div class="cardtop"><span class="poke-dex">${esc(e.year)}</span><div class="gencol"><label class="own"><input type="checkbox" ${own?'checked':''}><i class="chk" aria-hidden="true">✓</i></label></div></div><div class="sprite withbg bgfill"><img class="bgimg" loading="eager" decoding="async" referrerpolicy="no-referrer" alt="" data-fallbacks="${esc(e.remote||'')}" ${LZ(esc(e.url),hi)}${hi?' fetchpriority="high"':''}></div><div class="pname" title="${esc(e.label+(e.event?' · '+e.event:''))}"><span>${esc(e.label)}</span></div>${e.sub?`<div class="formtag">${esc(e.sub)}</div>`:''}`;card.querySelector('input').addEventListener('change',ev=>{setBgOwn(e.key,ev.target.checked);save();tick(card,it,ev.target.checked)});frag.append(card);return}const {p,form}=it;const V=it.vt||baseTab();let kk=ik(it,key,mk),d=entry(p.id),isUnrelTab=!!it.unrel,isSoftUnrel=!isUnrelTab&&isUnreleased(p),un=isSoftUnrel,showLock=isUnrelTab||isSoftUnrel,own=!isSoftUnrel&&!!d[kk],card=document.createElement('article');card.className='card'+(own?' caught':'')+(showLock?' unreleased':'')+(it.entry&&!it.vt?' bgcard':'')+(it.entry&&it.entry.url?' bgd':'')+(VT_LABEL[V]&&(!it.entry||it.vt)?' vtcard-'+V:'');card.dataset.id=p.id;if(form)card.dataset.form=form;const si=spriteInfo(p,form,it.stem);if(it.entry){si.bg=it.entry.url;{const st=it.entry.stem||baseStem(p.id);si.urls=[spriteSrc(st,isShiny()),...spriteSrcFb(st,isShiny())]}}const fname=form?formLabel(form):(it.entry&&it.entry.form)||'';
+  if(it.bgOnly){const e=it.entry,own=bgOwn(e.key),card=document.createElement('article');card.className='card bgonly bgcard'+(own?' caught':'');
+  card.innerHTML=`<div class="cardtop"><span class="poke-dex">${esc(e.year)}</span><div class="gencol"><label class="own"><input type="checkbox" ${own?'checked':''}><i class="chk" aria-hidden="true">✓</i></label></div></div><div class="sprite withbg bgfill"><img class="bgimg" loading="eager" decoding="async" referrerpolicy="no-referrer" alt="" data-fallbacks="${esc(e.remote||'')}" ${LZ(esc(e.url),hi)}${hi?' fetchpriority="high"':''}></div><div class="pname" title="${esc(e.label+(e.event?' · '+e.event:''))}"><span>${esc(e.label)}</span></div>${e.sub?`<div class="formtag">${esc(e.sub)}</div>`:''}`;card.querySelector('input').addEventListener('change',ev=>{setBgOwn(e.key,ev.target.checked);save();tick(card,it,ev.target.checked)});frag.append(card);return}const {p,form}=it;const V=it.vt||baseTab();const _sz=(V==='xxl'||V==='xxs')?sizeScaleForCard(p.id,V):null;const _szStyle=_sz!=null?` style="--sz:${_sz.toFixed(3)}"`:'';const _szTag=(V==='xxl'||V==='xxs')?(()=>{const d0=data[p.id]||data[String(p.id)]||{};const hm=+(V==='xxl'?d0.xxlH:d0.xxsH)||sizeMForTab();return hm?`<span class="szTag">${(+hm).toFixed(2)} m</span>`:''})():'';let kk=ik(it,key,mk),d=entry(p.id),isUnrelTab=!!it.unrel,isSoftUnrel=!isUnrelTab&&isUnreleased(p),un=isSoftUnrel,showLock=isUnrelTab||isSoftUnrel,own=!isSoftUnrel&&!!d[kk],card=document.createElement('article');card.className='card'+(own?' caught':'')+(showLock?' unreleased':'')+(it.entry&&!it.vt?' bgcard':'')+(it.entry&&it.entry.url?' bgd':'')+(VT_LABEL[V]&&(!it.entry||it.vt)?' vtcard-'+V:'');card.dataset.id=p.id;if(form)card.dataset.form=form;const si=spriteInfo(p,form,it.stem);if(it.entry){si.bg=it.entry.url;{const st=it.entry.stem||baseStem(p.id);si.urls=[spriteSrc(st,isShiny()),...spriteSrcFb(st,isShiny())]}}const fname=form?formLabel(form):(it.entry&&it.entry.form)||'';
   const imgHtml=`<img loading="eager" decoding="async" referrerpolicy="no-referrer" ${LZ(si.urls[0],hi)} data-fallbacks="${si.urls.slice(1).join('|')}" alt="${esc(p.name+(fname?' '+fname:''))}"${hi?' fetchpriority="high"':''}${si.scale!==1?` style="transform:scale(${si.scale})"`:''}>`;
   const custom=(baseTab()==='costume'&&!un&&!it.entry)?(()=>{const lk='costumes';return `<div class="customs"><div style="color:#8fa2b8;font-size:11px">Costumes</div><div class="checkgrid" style="margin-top:5px">${(d[lk]||[]).map((x,i)=>`<label class="check"><input type="checkbox" data-list="${lk}" data-index="${i}" data-prop="${prop}" ${x[prop]?'checked':''}><span>${x.name}</span></label>`).join('')||'<span style="font-size:10px;color:#71869b">No entries yet.</span>'}</div><button class="detailbtn" data-add="${lk}">＋ Costume</button></div>`})():'';
   const bgd=!!(it.entry&&it.entry.url);
-  card.innerHTML=`<div class="cardtop"><span class="poke-dex">#${p.id}</span><div class="gencol">${isSoftUnrel?'<span class="unrel">🔒 Unreleased</span>':`<label class="own"><input type="checkbox" data-key="${kk}" ${own?'checked':''}><i class="chk" aria-hidden="true">✓</i></label>`}</div></div><div class="sprite${si.bg?' withbg':''}${it.entry&&it.entry.url?' bgfill':''}${(V==='shadow'||V==='lucky')&&!si.bg?' hasaura':''}${V==='xxl'?' size-xxl':''}${V==='xxs'?' size-xxs':''}${VT_LABEL[V]&&(!it.entry||it.vt)?' vt vt-'+V:''}">${showLock?'<div class="lock" aria-hidden="true"><svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><path fill="currentColor" d="M12 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm6-7h-1V7a5 5 0 0 0-10 0v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zM9 7a3 3 0 0 1 6 0v3H9V7z"/></svg></div>':''}${VT_LABEL[V]&&(!it.entry||it.vt)?vtBadge(V):''}${V==='shadow'&&!si.bg?'<span class="shadowaura"></span>':''}${V==='lucky'&&!si.bg?'<span class="luckyaura"></span>':''}${si.bg?`<img class="bgimg" loading="eager" decoding="async" referrerpolicy="no-referrer" alt="" data-fallbacks="${esc((it.entry&&it.entry.remote)||'')}" ${LZ(esc(si.bg),hi)}${hi?' fetchpriority="high"':''}>`:''}${imgHtml}</div><div class="pname" title="${esc(cardName(p,it,fname)+(it.entry&&it.entry.event?' · '+it.entry.event:''))}"><span>${esc(cardName(p,it,fname))}</span></div>${bgd&&it.entry.label?`<div class="bgname">${esc(it.entry.label)}</div>`:''}${custom}`;
+  card.innerHTML=`<div class="cardtop"><span class="poke-dex">#${p.id}</span><div class="gencol">${isSoftUnrel?'<span class="unrel">🔒 Unreleased</span>':`<label class="own"><input type="checkbox" data-key="${kk}" ${own?'checked':''}><i class="chk" aria-hidden="true">✓</i></label>`}</div></div><div class="sprite${si.bg?' withbg':''}${it.entry&&it.entry.url?' bgfill':''}${(V==='shadow'||V==='lucky')&&!si.bg?' hasaura':''}${V==='xxl'?' size-xxl':''}${V==='xxs'?' size-xxs':''}${VT_LABEL[V]&&(!it.entry||it.vt)?' vt vt-'+V:''}"${_szStyle||''}>${showLock?'<div class="lock" aria-hidden="true"><svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><path fill="currentColor" d="M12 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm6-7h-1V7a5 5 0 0 0-10 0v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zM9 7a3 3 0 0 1 6 0v3H9V7z"/></svg></div>':''}${VT_LABEL[V]&&(!it.entry||it.vt)?vtBadge(V):''}${V==='shadow'&&!si.bg?'<span class="shadowaura"></span>':''}${V==='lucky'&&!si.bg?'<span class="luckyaura"></span>':''}${si.bg?`<img class="bgimg" loading="eager" decoding="async" referrerpolicy="no-referrer" alt="" data-fallbacks="${esc((it.entry&&it.entry.remote)||'')}" ${LZ(esc(si.bg),hi)}${hi?' fetchpriority="high"':''}>`:''}${imgHtml}</div><div class="pname" title="${esc(cardName(p,it,fname)+(it.entry&&it.entry.event?' · '+it.entry.event:''))}"><span>${esc(cardName(p,it,fname))}</span></div>${_szTag||''}${bgd&&it.entry.label?`<div class="bgname">${esc(it.entry.label)}</div>`:''}${custom}`;
   const onErr=e=>{let im=e.currentTarget,list=(im.dataset.fallbacks||'').split('|').filter(Boolean),i=+(im.dataset.fb||0);if(i<list.length){im.dataset.fb=i+1;im.src=list[i]}else{im.style.opacity='.15'}};
   card.querySelectorAll('.sprite img').forEach(im=>im.addEventListener('error',onErr));
   card.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>openCustom(p.id,b.dataset.add)));
@@ -643,10 +663,10 @@ function openCustom(id,kind){pending={id,kind};document.querySelector('#modalTit
 document.querySelector('#cancel').onclick=()=>document.querySelector('#modal').classList.remove('show');
 document.querySelector('#saveCustom').onclick=()=>{let name=document.querySelector('#customName').value.trim();if(!name||!pending)return;let d=entry(pending.id);d[pending.kind].push({name,caught:false});save();document.querySelector('#modal').classList.remove('show');render()};
 document.querySelector('#checkAll').addEventListener('click',()=>{const on=document.querySelector('#checkAll').dataset.mode!=='off';visible.forEach(it=>{if(isUnrel(it))return;setOwn(it,visKey,visMk,on)});save();
- if(document.querySelector('#status').value!=='all'){render();return}
+ if((document.querySelector('#status')||{value:'all'}).value!=='all'){render();return}
  document.querySelectorAll('#grid .card').forEach(c=>{const cb=c.querySelector('.own input');if(cb&&!c.classList.contains('unreleased')){cb.checked=on;c.classList.toggle('caught',on)}});
  updateCheckAll();updateGenCount(document.querySelector('#generation').value,visKey,visMk)});
-document.querySelectorAll('#search,#generation,#type,#status,#formView,#formSort').forEach(el=>el.addEventListener(el.tagName==='INPUT'?'input':'change',render));
+document.querySelectorAll('#search,#generation,#type,#status,#formView,#formSort').forEach(el=>{if(el)el.addEventListener(el.tagName==='INPUT'?'input':'change',render)});
 document.querySelector('#export').onclick=()=>{let blob=new Blob([JSON.stringify({version:1,exported:new Date().toISOString(),pokemon:data,trade},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='go-pokedex-backup.json';a.click();URL.revokeObjectURL(a.href)};
 document.querySelector('#import').onclick=()=>document.querySelector('#file').click();
 document.querySelector('#file').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let j=JSON.parse(await f.text()),incoming=j.pokemon||j;if(!incoming||typeof incoming!=='object')throw Error();data={...data,...incoming};save();if(j.trade)mergeTrade(j.trade);render();alert('Backup imported.')}catch{alert('Could not read that backup file.')}e.target.value=''};
@@ -872,8 +892,49 @@ function genProgress(){const key=isShiny()?'shiny_'+(tabKey[baseTab()]||'caught'
   if(o)g.own++;else g.missing.push({id:it.p.id,name:it.p.name,form:fl});
   const f=out.fam[it.p.id]||(out.fam[it.p.id]={id:it.p.id,name:it.p.name,own:0,tot:0,forms:[]});f.tot++;if(o)f.own++;f.forms.push({label:fl?formLabel(fl):'Base',own:o})}
  return out}
+
+/* ---- Site XP / level (local + optional cloud later) ----
+   Small XP for each registration; big XP for completing a generation on the current National tab. */
+const XP_KEY='pdx.xp';
+const XP_PER_CATCH=15, XP_PER_SHINY=25, XP_PER_SPECIAL=20, XP_GEN_COMPLETE=2500;
+function xpLoad(){try{return JSON.parse(localStorage.getItem(XP_KEY)||'{}')||{}}catch{return{}}}
+function xpSave(st){try{localStorage.setItem(XP_KEY,JSON.stringify(st))}catch{}}
+function xpLevelFromTotal(t){t=Math.max(0,+t||0);let lv=1,need=100,left=t;while(left>=need&&lv<99){left-=need;lv++;need=Math.floor(100*Math.pow(1.18,lv-1))}return{level:lv,into:left,need,total:t}}
+function xpComputeFromDex(){
+  let catches=0,shinies=0,specials=0;
+  for(const id in data){if(!/^\d+$/.test(id))continue;const d=data[id];if(!d||typeof d!=='object')continue;
+    if(d.caught)catches++;
+    shinies+=shinyCount(d);
+    specials+=specialExtras(d)}
+  // Gen completion bonuses (National / caught base only)
+  let genBonus=0;const GEN_MAX=[151,251,386,493,649,721,809,905,1025];
+  for(let i=0;i<GEN_MAX.length;i++){const min=i===0?1:GEN_MAX[i-1]+1,max=GEN_MAX[i];let own=0,tot=max-min+1;
+    for(let id=min;id<=max;id++){const d=data[id]||data[String(id)];if(d&&d.caught)own++}
+    if(own>=tot)genBonus+=XP_GEN_COMPLETE}
+  const total=catches*XP_PER_CATCH+shinies*XP_PER_SHINY+specials*XP_PER_SPECIAL+genBonus;
+  const st=xpLevelFromTotal(total);st.genBonus=genBonus;st.catches=catches;st.shinies=shinies;st.specials=specials;xpSave(st);return st}
+function xpSummary(){const st=xpComputeFromDex();try{document.dispatchEvent(new CustomEvent('pdx:xp',{detail:st}))}catch{}return st}
+
+
+function paintXpPill(){
+  try{
+    const st=xpComputeFromDex();
+    let el=document.querySelector('#xpPill');
+    const host=document.querySelector('.stats');
+    if(!host)return;
+    if(!el){el=document.createElement('div');el.id='xpPill';el.className='xpPill';host.after(el)}
+    const pct=st.need?Math.min(100,Math.round(st.into/st.need*100)):0;
+    el.innerHTML=`<b>Lv ${st.level}</b><span class="xpBar" title="${st.into} / ${st.need} XP this level"><i style="width:${pct}%"></i></span><span>${st.total.toLocaleString()} XP</span>`;
+  }catch{}
+}
+
 window.PDX={
  get active(){return active}, get TAB_ICO(){return TAB_ICO}, get SHINY_ICO(){return SHINY_ICO}, setAvail(v,quiet){availMode=(v==='released'||v==='unreleased')?v:'all';if(!quiet)render()}, tabTotals, genProgress, isUnreleased, genFor, entry,
+ get sizePreview(){return sizePreview}, get xp(){return xpComputeFromDex()},
+ setSizePreview(tab,metres){const m=Math.max(0.01,Math.min(30,+metres||0.01));if(tab==='xxl'||tab==='xxs'){sizePreview[tab]=m;saveSizePreview();if(baseTab()===tab)render()}return sizePreview[tab]},
+ setMissingView(on){missingMode=!!on;try{document.body.classList.toggle('missing-mode',missingMode)}catch{};render()}, get missingMode(){return missingMode},
+ setPokemonHeight(id,tab,metres){const d=entry(id);const k=tab==='xxl'?'xxlH':'xxsH';if(!(+metres>0)){delete d[k]}else{d[k]=Math.max(0.01,Math.min(30,+metres))}save();render()},
+
  get IMG(){return IMG},
  /* Every sprite + background URL (for the offline download in offline.js). {all:true} also includes forms / costumes / megas. */
  offlineUrls(o){o=o||{};const out=new Set();
@@ -881,7 +942,7 @@ window.PDX={
    for(const f of Object.keys(BGJ||{})){if(f[0]==='_')continue;const b=bgSplit(f);out.add(BG_DIR[b.kind]+bgEnc(b.image))}}catch(e){console.warn('offlineUrls',e)}
   return [...out]},
  setTab(t){{const sh=t==='shiny'||t.startsWith('shiny_'),b=t==='shiny'?'caught':sh?t.slice(6):t;if(!['national','xxl','xxs','location','special','unreleased','lucky','dynamax','gigantamax','mega','shadow','purified','perfect','nundo','costume','form'].includes(b))t=(sh?'shiny_':'')+'national'}
-  active=t;selBg=null;fadeNext=true;render();document.dispatchEvent(new Event('pdx:tab'))},
+  active=t;selBg=null;fadeNext=true;{const bb=baseTab();document.body.classList.toggle('size-tab',bb==='xxl'||bb==='xxs')}render();document.dispatchEvent(new Event('pdx:tab'))},
  get data(){return data}, get trade(){return trade}, get pokemon(){return pokemon}, TOTAL,
  setData(d){data=(d&&typeof d==='object')?d:{};try{localStorage.setItem(KEY,JSON.stringify(data))}catch{}stats();render()},
  setTrade(t){trade={want:cleanItems(t&&t.want),offer:cleanItems(t&&t.offer,true)};try{localStorage.setItem(TKEY,JSON.stringify(trade))}catch{}renderTrade()},
@@ -1113,14 +1174,14 @@ async function init(){
    return {id,name:n.split('-').map(w=>w[0]?.toUpperCase()+w.slice(1)).join('-'),types:ts};
   });
   console.log('[perf] catalog ready',names.length,'species (embedded)');
-  console.log('[perf] render start',Math.round(performance.now())+'ms since page start');render();setTimeout(()=>{try{pdxSummary()}catch{}},0);
+  console.log('[perf] render start',Math.round(performance.now())+'ms since page start');render();try{const bb=baseTab();document.body.classList.toggle('size-tab',bb==='xxl'||bb==='xxs')}catch{};setTimeout(()=>{try{pdxSummary()}catch{}},0);
   // Soft update only when remote sprite index actually changes — never blank the grid first
   spP.then(ch=>{if(ch&&document.querySelector('#type'))render();warmEverything()});
  }catch(e){document.querySelector('#grid').innerHTML='<div class="empty">Could not load the Pokédex catalog.</div>';document.querySelector('#shown').textContent='Catalog unavailable';console.error(e)}
  stats();
  try{document.dispatchEvent(new Event('pdx:dex'))}catch{}
 }
-stats();console.log('[perf] initial stats done',Math.round(performance.now())+'ms');
+stats();try{paintXpPill()}catch{}console.log('[perf] initial stats done',Math.round(performance.now())+'ms');
 
 // Keep chat panel below the sticky header so 🔔 / Support / Discord stay usable
 function syncChatTop() {

@@ -99,10 +99,21 @@ function deleteAccount() {
   switchAccount('main');
 }
 
+function isSiteOwner() {
+  try {
+    const u = window.PDX_USER;
+    return !!(u && (u.is_owner || u.username === 'cas'));
+  } catch { return false; }
+}
 function paintAccountChip() {
+  // Multi-account is owner-only — hidden for everyone else
+  if (!isSiteOwner()) {
+    const chip = $('#accChip');
+    if (chip) { chip.innerHTML = ''; chip.hidden = true; }
+    return;
+  }
   let chip = $('#accChip');
   if (!chip) {
-    // Fallback only if the static shell slot is missing
     const hdr = document.querySelector('header');
     if (!hdr) return;
     chip = document.createElement('div');
@@ -112,6 +123,7 @@ function paintAccountChip() {
     if (tools && tools.parentNode === hdr) hdr.insertBefore(chip, tools);
     else hdr.appendChild(chip);
   }
+  chip.hidden = false;
   const cur = activeAccount();
   const list = accounts();
   // Fill the reserved slot in place — never moves neighbouring header buttons

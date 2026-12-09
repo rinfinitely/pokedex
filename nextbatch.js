@@ -122,27 +122,10 @@ function setQF(id) {
 }
 
 function paintQuickFilters() {
-  let bar = $('#quickFilters');
-  const host = $('#filters') || $('.filters') || $('#viewbar') || $('main');
-  // Prefer the static shell in index.html so the chips never jump in later.
-  if (!bar) {
-    if (!host) return;
-    bar = document.createElement('div');
-    bar.id = 'quickFilters';
-    bar.className = 'quickFilters';
-    const vb = $('#viewbar');
-    if (vb && vb.parentNode) vb.parentNode.insertBefore(bar, vb.nextSibling);
-    else host.prepend(bar);
-  }
-  const cur = currentQF();
-  bar.innerHTML = QUICK.map(q =>
-    `<button type="button" class="qfChip${cur === q.id ? ' on' : ''}" data-qf="${esc(q.id)}">${esc(q.label)}</button>`
-  ).join('');
-  bar.onclick = e => {
-    const b = e.target.closest('[data-qf]');
-    if (!b) return;
-    setQF(b.getAttribute('data-qf') || '');
-  };
+  // Quick filter chips removed from the site UI — keep function as no-op for compatibility
+  const bar = $('#quickFilters');
+  if (bar) { bar.innerHTML = ''; bar.hidden = true; }
+  try { localStorage.removeItem(QF_KEY); } catch {}
 }
 
 /* Hook filter into card visibility via MutationObserver on #grid — soft approach:

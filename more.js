@@ -108,7 +108,7 @@ function buildPanel() {
     panel.innerHTML = `
     <div class="mrow">
       <div class="mgroup" title="Show the normal or the shiny version of every card on the tab you are on."><span class="mlabel">Version</span>
-        <span class="mseg" id="mShinySeg"><button type="button" data-sh="0">Normal</button><button type="button" data-sh="1">✨ Shiny</button></span></div>
+        <span class="mseg" id="mShinySeg"><button type="button" data-sh="0">Normal</button><button type="button" data-sh="1">✨ Shiny</button><button type="button" data-sh="miss">Missing</button></span></div>
       <span class="minfo" id="mFilterInfo"></span>
     </div>
     <div class="mrow">
@@ -144,7 +144,11 @@ function syncSegs() {
   const sh = act === 'shiny' || act.startsWith('shiny_');
   const base = act === 'shiny' ? 'caught' : sh ? act.slice(6) : act;
   $$('#mTrackTabs .mtrackbtn').forEach(b => { const on = b.dataset.track === base; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-  $$('#mShinySeg button').forEach(b => b.classList.toggle('on', (b.dataset.sh === '1') === sh));
+  const miss = !!(P() && P().missingMode);
+  $$('#mShinySeg button').forEach(b => {
+    if (b.dataset.sh === 'miss') b.classList.toggle('on', miss);
+    else b.classList.toggle('on', !miss && (b.dataset.sh === '1') === sh);
+  });
 }
 function applyFilters() {
   const grid = $('#grid'); if (!grid) return;
@@ -176,6 +180,12 @@ function wireFilters() {
   const shBox = $('#mShinySeg');
   if (shBox) shBox.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || !P()) return;
+    if (b.dataset.sh === 'miss') {
+      if (P().setMissingView) P().setMissingView(true);
+      syncSegs();
+      return;
+    }
+    if (P().setMissingView) P().setMissingView(false);
     const act = P().active || 'national', cur = act === 'shiny' ? 'caught' : act.replace(/^shiny_/, '');
     P().setTab(b.dataset.sh === '1' ? 'shiny_' + cur : cur);
     syncSegs();
@@ -933,11 +943,78 @@ function applyBadgeFrames() {
   obs.observe(document.body, { childList: true, subtree: true });
 }
 
+
+/* ================= XXL / XXS height → scale =================
+   Height is entered in metres (min 0.01). Sprite scale = height / 1.0 m,
+   clamped to 0.2–2.5 so cards stay usable. Defaults: XXS 0.50 m, XXL 1.55 m. */
+function buildSizeBar() {
+  let bar = $('#sizeBar');
+  const host = $('#moreTools') || $('.toolbar.dexonly');
+  if (!bar) {
+    if (!host) return;
+    bar = document.createElement('div');
+    bar.id = 'sizeBar';
+    bar.className = 'sizeBar';
+    bar.innerHTML = `
+      <b>Size preview</b>
+      <label>Height
+        <input type="number" id="szMetres" min="0.01" max="30" step="0.01" inputmode="decimal" title="Height in metres (from the game)">
+        <span>m</span>
+      </label>
+      <input type="range" id="szRange" min="0.01" max="3" step="0.01" title="Drag to preview">
+      <span class="szVal" id="szVal">—</span>
+      <span class="szHint">Sprites scale from this height (0.01 m+). Per-Pokémon heights override when set.</span>
+      <button type="button" class="szReset" id="szReset" title="Reset to tab default">Reset</button>`;
+    if (host.id === 'moreTools') host.after(bar);
+    else host.append(bar);
+  }
+  if (bar.dataset.bound) return;
+  bar.dataset.bound = '1';
+
+  const sync = () => {
+    const p = P(); if (!p) return;
+    const tab = (p.active || '').replace(/^shiny_/, '');
+    if (tab !== 'xxl' && tab !== 'xxs') return;
+    const m = (p.sizePreview && p.sizePreview[tab]) || (tab === 'xxl' ? 1.55 : 0.50);
+    const inp = $('#szMetres'), rng = $('#szRange'), val = $('#szVal');
+    if (inp && document.activeElement !== inp) inp.value = (+m).toFixed(2);
+    if (rng && document.activeElement !== rng) rng.value = Math.min(3, Math.max(0.01, +m));
+    if (val) val.textContent = `${(+m).toFixed(2)} m → ×${Math.max(0.2, Math.min(2.5, m / 1)).toFixed(2)}`;
+  };
+  const apply = (raw) => {
+    const p = P(); if (!p || !p.setSizePreview) return;
+    const tab = (p.active || '').replace(/^shiny_/, '');
+    if (tab !== 'xxl' && tab !== 'xxs') return;
+    p.setSizePreview(tab, raw);
+    sync();
+  };
+  const mEl = $('#szMetres'), rEl = $('#szRange'), zEl = $('#szReset');
+  if (mEl) {
+    mEl.addEventListener('change', e => apply(e.target.value));
+    mEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); apply(e.target.value); } });
+  }
+  let raf = 0;
+  if (rEl) rEl.addEventListener('input', e => {
+    const v = e.target.value;
+    if (mEl) mEl.value = (+v).toFixed(2);
+    const val = $('#szVal'); if (val) val.textContent = `${(+v).toFixed(2)} m → ×${Math.max(0.2, Math.min(2.5, v / 1)).toFixed(2)}`;
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => apply(v));
+  });
+  if (zEl) zEl.addEventListener('click', () => {
+    const p = P(); if (!p) return;
+    const tab = (p.active || '').replace(/^shiny_/, '');
+    apply(tab === 'xxl' ? 1.55 : 0.50);
+  });
+  document.addEventListener('pdx:tab', sync);
+  sync();
+}
+
 /* ================= startup ================= */
 function whenLoaded(fn, tries = 120) { const t = setInterval(() => { if (P() && P().pokemon.length) { clearInterval(t); fn(); } else if (--tries <= 0) clearInterval(t); }, 500); }
 function bootMore() {
   if (!$('.toolbar.dexonly') || !$('#grid')) return false;
-  buildPanel();
+  buildPanel(); buildSizeBar();
   if (!P()) return false;
   wireFilters(); wireBulk(); wireSparkles();
   const prog = $('#mProgress'); if (prog) prog.onclick = openProgress;

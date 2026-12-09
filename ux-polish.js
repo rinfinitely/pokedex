@@ -10,7 +10,7 @@ const store = {
 
 /* ---- OLED + Focus mode ---- */
 function applyUx() {
-  document.body.classList.toggle('oled', store.get('pdx.oled') === '1');
+  document.body.classList.add('oled'); store.set('pdx.oled', '1'); // OLED is the site base theme
   document.body.classList.toggle('focusMode', store.get('pdx.focus') === '1');
 }
 function ensureUxToggles() {
@@ -21,45 +21,34 @@ function ensureUxToggles() {
     wrap = document.createElement('div');
     wrap.id = 'uxToggles';
     wrap.className = 'uxToggles';
-    wrap.innerHTML = `
-      <button type="button" class="uxbtn" id="uxOled" title="OLED / pure black theme">OLED</button>
-      <button type="button" class="uxbtn" id="uxFocus" title="Hide chat for focus">Focus</button>`;
     const donate = $('#donateBtn') || $('#discordBtn');
     if (donate) hdr.insertBefore(wrap, donate);
     else hdr.appendChild(wrap);
   }
-  // Bind once (HTML may already contain the buttons from the static shell)
+  // Remove legacy OLED button if present
+  const oledBtn = $('#uxOled'); if (oledBtn) oledBtn.remove();
+  if (!$('#uxFocus')) {
+    const f = document.createElement('button');
+    f.type = 'button'; f.className = 'uxbtn'; f.id = 'uxFocus';
+    f.title = 'Hide chat for focus'; f.textContent = 'Focus';
+    wrap.appendChild(f);
+  }
   if (wrap.dataset.bound) {
-    const sync = () => {
-      const o = $('#uxOled'), f = $('#uxFocus');
-      if (o) o.classList.toggle('on', store.get('pdx.oled') === '1');
-      if (f) f.classList.toggle('on', store.get('pdx.focus') === '1');
-    };
-    sync();
+    const f = $('#uxFocus');
+    if (f) f.classList.toggle('on', store.get('pdx.focus') === '1');
     return;
   }
   wrap.dataset.bound = '1';
-  if (!$('#uxOled')) {
-    wrap.innerHTML = `
-      <button type="button" class="uxbtn" id="uxOled" title="OLED / pure black theme">OLED</button>
-      <button type="button" class="uxbtn" id="uxFocus" title="Hide chat for focus">Focus</button>`;
+  const f = $('#uxFocus');
+  if (f) {
+    f.onclick = () => {
+      store.set('pdx.focus', store.get('pdx.focus') === '1' ? '0' : '1');
+      applyUx(); f.classList.toggle('on', store.get('pdx.focus') === '1');
+    };
+    f.classList.toggle('on', store.get('pdx.focus') === '1');
   }
-  const sync = () => {
-    const o = $('#uxOled'), f = $('#uxFocus');
-    if (o) o.classList.toggle('on', store.get('pdx.oled') === '1');
-    if (f) f.classList.toggle('on', store.get('pdx.focus') === '1');
-  };
-  const o = $('#uxOled'), f = $('#uxFocus');
-  if (o) o.onclick = () => {
-    store.set('pdx.oled', store.get('pdx.oled') === '1' ? '0' : '1');
-    applyUx(); sync();
-  };
-  if (f) f.onclick = () => {
-    store.set('pdx.focus', store.get('pdx.focus') === '1' ? '0' : '1');
-    applyUx(); sync();
-  };
-  sync();
 }
+
 applyUx();
 ensureUxToggles(); // instant — slot already in HTML
 document.addEventListener('DOMContentLoaded', ensureUxToggles);

@@ -411,7 +411,7 @@ function ensureNav() {
       b.onclick = () => { fn(); b.classList.toggle('on'); };
       box.appendChild(b);
     };
-    mk('uxMissFirst', 'Missing↑', 'Sort missing first', toggleMissingFirst, store.get('pdx.missingFirst') === '1');
+    // Missing is now a Version option (Normal / Shiny / Missing) — no header chip
     mk('uxSticky', 'Sticky', 'Sticky filters', toggleStickyFilters, store.get('pdx.stickyFilters') === '1');
     mk('uxSound', '🔊', 'Alert sounds', toggleSound, store.get('pdx.sound') !== '0');
   }
