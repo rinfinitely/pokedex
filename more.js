@@ -99,28 +99,40 @@ const saveSettings = () => store.save('settings', settings);
 const REGIONS = [['alola', 'Alolan'], ['galar', 'Galarian'], ['hisui', 'Hisuian'], ['paldea', 'Paldean']];
 
 function buildPanel() {
-  const bar = $('.toolbar.dexonly'); if (!bar || $('#moreTools')) return;
-  const panel = document.createElement('div');
-  panel.className = 'moretools'; panel.id = 'moreTools';
-  panel.innerHTML = `
-  <div class="mrow">
-    <!-- Availability filter removed: dex loads all species; use Unreleased track tab for unreleased art -->
-    <div class="mgroup" title="Show the normal or the shiny version of every card on the tab you are on."><span class="mlabel">Version</span>
-      <span class="mseg" id="mShinySeg"><button type="button" data-sh="0">Normal</button><button type="button" data-sh="1">✨ Shiny</button></span></div>
-    <span class="minfo" id="mFilterInfo"></span>
-  </div>
-  <div class="mrow">
-    <div class="mgroup mtrackgroup"><span class="mlabel">Track</span>
-      <div class="mtracktabs" id="mTrackTabs" role="tablist" aria-label="Track">
-        ${VARIANT_GROUPS.flatMap(g => g.items).map(([k, n]) => `<button type="button" role="tab" data-track="${k}" class="mtrackbtn">${trackIco(k, false)}<span>${esc(n)}</span></button>`).join('')}
+  const bar = $('.toolbar.dexonly'); if (!bar) return;
+  // Prefer the static shell in index.html (already in the right place, no layout shift).
+  // Only build from scratch if the shell is missing.
+  if (!$('#moreTools')) {
+    const panel = document.createElement('div');
+    panel.className = 'moretools'; panel.id = 'moreTools';
+    panel.innerHTML = `
+    <div class="mrow">
+      <div class="mgroup" title="Show the normal or the shiny version of every card on the tab you are on."><span class="mlabel">Version</span>
+        <span class="mseg" id="mShinySeg"><button type="button" data-sh="0">Normal</button><button type="button" data-sh="1">✨ Shiny</button></span></div>
+      <span class="minfo" id="mFilterInfo"></span>
+    </div>
+    <div class="mrow">
+      <div class="mgroup mtrackgroup"><span class="mlabel">Track</span>
+        <div class="mtracktabs" id="mTrackTabs" role="tablist" aria-label="Track">
+          ${VARIANT_GROUPS.flatMap(g => g.items).map(([k, n]) => `<button type="button" role="tab" data-track="${k}" class="mtrackbtn">${trackIco(k, false)}<span>${esc(n)}</span></button>`).join('')}
+        </div>
       </div>
     </div>
-  </div>
-  <div class="mrow mtools">
-    <button type="button" class="mbtn" id="mProgress">📈 Progress</button>
-  </div>`;
-  bar.append(panel);   // lives inside the filter panel: one combined panel
-  // countdown strip: visible on every page, right under the tab bar
+    <div class="mrow mtools">
+      <button type="button" class="mbtn" id="mProgress">📈 Progress</button>
+    </div>`;
+    bar.append(panel);
+  } else {
+    // Refresh icons on the static shell once TAB_ICO is available
+    try {
+      $$('#mTrackTabs .mtrackbtn').forEach(b => {
+        const k = b.dataset.track;
+        const span = b.querySelector('span:not(.tico)');
+        const label = span ? span.textContent : k;
+        b.innerHTML = trackIco(k, false) + '<span>' + esc(label) + '</span>';
+      });
+    } catch {}
+  }
   const vb = $('#viewbar');
   if (vb && !$('#mCountdown')) { const c = document.createElement('div'); c.id = 'mCountdown'; c.hidden = true; vb.after(c); }
 }
@@ -923,17 +935,29 @@ function applyBadgeFrames() {
 
 /* ================= startup ================= */
 function whenLoaded(fn, tries = 120) { const t = setInterval(() => { if (P() && P().pokemon.length) { clearInterval(t); fn(); } else if (--tries <= 0) clearInterval(t); }, 500); }
+function bootMore() {
+  if (!$('.toolbar.dexonly') || !$('#grid')) return false;
+  buildPanel();
+  if (!P()) return false;
+  wireFilters(); wireBulk(); wireSparkles();
+  const prog = $('#mProgress'); if (prog) prog.onclick = openProgress;
+  if (P().setAvail) P().setAvail(settings.avail, true);
+  applySkin(); applyFilters(); paintShelf(); paintShowcaseShelf(); paintCountdown();
+  applyBadgeFrames();
+  return true;
+}
 function init() {
   installErrorLog(); startRum();
-  if (!P() || !$('.toolbar.dexonly') || !$('#grid')) return;
-  buildPanel(); wireFilters(); wireBulk(); wireSparkles();
-  $('#mProgress').onclick = openProgress;
-  if (P().setAvail) P().setAvail(settings.avail, true);
-  applySkin(); applyFilters(); paintShelf(); paintShowcaseShelf(); paintCountdown(); setInterval(paintCountdown, 30000);
+  // Always build/attach the panel shell immediately (static HTML or create).
+  // Wire interactions as soon as PDX is ready — retry briefly if app.js is still booting.
+  if (!bootMore()) {
+    let n = 0;
+    const t = setInterval(() => { if (bootMore() || ++n > 80) clearInterval(t); }, 50);
+  }
+  setInterval(paintCountdown, 30000);
   whenLoaded(() => { paintShelf(); paintShowcaseShelf(); applyFilters(); checkNewTitles(); setTimeout(() => autoSnapshot().catch(() => {}), 4000); });
   document.addEventListener('pdx:dex', debounce(() => { if (P() && P().pokemon.length) { checkNewTitles(); paintShowcaseShelf(); } }, 4000));
   setInterval(() => autoSnapshot().catch(() => {}), 6 * 3600e3);
-  applyBadgeFrames();
 }
 init();
 })();

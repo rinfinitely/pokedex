@@ -2816,6 +2816,16 @@ button.primary:hover { filter: brightness(1.08) }
   display: flex; flex-wrap: wrap; gap: 6px;
   padding: 8px 0 4px;
   margin: 0 0 6px;
+  min-height: 36px; /* reserved — chips live in the HTML shell */
+}
+#goalBar.fgoalwrap, .fgoalwrap {
+  min-height: 0;
+}
+#goalBar.fgoalwrap:not([hidden]) {
+  min-height: 42px;
+}
+#moreTools {
+  /* already in the document from first paint */
 }
 .qfChip {
   background: #111b27; border: 1px solid var(--line); color: var(--muted);

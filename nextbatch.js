@@ -124,12 +124,12 @@ function setQF(id) {
 function paintQuickFilters() {
   let bar = $('#quickFilters');
   const host = $('#filters') || $('.filters') || $('#viewbar') || $('main');
-  if (!host) return;
+  // Prefer the static shell in index.html so the chips never jump in later.
   if (!bar) {
+    if (!host) return;
     bar = document.createElement('div');
     bar.id = 'quickFilters';
     bar.className = 'quickFilters';
-    // place under viewbar
     const vb = $('#viewbar');
     if (vb && vb.parentNode) vb.parentNode.insertBefore(bar, vb.nextSibling);
     else host.prepend(bar);

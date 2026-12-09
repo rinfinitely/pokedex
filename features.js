@@ -68,7 +68,7 @@ function ensureShell() {
     const before = adminBtn || tools || null;
     bar.insertBefore(b, before);
   };
-  add('badgesTabBtn', 'badges', '🏅 Badges');
+  if (!$('#badgesTabBtn')) add('badgesTabBtn', 'badges', '🏅 Badges');
   // badgesView is a normal main tab; insightsView is only used as a render host inside Admin
   if (!$('#badgesView')) { const d = document.createElement('div'); d.id = 'badgesView'; d.className = 'fonly'; main.append(d); }
   if (!$('#insightsView')) { const d = document.createElement('div'); d.id = 'insightsView'; d.className = 'fonly'; d.hidden = true; main.append(d); }
@@ -272,10 +272,11 @@ function listenGoal() {
 setInterval(() => { if (!document.hidden) loadGoal(); }, 5 * 60e3);   // safety net in case the live connection drops
 function paintGoal() {
   let el = $('#goalBar');
-  if (!goal || !goal.enabled || !(Number(goal.goal) > 0)) { if (el) el.remove(); return; }
+  if (!goal || !goal.enabled || !(Number(goal.goal) > 0)) { if (el) { el.hidden = true; el.innerHTML = ''; } return; }
   const cur = Math.max(0, Number(goal.current) || 0), tot = Number(goal.goal), pct = Math.min(100, cur / tot * 100), cc = esc(goal.currency || '$');
   const href = okUrl(goal.url) ? goal.url : ($('#donateBtn') ? $('#donateBtn').href : '#');
   if (!el) { el = document.createElement('div'); el.id = 'goalBar'; el.className = 'fgoalwrap'; const vb = $('#viewbar'); if (vb) vb.before(el); }
+  el.hidden = false;
   else { const vb = $('#viewbar'); if (vb && el.nextElementSibling !== vb) vb.before(el); }
   el.innerHTML = `<a class="fgoal" href="${esc(href)}" target="_blank" rel="noopener noreferrer" title="${esc(goal.note || 'Help cover hosting costs')}"><span class="fgtitle">🎯 ${esc(goal.title || 'Donation goal')}</span>
     <span class="fgbar" role="progressbar" aria-valuemin="0" aria-valuemax="${tot}" aria-valuenow="${cur}"><i style="width:${pct.toFixed(1)}%"></i></span>
