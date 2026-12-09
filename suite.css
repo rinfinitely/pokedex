@@ -105,8 +105,16 @@ header .discordbtn:focus-visible { outline: 2px solid #fff; outline-offset: 2px;
   header .donate, header .discordbtn { font-size: 12px !important; padding: 7px 10px !important; }
 }
 
-/* ---- Chat: keep it below the header at every width so the bell + Support button are never covered ---- */
+/* ---- Chat: full-height square panel flush with the right edge; the header makes room for it instead ---- */
 @media (min-width: 901px) {
-  #chat:not(.min) { top: var(--chat-top, 78px) !important; }
-  header { z-index: 80 !important; }
+  #chat:not(.min) {
+    top: 0 !important; bottom: 0 !important; right: 0 !important;
+    border-radius: 0 !important; border-top: 0 !important; z-index: 90;
+  }
+  /* reserve the chat's width in the header so the bell + Support button stay visible and clickable */
+  body.haschat:not(.chatmin) header {
+    padding-right: calc(min(380px, 42vw) + 14px) !important;
+    flex-wrap: wrap;
+  }
+  body.haschat.compactChat:not(.chatmin) header { padding-right: 314px !important; }
 }

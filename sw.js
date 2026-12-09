@@ -8,7 +8,7 @@
    Strategies: pages = network first (4 s) → saved copy → offline.html; versioned JS/CSS (?v=) = cache first (URL changes per release);
    everything else same-origin = stale-while-revalidate. Supabase / Discord / Stripe and every other API request is never touched.
    Messages from the page: PRECACHE {urls}, STATS, CLEAR_IMAGES, SKIP_WAITING. */
-const VERSION = '20261208a';
+const VERSION = '20261208b';
 const SHELL = 'pokedex-shell-' + VERSION;
 const DATA = 'pokedex-data-' + VERSION;
 const CACHE = 'pokedex-images-20261207a';       // images survive shell updates on purpose (big, rarely change)

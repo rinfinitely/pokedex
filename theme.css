@@ -630,7 +630,7 @@ header {
 @media (min-width: 901px) {
   #chat {
     position: fixed !important;
-    top: var(--chat-top, 78px) !important;   /* start BELOW the header so the bell / Support button stay visible + clickable */
+    top: 0 !important;   /* full height; the header reserves room for it (see suite.css) */
     right: 0 !important;
     bottom: 0 !important;
     transform: none !important;
