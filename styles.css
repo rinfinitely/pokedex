@@ -2951,7 +2951,7 @@ button.primary:hover { filter: brightness(1.08) }
 #regBtn { margin-right: 6px; }
 
 /* UX polish */
-.uxToggles { display: flex; gap: 6px; margin-left: auto; margin-right: 8px; }
+.uxToggles { display: flex; gap: 6px; margin-left: auto; margin-right: 8px; min-height: 36px; flex: none; }
 .uxbtn {
   background: #111b27; border: 1px solid var(--line); color: var(--muted);
   border-radius: 10px; padding: 8px 12px; font: inherit; font-size: 12px; font-weight: 700;
@@ -2983,6 +2983,12 @@ body.focusMode .wrap { padding-right: 18px !important; }
 .genRings {
   display: flex; flex-wrap: wrap; gap: 8px;
   margin: 10px 0 14px; padding: 8px 0;
+  min-height: 72px; /* reserve ring row so late fill never pushes content down */
+  align-items: flex-start;
+}
+.genRings:empty {
+  /* keep the reserved height even before rings paint */
+  min-height: 72px;
 }
 .genRing {
   display: grid; justify-items: center; gap: 2px;
@@ -3030,7 +3036,10 @@ body.season-summer { --cyan: #38bdf8; --accent: #0ea5e9; }
 .accChip {
   display: flex; align-items: center; gap: 6px;
   margin-right: 8px;
+  min-height: 36px; /* reserved header slot — filled in place, no shift */
+  min-width: 12rem;
 }
+.accChip:empty { min-width: 12rem; }
 .accLab {
   display: flex; align-items: center; gap: 6px;
   font-size: 12px; color: var(--muted); font-weight: 700;
@@ -3203,3 +3212,12 @@ body.frame-mono #grid .card { filter: saturate(.35); }
 .grid.fadeimgs .sprite > img:not(.ld):not(.bgimg) { opacity: 1 !important; scale: 1 !important; }
 .grid.fadeimgs .sprite:not(.withbg):has(> img:not(.ld):not(.bgimg)) { animation: none !important; background: none !important; }
 .skel { animation: none !important; opacity: 1 !important; }
+
+/* grid stable first paint — hold card-row height so the page doesn't jump when cards commit */
+#grid {
+  min-height: 240px;
+}
+#grid .skel {
+  opacity: 1 !important;
+  animation: none !important;
+}

@@ -14,35 +14,55 @@ function applyUx() {
   document.body.classList.toggle('focusMode', store.get('pdx.focus') === '1');
 }
 function ensureUxToggles() {
-  if ($('#uxToggles')) return;
-  const hdr = document.querySelector('header');
-  if (!hdr) return;
-  const wrap = document.createElement('div');
-  wrap.id = 'uxToggles';
-  wrap.className = 'uxToggles';
-  wrap.innerHTML = `
-    <button type="button" class="uxbtn" id="uxOled" title="OLED / pure black theme">OLED</button>
-    <button type="button" class="uxbtn" id="uxFocus" title="Hide chat for focus">Focus</button>`;
-  const donate = $('#donateBtn') || $('#discordBtn');
-  if (donate) hdr.insertBefore(wrap, donate);
-  else hdr.appendChild(wrap);
+  let wrap = $('#uxToggles');
+  if (!wrap) {
+    const hdr = document.querySelector('header');
+    if (!hdr) return;
+    wrap = document.createElement('div');
+    wrap.id = 'uxToggles';
+    wrap.className = 'uxToggles';
+    wrap.innerHTML = `
+      <button type="button" class="uxbtn" id="uxOled" title="OLED / pure black theme">OLED</button>
+      <button type="button" class="uxbtn" id="uxFocus" title="Hide chat for focus">Focus</button>`;
+    const donate = $('#donateBtn') || $('#discordBtn');
+    if (donate) hdr.insertBefore(wrap, donate);
+    else hdr.appendChild(wrap);
+  }
+  // Bind once (HTML may already contain the buttons from the static shell)
+  if (wrap.dataset.bound) {
+    const sync = () => {
+      const o = $('#uxOled'), f = $('#uxFocus');
+      if (o) o.classList.toggle('on', store.get('pdx.oled') === '1');
+      if (f) f.classList.toggle('on', store.get('pdx.focus') === '1');
+    };
+    sync();
+    return;
+  }
+  wrap.dataset.bound = '1';
+  if (!$('#uxOled')) {
+    wrap.innerHTML = `
+      <button type="button" class="uxbtn" id="uxOled" title="OLED / pure black theme">OLED</button>
+      <button type="button" class="uxbtn" id="uxFocus" title="Hide chat for focus">Focus</button>`;
+  }
   const sync = () => {
-    $('#uxOled').classList.toggle('on', store.get('pdx.oled') === '1');
-    $('#uxFocus').classList.toggle('on', store.get('pdx.focus') === '1');
+    const o = $('#uxOled'), f = $('#uxFocus');
+    if (o) o.classList.toggle('on', store.get('pdx.oled') === '1');
+    if (f) f.classList.toggle('on', store.get('pdx.focus') === '1');
   };
-  $('#uxOled').onclick = () => {
+  const o = $('#uxOled'), f = $('#uxFocus');
+  if (o) o.onclick = () => {
     store.set('pdx.oled', store.get('pdx.oled') === '1' ? '0' : '1');
     applyUx(); sync();
   };
-  $('#uxFocus').onclick = () => {
+  if (f) f.onclick = () => {
     store.set('pdx.focus', store.get('pdx.focus') === '1' ? '0' : '1');
     applyUx(); sync();
   };
   sync();
 }
 applyUx();
+ensureUxToggles(); // instant — slot already in HTML
 document.addEventListener('DOMContentLoaded', ensureUxToggles);
-setTimeout(ensureUxToggles, 500);
 
 /* ---- Profile title / level / team display ---- */
 async function enrichProfile() {
@@ -129,9 +149,10 @@ function injectEventPresets() {
 }
 injectEventPresets();
 
-/* Gen completion rings on dex header stats */
+/* Gen completion rings — fill the reserved #genRings slot in place (no insert = no layout shift) */
 function genRings() {
-  if ($('#genRings') || !window.PDX) return;
+  const box = $('#genRings');
+  if (!box || !window.PDX) return;
   const p = window.PDX;
   if (!p.pokemon || !p.pokemon.length) return;
   const GEN_MAX = [151, 251, 386, 493, 649, 721, 809, 905, 1025];
@@ -144,12 +165,7 @@ function genRings() {
     }
     return { gen: i + 1, caught, total, pct: Math.round(caught / total * 100) };
   });
-  const host = document.querySelector('.stats') || document.querySelector('#stats') || document.querySelector('.dexonly');
-  if (!host) return;
-  const box = document.createElement('div');
-  box.id = 'genRings';
-  box.className = 'genRings';
-  box.innerHTML = stats.map(s => {
+  const html = stats.map(s => {
     const r = 18, c = 2 * Math.PI * r;
     const off = c - (s.pct / 100) * c;
     return `<div class="genRing" title="Gen ${s.gen}: ${s.caught}/${s.total}">
@@ -163,15 +179,11 @@ function genRings() {
       <small>${s.pct}%</small>
     </div>`;
   }).join('');
-  // place under main stats if possible
-  const caught = document.querySelector('#caughtCount');
-  if (caught && caught.parentElement && caught.parentElement.parentElement) {
-    caught.parentElement.parentElement.after(box);
-  } else {
-    host.prepend(box);
-  }
+  if (box.innerHTML !== html) box.innerHTML = html;
 }
-document.addEventListener('pdx:dex', () => setTimeout(genRings, 100));
-setTimeout(genRings, 1500);
-setTimeout(genRings, 4000);
+document.addEventListener('pdx:dex', genRings);
+// Try immediately and once PDX is ready (no multi-second delayed inject)
+genRings();
+const _grWait = setInterval(() => { if (window.PDX && window.PDX.pokemon && window.PDX.pokemon.length) { genRings(); clearInterval(_grWait); } }, 50);
+setTimeout(() => clearInterval(_grWait), 8000);
 })();

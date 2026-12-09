@@ -102,6 +102,7 @@ function deleteAccount() {
 function paintAccountChip() {
   let chip = $('#accChip');
   if (!chip) {
+    // Fallback only if the static shell slot is missing
     const hdr = document.querySelector('header');
     if (!hdr) return;
     chip = document.createElement('div');
@@ -113,6 +114,7 @@ function paintAccountChip() {
   }
   const cur = activeAccount();
   const list = accounts();
+  // Fill the reserved slot in place — never moves neighbouring header buttons
   chip.innerHTML = `
     <label class="accLab">Account
       <select id="accSel" aria-label="Active account">${list.map(a =>

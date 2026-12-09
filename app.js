@@ -1099,7 +1099,7 @@ async function init(){
  const spP=loadSprites();console.log('[perf] loadSprites kicked',Math.round(performance.now())+'ms');useEmbedded();console.log('[perf] useEmbedded done',Math.round(performance.now())+'ms');
  const gen=document.querySelector('#generation');gens.forEach((g,i)=>{let o=document.createElement('option');o.value=i+1;o.textContent=`Gen ${i+1} · ${g[0]}`;gen.append(o)});
  const ty=document.querySelector('#type');types.forEach(x=>{let o=document.createElement('option');o.value=x;o.textContent=x[0].toUpperCase()+x.slice(1);ty.append(o)});
- document.querySelector('#grid').innerHTML='<i class="skel"></i>'.repeat(14);
+ /* Keep the static HTML skeleton slots — do not clear/rebuild them (avoids a layout jump). */
  try{
   /* Names + types are fully embedded in data.js (__GO_CATALOG). No external PokéAPI calls. */
   const cat=(typeof window!=='undefined'&&window.__GO_CATALOG)||{};
@@ -1114,9 +1114,11 @@ async function init(){
   });
   console.log('[perf] catalog ready',names.length,'species (embedded)');
   console.log('[perf] render start',Math.round(performance.now())+'ms since page start');render();setTimeout(()=>{try{pdxSummary()}catch{}},0);
+  // Soft update only when remote sprite index actually changes — never blank the grid first
   spP.then(ch=>{if(ch&&document.querySelector('#type'))render();warmEverything()});
  }catch(e){document.querySelector('#grid').innerHTML='<div class="empty">Could not load the Pokédex catalog.</div>';document.querySelector('#shown').textContent='Catalog unavailable';console.error(e)}
- stats()
+ stats();
+ try{document.dispatchEvent(new Event('pdx:dex'))}catch{}
 }
 stats();console.log('[perf] initial stats done',Math.round(performance.now())+'ms');
 
