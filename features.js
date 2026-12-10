@@ -169,7 +169,48 @@ document.addEventListener('click', async e => {
     <div class="xcardstats"><div><small>How to earn</small><b class="fsmall">${esc(reqText(b))}</b></div>${ms && b.metric !== 'friend_code' ? `<div><small>Your progress</small><b>${fmtNum(Math.floor(val * 10) / 10)} / ${fmtNum(need)}</b></div>` : ''}
     <div><small>Status</small><b class="fsmall">${got ? '✓ Earned ' + new Date(got).toLocaleDateString() : '🔒 Locked'}</b></div>
     <div><small>Trainers with it</small><b id="fbHolders">…</b></div>
-    <div><small>Rarity</small><b id="fbRarity">…</b></div></div></div>`);
+    <div><small>Rarity</small><b id="fbRarity">…</b></div></div>
+    ${isAdmin() ? `<div class="xactions" style="margin-top:12px"><button type="button" class="xbtn primary" id="fbEditIcon">Change icon</button><button type="button" class="xbtn" id="fbEditBadge">Edit badge</button></div>` : ''}
+    </div>`);
+  if (isAdmin()) {
+    const ei = $('#fbEditIcon', m); const eb = $('#fbEditBadge', m);
+    if (eb) eb.onclick = () => { try { closeModal(); } catch {} badgeEditor(b); };
+    if (ei) ei.onclick = () => {
+      try { closeModal(); } catch {}
+      // Icon-only quick editor (works for milestone / preadded badges too)
+      const mm = modal(`<h2>Change icon · ${esc(b.name)}</h2>
+        <form id="fbIconForm" class="xform">
+          <div class="fbprev" id="fbIconPrev">${badgeIcon(b, 96, false)}</div>
+          <label>Emoji fallback<input name="emoji" maxlength="8" value="${esc(b.emoji || '🏅')}"></label>
+          <label>Image URL <span class="muted">(or upload)</span><input name="image_url" value="${esc((b.image_url && String(b.image_url).startsWith('data:')) ? '' : (b.image_url || ''))}" placeholder="https://… or leave blank to use upload"></label>
+          <div class="xactions"><label class="xbtn fbfile">Upload image…<input type="file" accept="image/*" hidden id="fbIconFile"></label>
+          <button class="xbtn primary" type="submit">Save icon</button><span class="muted" id="fbIconMsg"></span></div>
+        </form>`, 'fbeditor');
+      let img = b.image_url || '';
+      const form = $('#fbIconForm', mm);
+      const prev = () => { $('#fbIconPrev', mm).innerHTML = badgeIcon({ image_url: img, emoji: form.emoji.value || '🏅', color: b.color || '#f4c96b' }, 96); };
+      form.emoji.oninput = prev;
+      form.image_url.oninput = () => { if (form.image_url.value.trim()) img = form.image_url.value.trim(); prev(); };
+      $('#fbIconFile', mm).onchange = async e => {
+        const file = e.target.files[0]; if (!file) return;
+        try { img = await fileToDataUrl(file); form.image_url.value = ''; $('#fbIconMsg', mm).textContent = 'Image ready ✓'; prev(); }
+        catch (err) { $('#fbIconMsg', mm).textContent = err.message; }
+      };
+      form.onsubmit = async e => {
+        e.preventDefault();
+        const msg = $('#fbIconMsg', mm);
+        const emoji = form.emoji.value.trim() || '🏅';
+        if (form.image_url.value.trim()) img = form.image_url.value.trim();
+        if (!img && !emoji) return void (msg.textContent = 'Need an image or emoji.');
+        if (img && !okImg(img) && !/^https?:\/\//i.test(img)) return void (msg.textContent = 'Invalid image.');
+        msg.textContent = 'Saving…';
+        const row = { emoji, image_url: img || null };
+        const { error } = await sb().from('badges').update(row).eq('id', b.id);
+        if (error) return void (msg.textContent = errText(error));
+        closeModal(); toast('Badge icon updated.'); B.defs = null; refreshBadgeViews();
+      };
+    };
+  }
   const [r, tot] = await Promise.all([
     sb().from('user_badges').select('user_id', { count: 'exact', head: true }).eq('badge_id', b.id),
     sb().from('trainer_cards').select('user_id', { count: 'exact', head: true }).eq('is_public', true)
@@ -928,8 +969,8 @@ function badgeEditor(b) {
   f.onsubmit = async e => {
     e.preventDefault(); const msg = $('#fbMsg', m), type = f.type.value, kind = type === 'milestone' ? 'milestone' : 'custom', name = f.name.value.trim();
     if (!name) return void (msg.textContent = 'Give the badge a name.');
-    if (!img) return void (msg.textContent = 'Upload an image for the badge.');
-    if (!okImg(img)) return void (msg.textContent = 'That image can’t be used — upload a new one.');
+    if (!img && isNew) return void (msg.textContent = 'Upload an image for the badge.');
+    if (img && !okImg(img) && !/^https?:\/\//i.test(img)) return void (msg.textContent = 'That image can’t be used — upload a new one.');
     let slug = (!isNew && b.slug) || slugify(name); if (slug.length < 2) slug = 'badge-' + Math.random().toString(36).slice(2, 6);
     const row = { name, slug, kind, description: f.description.value.trim().slice(0, 300), emoji: b.emoji || '🏅', color: b.color || '#f4c96b', sort: Math.round(+f.sort.value || 100), secret: !!b.secret, image_url: img,
       metric: kind === 'milestone' ? f.metric.value : null, threshold: kind === 'milestone' ? (+f.threshold.value || 0) : null, source: type === 'patreon' ? 'patreon' : 'manual', tier: type === 'patreon' ? f.tier.value.trim().slice(0, 60) : '' };

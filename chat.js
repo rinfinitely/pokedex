@@ -720,7 +720,11 @@ async function addLive(m) {
 async function loadClans() {
   const { data, error } = await sb.from('clans').select('tag,color').order('tag');
   if (error) { clanOK = false; console.info('[chat] clans unavailable (run the CLAN TAGS SQL in chat.js):', error.message); return; }
-  clans.clear(); (data || []).forEach(r => clans.set(r.tag, r.color)); window.PDX_CLANS = clans;
+  clans.clear(); (data || []).forEach(r => clans.set(r.tag, r.color));
+  // Role clans always available in admin dropdown / tags
+  if (!clans.has('STAFF')) clans.set('STAFF', '#a78bfa');
+  if (!clans.has('MOD')) clans.set('MOD', '#38bdf8');
+  window.PDX_CLANS = clans;
 }
 /* profiles query that tolerates the optional clan / name_color columns not existing yet */
 async function selProf(base, mod) {
@@ -1647,8 +1651,42 @@ function makeAdmin() {
     const { error } = await sb.from('profiles').update(patch).eq('id', u.id);
     if (error) { say(error.message, true); return false; }
     u.is_owner = on; if (on) { u.is_admin = true; u.is_mod = true; }
-    say(on ? `${u.username} is now an owner.` : `${u.username} is no longer an owner.`); return true;
+    if (on) {
+      await assignRoleClan(u, 'STAFF', '#a78bfa');
+      say(`${u.username} is now an owner · clan [STAFF].`);
+    } else {
+      say(`${u.username} is no longer an owner.`);
+    }
+    try { render(); } catch {}
+    return true;
   }
+
+  async function ensureStaffClan(tag, color) {
+    tag = String(tag || '').toUpperCase();
+    if (!tag) return false;
+    if (!clans.has(tag)) {
+      const { error } = await sb.from('clans').upsert({ tag, color }, { onConflict: 'tag' });
+      if (error && !/duplicate|unique/i.test(error.message || '')) {
+        // try insert only
+        const r2 = await sb.from('clans').insert({ tag, color });
+        if (r2.error && !/duplicate|unique/i.test(r2.error.message || '')) {
+          say('Could not ensure clan [' + tag + ']: ' + (r2.error.message || error.message), true);
+          return false;
+        }
+      }
+      clans.set(tag, color);
+    }
+    return true;
+  }
+  async function assignRoleClan(u, tag, color) {
+    if (!(await ensureStaffClan(tag, color))) return false;
+    const { error } = await sb.from('profiles').update({ clan: tag }).eq('id', u.id);
+    if (error) { say('Role saved, but clan assign failed: ' + error.message, true); return false; }
+    u.clan = tag;
+    applyClan(u.id, tag);
+    return true;
+  }
+
   async function setAdmin(u, on) {
     if (!profile.is_owner) { say('Only owners can change admin status.', true); return false; }
     if (u.id === me.id) { say("You can't change your own admin status.", true); return false; }
@@ -1662,7 +1700,19 @@ function makeAdmin() {
     const { error } = await sb.from('profiles').update(patch).eq('id', u.id);
     if (error) { say(error.message, true); return false; }
     u.is_admin = on; if (on) u.is_mod = true; if (!on) u.is_owner = false;
-    say(on ? `${u.username} is now an admin.` : `${u.username} is no longer an admin.`); return true;
+    if (on) {
+      await assignRoleClan(u, 'STAFF', '#a78bfa');
+      say(`${u.username} is now an admin · clan [STAFF].`);
+    } else {
+      // leave STAFF only if they still hold it and aren't owner
+      if (u.clan === 'STAFF') {
+        await sb.from('profiles').update({ clan: null }).eq('id', u.id);
+        u.clan = null; applyClan(u.id, null);
+      }
+      say(`${u.username} is no longer an admin.`);
+    }
+    try { render(); } catch {}
+    return true;
   }
   async function setMod(u, on) {
     if (!(profile.is_owner || profile.is_admin)) { say('Only owners or admins can change mod status.', true); return false; }
@@ -1673,7 +1723,19 @@ function makeAdmin() {
       : `Remove moderator rights from ${u.username}?`)) return false;
     const { error } = await sb.from('profiles').update({ is_mod: on }).eq('id', u.id);
     if (error) { say(error.message, true); return false; }
-    u.is_mod = on; say(on ? `${u.username} is now a moderator.` : `${u.username} is no longer a moderator.`); return true;
+    u.is_mod = on;
+    if (on) {
+      await assignRoleClan(u, 'MOD', '#38bdf8');
+      say(`${u.username} is now a moderator · clan [MOD].`);
+    } else {
+      if (u.clan === 'MOD') {
+        await sb.from('profiles').update({ clan: null }).eq('id', u.id);
+        u.clan = null; applyClan(u.id, null);
+      }
+      say(`${u.username} is no longer a moderator.`);
+    }
+    try { render(); } catch {}
+    return true;
   }
   async function delAccount(u) {
     if (!profile.is_owner) { say('Only owners can delete accounts.', true); return false; }

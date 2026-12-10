@@ -1106,3 +1106,12 @@ body.season-summer {
   width: 3rem; height: 2.2rem; border: none; background: transparent; padding: 0;
 }
 .clanCreateForm .xgrow { flex: 1 1 180px; }
+
+.fcLayout { align-items: stretch !important; }
+.fcLayout .fcTiers,
+.fcLayout .fcInteractive {
+  min-height: 280px;
+  flex: 1 1 320px !important;
+}
+.fcLayout .fcInteractive { display: flex; flex-direction: column; }
+.fcLayout .fcCalcForm { flex: 1; }

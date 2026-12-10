@@ -999,13 +999,19 @@ body[data-view=trade] .dexonly {
 
 /* XXL / XXS size scaling on the sprite
    --sz is the live scale (from height input or defaults). Falls back to classic fixed scales. */
-.sprite.size-xxl>img:not(.bgimg),
-.sprite.size-xxs>img:not(.bgimg) {
-    transform: scale(var(--sz, 1));
-    transform-origin: center bottom;
+.sprite.size-xxl,
+.sprite.size-xxs {
+    --sz: 1;
+    overflow: hidden; /* keep scaled sprite inside the card */
 }
-.sprite.size-xxl { --sz: 1.55; overflow: visible; }
-.sprite.size-xxs { --sz: 0.74; overflow: visible; }
+.sprite.size-xxl > img:not(.bgimg),
+.sprite.size-xxs > img:not(.bgimg) {
+    transform: scale(var(--sz, 1));
+    transform-origin: center center;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
 
 /* Size control bar on XXL / XXS tabs */
 .sizeBar {
@@ -3279,3 +3285,17 @@ body[data-cosmetics~="frame-bronze"] .card.caught { box-shadow: 0 0 0 1px #cd7f3
 body[data-cosmetics~="frame-silver"] .card.caught { box-shadow: 0 0 0 1px #c0c0c088; }
 body[data-cosmetics~="frame-gold"] .card.caught { box-shadow: 0 0 0 1px #fbbf2488; }
 body[data-cosmetics~="frame-rainbow"] .card.caught { box-shadow: 0 0 0 1px #f472b688, 0 0 12px #7fe7ff33; }
+
+.szEdit {
+  display: inline-flex; align-items: center; gap: 4px;
+  margin-top: 4px; font-size: 11px; color: var(--muted);
+}
+.szEdit .szIn {
+  width: 4.2rem; background: #0e1722; border: 1px solid var(--line);
+  border-radius: 6px; padding: 3px 6px; color: var(--text); font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.sizeBar .szHint { flex: 1; }
+body.size-tab .sizeBar b::after { content: none; }
+
+#genRings, .genRings, .genRing { display: none !important; }

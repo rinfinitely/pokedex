@@ -138,41 +138,4 @@ function injectEventPresets() {
 }
 injectEventPresets();
 
-/* Gen completion rings — fill the reserved #genRings slot in place (no insert = no layout shift) */
-function genRings() {
-  const box = $('#genRings');
-  if (!box || !window.PDX) return;
-  const p = window.PDX;
-  if (!p.pokemon || !p.pokemon.length) return;
-  const GEN_MAX = [151, 251, 386, 493, 649, 721, 809, 905, 1025];
-  const stats = GEN_MAX.map((max, i) => {
-    const min = i === 0 ? 1 : GEN_MAX[i - 1] + 1;
-    let caught = 0, total = max - min + 1;
-    for (let id = min; id <= max; id++) {
-      const d = p.data[id] || p.data[String(id)];
-      if (d && d.caught) caught++;
-    }
-    return { gen: i + 1, caught, total, pct: Math.round(caught / total * 100) };
-  });
-  const html = stats.map(s => {
-    const r = 18, c = 2 * Math.PI * r;
-    const off = c - (s.pct / 100) * c;
-    return `<div class="genRing" title="Gen ${s.gen}: ${s.caught}/${s.total}">
-      <svg width="48" height="48" viewBox="0 0 48 48">
-        <circle cx="24" cy="24" r="${r}" fill="none" stroke="#1c2736" stroke-width="4"/>
-        <circle cx="24" cy="24" r="${r}" fill="none" stroke="var(--cyan)" stroke-width="4"
-          stroke-dasharray="${c}" stroke-dashoffset="${off}" stroke-linecap="round"
-          transform="rotate(-90 24 24)"/>
-        <text x="24" y="26" text-anchor="middle" font-size="11" fill="currentColor" font-weight="700">${s.gen}</text>
-      </svg>
-      <small>${s.pct}%</small>
-    </div>`;
-  }).join('');
-  if (box.innerHTML !== html) box.innerHTML = html;
-}
-document.addEventListener('pdx:dex', genRings);
-// Try immediately and once PDX is ready (no multi-second delayed inject)
-genRings();
-const _grWait = setInterval(() => { if (window.PDX && window.PDX.pokemon && window.PDX.pokemon.length) { genRings(); clearInterval(_grWait); } }, 50);
-setTimeout(() => clearInterval(_grWait), 8000);
 })();

@@ -972,59 +972,10 @@ function buildSizeBar() {
     bar = document.createElement('div');
     bar.id = 'sizeBar';
     bar.className = 'sizeBar';
-    bar.innerHTML = `
-      <b>Size preview</b>
-      <label>Height
-        <input type="number" id="szMetres" min="0.01" max="30" step="0.01" inputmode="decimal" title="Height in metres (from the game)">
-        <span>m</span>
-      </label>
-      <input type="range" id="szRange" min="0.01" max="3" step="0.01" title="Drag to preview">
-      <span class="szVal" id="szVal">—</span>
-      <span class="szHint">Sprites scale from this height (0.01 m+). Per-Pokémon heights override when set.</span>
-      <button type="button" class="szReset" id="szReset" title="Reset to tab default">Reset</button>`;
     if (host.id === 'moreTools') host.after(bar);
     else host.append(bar);
   }
-  if (bar.dataset.bound) return;
-  bar.dataset.bound = '1';
-
-  const sync = () => {
-    const p = P(); if (!p) return;
-    const tab = (p.active || '').replace(/^shiny_/, '');
-    if (tab !== 'xxl' && tab !== 'xxs') return;
-    const m = (p.sizePreview && p.sizePreview[tab]) || (tab === 'xxl' ? 1.55 : 0.50);
-    const inp = $('#szMetres'), rng = $('#szRange'), val = $('#szVal');
-    if (inp && document.activeElement !== inp) inp.value = (+m).toFixed(2);
-    if (rng && document.activeElement !== rng) rng.value = Math.min(3, Math.max(0.01, +m));
-    if (val) val.textContent = `${(+m).toFixed(2)} m → ×${Math.max(0.2, Math.min(2.5, m / 1)).toFixed(2)}`;
-  };
-  const apply = (raw) => {
-    const p = P(); if (!p || !p.setSizePreview) return;
-    const tab = (p.active || '').replace(/^shiny_/, '');
-    if (tab !== 'xxl' && tab !== 'xxs') return;
-    p.setSizePreview(tab, raw);
-    sync();
-  };
-  const mEl = $('#szMetres'), rEl = $('#szRange'), zEl = $('#szReset');
-  if (mEl) {
-    mEl.addEventListener('change', e => apply(e.target.value));
-    mEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); apply(e.target.value); } });
-  }
-  let raf = 0;
-  if (rEl) rEl.addEventListener('input', e => {
-    const v = e.target.value;
-    if (mEl) mEl.value = (+v).toFixed(2);
-    const val = $('#szVal'); if (val) val.textContent = `${(+v).toFixed(2)} m → ×${Math.max(0.2, Math.min(2.5, v / 1)).toFixed(2)}`;
-    cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(() => apply(v));
-  });
-  if (zEl) zEl.addEventListener('click', () => {
-    const p = P(); if (!p) return;
-    const tab = (p.active || '').replace(/^shiny_/, '');
-    apply(tab === 'xxl' ? 1.55 : 0.50);
-  });
-  document.addEventListener('pdx:tab', sync);
-  sync();
+  bar.innerHTML = `<b>Size</b><span class="szHint">Set height <b>per Pokémon</b> on each card (metres). Sprites scale to fit inside the card.</span>`;
 }
 
 /* ================= startup ================= */
