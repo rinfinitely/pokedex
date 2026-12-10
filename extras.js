@@ -1890,6 +1890,106 @@ async function postActivity(kind, title, body, url) {
   } catch {}
 }
 
+
+/* ---- User clan creation (unlocked at site level 20) ---- */
+const CLAN_LEVEL_NEED = 20;
+function siteLevel() {
+  try {
+    if (P() && P().xp) return +P().xp().level || 1;
+  } catch {}
+  try {
+    const j = JSON.parse(localStorage.getItem('pdx.xp') || '{}');
+    return +j.level || 1;
+  } catch { return 1; }
+}
+function canCreateClan() {
+  try { if (P() && typeof P().canCreateClan === 'function') return P().canCreateClan(); } catch {}
+  return siteLevel() >= CLAN_LEVEL_NEED;
+}
+async function createUserClan({ tag, name, color, description }) {
+  if (!user || !sb()) throw new Error('Log in first.');
+  if (!canCreateClan()) throw new Error(`Reach level ${CLAN_LEVEL_NEED} to create a clan.`);
+  tag = String(tag || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  if (!/^[A-Z0-9]{2,6}$/.test(tag)) throw new Error('Tag must be 2–6 letters/numbers.');
+  name = String(name || tag).trim().slice(0, 40);
+  color = String(color || '#7fe7ff').trim();
+  if (!/^#[0-9a-fA-F]{6}$/.test(color)) color = '#7fe7ff';
+  description = String(description || '').trim().slice(0, 200);
+  // Already in a clan?
+  try {
+    const { data: me } = await sb().from('profiles').select('clan').eq('id', user.id).maybeSingle();
+    if (me && me.clan) throw new Error('Leave your current clan before creating one.');
+  } catch (e) {
+    if (e && e.message && /Leave your current/.test(e.message)) throw e;
+  }
+  const row = { tag, color, name, description, owner_id: user.id };
+  let { error } = await sb().from('clans').insert(row);
+  if (error && /column|owner_id|name|description/i.test(error.message || '')) {
+    // Minimal schema fallback
+    ({ error } = await sb().from('clans').insert({ tag, color }));
+  }
+  if (error) throw new Error(error.message || 'Could not create clan.');
+  // Join as owner
+  const up = await sb().from('profiles').update({ clan: tag, clan_role: 'owner' }).eq('id', user.id);
+  if (up.error && /clan_role/i.test(up.error.message || '')) {
+    await sb().from('profiles').update({ clan: tag }).eq('id', user.id);
+  } else if (up.error) {
+    // Clan exists but join failed — still report partial success
+    throw new Error('Clan created, but joining failed: ' + up.error.message);
+  }
+  try { if (window.PDX_CLANS && window.PDX_CLANS.set) window.PDX_CLANS.set(tag, color); } catch {}
+  return tag;
+}
+function paintClanCreatePanel(host) {
+  if (!host) return;
+  let box = host.querySelector('#clanCreatePanel');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'clanCreatePanel';
+    box.className = 'panel clanCreate';
+    host.append(box);
+  }
+  const lv = siteLevel();
+  const unlocked = canCreateClan();
+  if (!user) {
+    box.innerHTML = `<div class="xhead"><div><b>🛡️ Clans</b><div class="muted">Log in to join or create a clan.</div></div></div>`;
+    return;
+  }
+  if (!unlocked) {
+    box.innerHTML = `<div class="xhead"><div><b>🛡️ Clans</b><div class="muted">Create your own clan at <b>level ${CLAN_LEVEL_NEED}</b>. You are level <b>${lv}</b> — keep registering Pokémon to level up (levels never go down).</div></div></div>`;
+    return;
+  }
+  box.innerHTML = `<div class="xhead"><div><b>🛡️ Create a clan</b><div class="muted">Level ${lv} — unlocked. Pick a short tag (2–6 characters). You become the owner.</div></div></div>
+    <form id="clanCreateForm" class="clanCreateForm">
+      <label>Tag <input id="ccTag" maxlength="6" placeholder="e.g. RIFT" required pattern="[A-Za-z0-9]{2,6}"></label>
+      <label>Name <input id="ccName" maxlength="40" placeholder="Display name"></label>
+      <label>Color <input id="ccColor" type="color" value="#7fe7ff"></label>
+      <label class="xgrow">Description <input id="ccDesc" maxlength="200" placeholder="Optional"></label>
+      <button type="submit" class="xbtn primary">Create clan</button>
+      <span id="ccMsg" class="muted"></span>
+    </form>`;
+  const form = box.querySelector('#clanCreateForm');
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const msg = box.querySelector('#ccMsg');
+    msg.textContent = 'Creating…';
+    try {
+      const tag = await createUserClan({
+        tag: box.querySelector('#ccTag').value,
+        name: box.querySelector('#ccName').value,
+        color: box.querySelector('#ccColor').value,
+        description: box.querySelector('#ccDesc').value
+      });
+      msg.textContent = `[${tag}] created. Opening…`;
+      toast('Clan [' + tag + '] created!');
+      setTimeout(() => { try { openClanPage(tag); } catch { location.href = '/clan/' + encodeURIComponent(tag); } }, 400);
+    } catch (err) {
+      msg.textContent = err.message || 'Failed';
+      toast(err.message || 'Could not create clan');
+    }
+  };
+}
+
 function renderSocial() {
   const v = $('#socialView'); if (!v) return;
   // Absolute guard: never wipe a profile shell or live profile
@@ -1911,6 +2011,7 @@ function renderSocial() {
       <button class="xbtn ${myPublished ? '' : 'primary'}" type="button" id="socPublish">${myPublished ? '✓ Lists published' : '📢 Publish my lists'}</button>
       <button class="xbtn" type="button" id="socRefresh">Refresh</button>
     </div></div>
+    <div id="clanCreateHost"></div>
     <div class="panel" id="socFeedPanel"><div class="xhead"><div><b>📰 Following feed</b><div class="muted">Recent public activity from trainers you follow.</div></div>
       <button class="xbtn" type="button" id="socFeedRefresh">Refresh feed</button></div>
       <div id="socFeed"><div class="empty small"><i class="spin"></i></div></div></div>
@@ -1935,6 +2036,8 @@ function renderSocial() {
   $('#socPublish').onclick = publishMyLists;
   const fr = $('#socFeedRefresh'); if (fr) fr.onclick = () => loadFollowerFeed(true);
   paintSocialResults();
+  try { paintClanCreatePanel(document.getElementById('clanCreateHost') || v); } catch {}
+
   loadFollowerFeed(false);
 }
 

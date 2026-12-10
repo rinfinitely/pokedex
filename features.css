@@ -1086,3 +1086,23 @@ body.season-summer {
   padding: 0 !important;
 }
 .fcalc > .xhead { margin-bottom: 12px; padding: 0 2px; }
+
+.clanCreate { margin-top: 12px; }
+.clanCreateForm {
+  display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: end;
+  margin-top: 8px;
+}
+.clanCreateForm label {
+  display: grid; gap: 4px; font-size: 12px; color: var(--muted);
+}
+.clanCreateForm input[type=text],
+.clanCreateForm input:not([type]),
+.clanCreateForm input[type=search],
+.clanCreateForm input[maxlength] {
+  background: #0e1722; border: 1px solid var(--line); color: var(--text);
+  border-radius: 8px; padding: 8px 10px; font: inherit; min-width: 8rem;
+}
+.clanCreateForm input[type=color] {
+  width: 3rem; height: 2.2rem; border: none; background: transparent; padding: 0;
+}
+.clanCreateForm .xgrow { flex: 1 1 180px; }

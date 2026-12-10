@@ -63,6 +63,36 @@
      );
      alter table public.clans enable row level security;
      create policy "clans_read" on public.clans for select to authenticated using (true);
+     
+   -- USER CLAN CREATION (app gates at Lv 20). Run in SQL Editor:
+   --   alter table public.clans add column if not exists owner_id uuid references auth.users(id);
+   --   alter table public.clans add column if not exists name text;
+   --   alter table public.clans add column if not exists description text;
+   --   drop policy if exists "clans_user_insert" on public.clans;
+   --   create policy "clans_user_insert" on public.clans for insert to authenticated
+   --     with check (owner_id = auth.uid());
+   --   drop policy if exists "clans_owner_update" on public.clans;
+   --   create policy "clans_owner_update" on public.clans for update to authenticated
+   --     using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+   -- Allow joining a clan you own (so Create clan can set profiles.clan):
+   --   create or replace function public.guard_clan() returns trigger language plpgsql security definer set search_path = public as $$
+   --   begin
+   --     if new.clan is distinct from old.clan then
+   --       if exists (select 1 from public.profiles p where p.id = auth.uid() and p.is_admin) then
+   --         null;
+   --       elsif new.clan is not null and exists (
+   --         select 1 from public.clans c where c.tag = new.clan and c.owner_id = auth.uid()
+   --       ) then
+   --         null;
+   --       elsif new.clan is null then
+   --         null; -- allow leaving
+   --       else
+   --         raise exception 'Only admins can change clans';
+   --       end if;
+   --     end if;
+   --     return new;
+   --   end $$;
+
      create policy "clans_admin_write" on public.clans for all to authenticated
        using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.is_admin))
        with check (exists (select 1 from public.profiles p where p.id = auth.uid() and p.is_admin));

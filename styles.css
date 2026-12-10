@@ -3265,3 +3265,5 @@ body.oled, body.oled header { background: #000 !important; }
 
 
 .dateStamp { display: none !important; }
+
+.xpPill .xpHint { color: var(--muted); font-size: 11px; margin-left: 4px; }

@@ -472,10 +472,52 @@ const relIds=()=>{if(_relFor!==IMG.idx){_relFor=IMG.idx;_relIds=new Set();for(co
 const softUnrel=p=>!!p&&!!p.id&&IMG.idx.size>0&&!relIds().has(+p.id);   /* released = has ANY sprite (base or form-only species like Unown) */
 let availMode='all';
 const availOk=it=>{if(availMode==='all'||it.unrel)return true;if(it.bgOnly)return availMode==='released';return availMode==='released'?!softUnrel(it.p):softUnrel(it.p)};
-function updateGenCount(g,key,mk){const box=document.querySelector('#genCount');if(!box)return;if(g==='all'&&!isListTab()){box.hidden=true;return}
- const all=expand(pokemon).filter(it=>it.bgOnly?g==='all':((g==='all'||String(genFor(it.p.id))===g)&&inTab(it.p,entry(it.p.id))&&(it.unrel||!isUnreleased(it.p))));
- const n=all.filter(it=>getOwn(it,key,mk)).length,tot=all.length,gi=gens[+g-1],nm=g==='all'?(['costume','national','regional','unreleased','form'].includes(baseTab())?(isShiny()?'Shiny ':'')+VARIANT_NAMES[baseTab()]:baseTab()==='location'?(isShiny()?'Shiny Location Background':'Location Background'):(isShiny()?'Shiny Special Background':'Special Background')):(gi?gi[0]:'Gen '+g);
- box.hidden=false;document.querySelector('#genCountText').textContent=`${nm}: ${n} / ${tot} checked`;document.querySelector('#genCountBar').style.width=(tot?n/tot*100:0)+'%'}
+function updateGenCount(g,key,mk){
+  const box=document.querySelector('#genCount');if(!box)return;
+  /* Count matches what is on screen: same Track / Version (Normal·Shiny·Missing·Base) / generation / type filters as `visible`. */
+  const src=(Array.isArray(visible)&&visible.length)?visible:null;
+  let all;
+  if(src){
+    all=src.filter(it=>{
+      if(it.bgGroup)return false;
+      if(it.bgOnly)return g==='all'||!g;
+      if(it.unrel&&isUnreleased(it.p))return true;
+      return !isUnreleased(it.p)||!!it.unrel;
+    });
+  }else{
+    if(g==='all'&&!isListTab()){box.hidden=true;return}
+    all=expand(pokemon).filter(it=>{
+      if(it.bgOnly)return g==='all';
+      if(!(g==='all'||String(genFor(it.p.id))===g))return false;
+      if(!inTab(it.p,entry(it.p.id)))return false;
+      return it.unrel||!isUnreleased(it.p);
+    });
+    /* Apply Base / Forms version filter when visible isn't ready yet */
+    const fv=(document.querySelector('#formView')||{}).value||'all';
+    if(fv==='base')all=all.filter(it=>{if(it.vt||it.form)return false;const k=String((it.entry&&it.entry.key)||'');if(k&&k!=='caught'&&k!=='shiny')return false;const st=(it.stem||(it.entry&&it.entry.stem)||'');return !/\.(f|c)[A-Za-z]|fMega|fDynamax|fGigantamax|fPrimal|ALOLA|GALAR|HISUI|PALDEA/i.test(st)});
+    else if(fv==='forms')all=all.filter(it=>!!it.form);
+    if(missingMode)all=all.filter(it=>!getOwn(it,key,mk));
+  }
+  const k=key||visKey,m=mk||visMk;
+  const countable=all.filter(it=>!it.bgGroup);
+  const n=countable.filter(it=>getOwn(it,k,m)).length,tot=countable.length;
+  const gi=gens[+g-1];
+  let nm;
+  if(g!=='all'&&gi)nm=gi[0];
+  else{
+    const sh=isShiny()?'Shiny ':'';
+    const b=baseTab();
+    if(b==='location')nm=sh+'Location Background';
+    else if(b==='special')nm=sh+'Special Background';
+    else nm=sh+(VARIANT_NAMES[b]||b||'National Dex');
+  }
+  /* Version tag so Base / Missing are obvious in the label */
+  const fv=(document.querySelector('#formView')||{}).value||'all';
+  const ver=missingMode?' · Missing':fv==='base'?' · Base':fv==='forms'?' · Forms':isShiny()?'':'';
+  box.hidden=false;
+  document.querySelector('#genCountText').textContent=`${nm}${ver}: ${n} / ${tot} checked`;
+  document.querySelector('#genCountBar').style.width=(tot?Math.min(100,n/tot*100):0)+'%';
+}
 /* ===== Location / Special background tabs =====
    The tab lists one card per BACKGROUND (picture, name, how many Pokémon can have it). Opening a background shows the Pokémon that can have it,
    each with its own checkbox (the same per-Pokémon save keys as before). The tick on a background card is a separate "background collected" mark. */
@@ -574,8 +616,8 @@ function render(){
  let bgGroups=null;
  if(isBgTab()){if(selBg){list=list.filter(it=>it.entry&&it.entry.url===selBg);if(window._bgMissOnly)list=list.filter(it=>!getOwn(it,key,mk))}else{window._bgMissOnly=false;bgGroups=groupBgs(list)}}
  bgTop=!!bgGroups;
+ if(missingMode)list=list.filter(it=>{if(it.bgOnly){return !bgOwn(it.entry.key)}if(it.bgGroup)return true;try{return !getOwn(it,key,mk)}catch{return true}});
  document.querySelector('#shown').textContent=`${list.length.toLocaleString()} shown · ${tabTotals().tot.toLocaleString()} total`+formInfo;if(bgGroups)document.querySelector('#shown').textContent=`${bgGroups.length.toLocaleString()} backgrounds · ${list.length.toLocaleString()} Pokémon shown · ${tabTotals().tot.toLocaleString()} total`;visible=list;visKey=key;visMk=mk;updateCheckAll();updateGenCount(g,key,mk);stats();
-  if(missingMode)list=list.filter(it=>{if(it.bgOnly){return !bgOwn(it.entry.key)}if(it.bgGroup)return true;try{return !getOwn(it,key,mk)}catch{return true}});
 document.querySelector('#listTitle').textContent=[...categories,...shinyCats].find(x=>x[0]===active)?.[1]||((isShiny()?'Shiny ':'')+(VARIANT_NAMES[baseTab()]||''))||'All Pokémon';
  const grid=document.querySelector('#grid');const rs=++renderSeq;   // old cards stay on screen until the new first screen of sprites is ready
  syncBgBar(list);grid.classList.toggle('bggrid',!!bgGroups);grid.classList.toggle('bgdetail',!!selBg&&isBgTab());if(bgGroups)list=bgGroups;
@@ -893,28 +935,59 @@ function genProgress(){const key=isShiny()?'shiny_'+(tabKey[baseTab()]||'caught'
   const f=out.fam[it.p.id]||(out.fam[it.p.id]={id:it.p.id,name:it.p.name,own:0,tot:0,forms:[]});f.tot++;if(o)f.own++;f.forms.push({label:fl?formLabel(fl):'Base',own:o})}
  return out}
 
-/* ---- Site XP / level (local + optional cloud later) ----
-   Small XP for each registration; big XP for completing a generation on the current National tab. */
+/* ---- Site XP / level ----
+   XP is permanent: the lifetime total only goes up. Unchecking Pokémon does not lower level.
+   Current dex is scored; if it is higher than the saved lifetime total, lifetime is raised. */
 const XP_KEY='pdx.xp';
 const XP_PER_CATCH=15, XP_PER_SHINY=25, XP_PER_SPECIAL=20, XP_GEN_COMPLETE=2500;
+const XP_CLAN_LEVEL=20; // minimum level to create a clan
 function xpLoad(){try{return JSON.parse(localStorage.getItem(XP_KEY)||'{}')||{}}catch{return{}}}
 function xpSave(st){try{localStorage.setItem(XP_KEY,JSON.stringify(st))}catch{}}
 function xpLevelFromTotal(t){t=Math.max(0,+t||0);let lv=1,need=100,left=t;while(left>=need&&lv<99){left-=need;lv++;need=Math.floor(100*Math.pow(1.18,lv-1))}return{level:lv,into:left,need,total:t}}
-function xpComputeFromDex(){
+function xpScoreDex(){
   let catches=0,shinies=0,specials=0;
   for(const id in data){if(!/^\d+$/.test(id))continue;const d=data[id];if(!d||typeof d!=='object')continue;
     if(d.caught)catches++;
     shinies+=shinyCount(d);
     specials+=specialExtras(d)}
-  // Gen completion bonuses (National / caught base only)
-  let genBonus=0;const GEN_MAX=[151,251,386,493,649,721,809,905,1025];
+  const GEN_MAX=[151,251,386,493,649,721,809,905,1025];
+  const completeGens=[];
   for(let i=0;i<GEN_MAX.length;i++){const min=i===0?1:GEN_MAX[i-1]+1,max=GEN_MAX[i];let own=0,tot=max-min+1;
     for(let id=min;id<=max;id++){const d=data[id]||data[String(id)];if(d&&d.caught)own++}
-    if(own>=tot)genBonus+=XP_GEN_COMPLETE}
-  const total=catches*XP_PER_CATCH+shinies*XP_PER_SHINY+specials*XP_PER_SPECIAL+genBonus;
-  const st=xpLevelFromTotal(total);st.genBonus=genBonus;st.catches=catches;st.shinies=shinies;st.specials=specials;xpSave(st);return st}
+    if(own>=tot)completeGens.push(i+1)}
+  const genBonus=completeGens.length*XP_GEN_COMPLETE;
+  const current=catches*XP_PER_CATCH+shinies*XP_PER_SHINY+specials*XP_PER_SPECIAL+genBonus;
+  return{current,catches,shinies,specials,genBonus,completeGens};
+}
+function xpComputeFromDex(){
+  const prev=xpLoad();
+  const scored=xpScoreDex();
+  /* Permanent high-water marks — unchecking never lowers these */
+  const bestCatch=Math.max(+prev.bestCatch||0,scored.catches);
+  const bestShiny=Math.max(+prev.bestShiny||0,scored.shinies);
+  const bestSpecial=Math.max(+prev.bestSpecial||0,scored.specials);
+  const doneGens=new Set([].concat(prev.doneGens||[],scored.completeGens||[]));
+  const permanentGenBonus=doneGens.size*XP_GEN_COMPLETE;
+  const fromBest=bestCatch*XP_PER_CATCH+bestShiny*XP_PER_SHINY+bestSpecial*XP_PER_SPECIAL+permanentGenBonus;
+  const lifetime=Math.max(+prev.lifetime||0,+prev.total||0,scored.current,fromBest);
+  const st=xpLevelFromTotal(lifetime);
+  st.lifetime=lifetime;
+  st.current=scored.current;
+  st.genBonus=permanentGenBonus;
+  st.doneGens=[...doneGens].sort((a,b)=>a-b);
+  st.catches=scored.catches;
+  st.shinies=scored.shinies;
+  st.specials=scored.specials;
+  st.clanUnlock=XP_CLAN_LEVEL;
+  st.canCreateClan=st.level>=XP_CLAN_LEVEL;
+  xpSave({
+    lifetime,total:lifetime,level:st.level,into:st.into,need:st.need,
+    bestCatch,bestShiny,bestSpecial,doneGens:st.doneGens,
+    updated:Date.now()
+  });
+  return st;
+}
 function xpSummary(){const st=xpComputeFromDex();try{document.dispatchEvent(new CustomEvent('pdx:xp',{detail:st}))}catch{}return st}
-
 
 function paintXpPill(){
   try{
@@ -924,13 +997,17 @@ function paintXpPill(){
     if(!host)return;
     if(!el){el=document.createElement('div');el.id='xpPill';el.className='xpPill';host.after(el)}
     const pct=st.need?Math.min(100,Math.round(st.into/st.need*100)):0;
-    el.innerHTML=`<b>Lv ${st.level}</b><span class="xpBar" title="${st.into} / ${st.need} XP this level"><i style="width:${pct}%"></i></span><span>${st.total.toLocaleString()} XP</span>`;
+    const clanHint=st.canCreateClan?' · Clan create unlocked':` · Clan at Lv ${XP_CLAN_LEVEL}`;
+    el.innerHTML=`<b>Lv ${st.level}</b><span class="xpBar" title="${st.into} / ${st.need} XP this level · lifetime XP never decreases"><i style="width:${pct}%"></i></span><span>${st.total.toLocaleString()} XP</span><small class="xpHint">${esc(clanHint)}</small>`;
+    el.title='Levels are permanent. Click to open Social → create a clan at Lv '+XP_CLAN_LEVEL;
+    el.style.cursor='pointer';
+    if(!el._bound){el._bound=1;el.addEventListener('click',()=>{try{const b=document.querySelector('#viewbar [data-view="social"]');if(b)b.click();else if(window.PDX&&PDX.setView)PDX.setView('social')}catch{}})}
   }catch{}
 }
 
 window.PDX={
  get active(){return active}, get TAB_ICO(){return TAB_ICO}, get SHINY_ICO(){return SHINY_ICO}, setAvail(v,quiet){availMode=(v==='released'||v==='unreleased')?v:'all';if(!quiet)render()}, tabTotals, genProgress, isUnreleased, genFor, entry,
- get sizePreview(){return sizePreview}, get xp(){return xpComputeFromDex()},
+ get sizePreview(){return sizePreview}, get xp(){return xpComputeFromDex()}, get clanLevelRequired(){return XP_CLAN_LEVEL}, canCreateClan(){return xpComputeFromDex().canCreateClan},
  setSizePreview(tab,metres){const m=Math.max(0.01,Math.min(30,+metres||0.01));if(tab==='xxl'||tab==='xxs'){sizePreview[tab]=m;saveSizePreview();if(baseTab()===tab)render()}return sizePreview[tab]},
  setMissingView(on){missingMode=!!on;try{document.body.classList.toggle('missing-mode',missingMode)}catch{};render()}, get missingMode(){return missingMode},
  setPokemonHeight(id,tab,metres){const d=entry(id);const k=tab==='xxl'?'xxlH':'xxsH';if(!(+metres>0)){delete d[k]}else{d[k]=Math.max(0.01,Math.min(30,+metres))}save();render()},
