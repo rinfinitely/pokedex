@@ -935,56 +935,155 @@ function genProgress(){const key=isShiny()?'shiny_'+(tabKey[baseTab()]||'caught'
   const f=out.fam[it.p.id]||(out.fam[it.p.id]={id:it.p.id,name:it.p.name,own:0,tot:0,forms:[]});f.tot++;if(o)f.own++;f.forms.push({label:fl?formLabel(fl):'Base',own:o})}
  return out}
 
-/* ---- Site XP / level ----
-   XP is permanent: the lifetime total only goes up. Unchecking Pokémon does not lower level.
-   Current dex is scored; if it is higher than the saved lifetime total, lifetime is raised. */
+/* ---- Site XP / level (live score — unchecking lowers XP) ----
+   Total is recomputed from the current dex + one-time social flags in localStorage.
+   Completing a generation adds a large bonus; if that gen is no longer complete, the bonus is gone. */
 const XP_KEY='pdx.xp';
-const XP_PER_CATCH=15, XP_PER_SHINY=25, XP_PER_SPECIAL=20, XP_GEN_COMPLETE=2500;
-const XP_CLAN_LEVEL=20; // minimum level to create a clan
+const XP_FLAGS='pdx.xpFlags'; // one-time / daily flags
+const XP_PER_CATCH=15, XP_PER_SHINY=25, XP_PER_SPECIAL=20;
+const XP_GEN_COMPLETE=2500, XP_SHINY_GEN=4000, XP_TRACK_COMPLETE=1800;
+const XP_REGIONAL_SET=1200, XP_TYPE_COMPLETE=800;
+const XP_COSTUME={10:200,50:800,100:2000}, XP_BG={10:150,50:600,100:1500};
+const XP_HUNDO={1:100,10:400,50:1500}, XP_NUNDO={1:100,10:400,50:1500};
+const XP_DAILY=40, XP_WEEKLY_UNIT=10, XP_WEEKLY_CAP=200;
+const XP_PUBLISH=150, XP_CLOUD=100, XP_PROFILE=120, XP_CLAN_CREATE=300;
+const XP_SIZE_LOG=5, XP_SIZE_CAP=250, XP_RATING=80;
+const XP_CLAN_LEVEL=20;
+const XP_COSMETIC={5:'frame-bronze',15:'frame-silver',25:'name-glow',35:'frame-gold',50:'frame-rainbow'};
+
 function xpLoad(){try{return JSON.parse(localStorage.getItem(XP_KEY)||'{}')||{}}catch{return{}}}
 function xpSave(st){try{localStorage.setItem(XP_KEY,JSON.stringify(st))}catch{}}
+function xpFlags(){try{return JSON.parse(localStorage.getItem(XP_FLAGS)||'{}')||{}}catch{return{}}}
+function xpSaveFlags(f){try{localStorage.setItem(XP_FLAGS,JSON.stringify(f))}catch{}}
 function xpLevelFromTotal(t){t=Math.max(0,+t||0);let lv=1,need=100,left=t;while(left>=need&&lv<99){left-=need;lv++;need=Math.floor(100*Math.pow(1.18,lv-1))}return{level:lv,into:left,need,total:t}}
+
+function xpTier(count,table){let xp=0;for(const [n,v] of Object.entries(table))if(count>=+n)xp=Math.max(xp,+v);return xp}
+function xpToday(){return new Date().toISOString().slice(0,10)}
+function xpWeek(){const d=new Date();const onejan=new Date(d.getFullYear(),0,1);return d.getFullYear()+'-W'+Math.ceil((((d-onejan)/864e5)+onejan.getDay()+1)/7)}
+
 function xpScoreDex(){
-  let catches=0,shinies=0,specials=0;
-  for(const id in data){if(!/^\d+$/.test(id))continue;const d=data[id];if(!d||typeof d!=='object')continue;
-    if(d.caught)catches++;
-    shinies+=shinyCount(d);
-    specials+=specialExtras(d)}
+  let catches=0,shinies=0,specials=0,costumes=0,bgs=0,hundos=0,nundos=0,sizeLogs=0;
+  const byType={};
   const GEN_MAX=[151,251,386,493,649,721,809,905,1025];
-  const completeGens=[];
-  for(let i=0;i<GEN_MAX.length;i++){const min=i===0?1:GEN_MAX[i-1]+1,max=GEN_MAX[i];let own=0,tot=max-min+1;
-    for(let id=min;id<=max;id++){const d=data[id]||data[String(id)];if(d&&d.caught)own++}
-    if(own>=tot)completeGens.push(i+1)}
-  const genBonus=completeGens.length*XP_GEN_COMPLETE;
-  const current=catches*XP_PER_CATCH+shinies*XP_PER_SHINY+specials*XP_PER_SPECIAL+genBonus;
-  return{current,catches,shinies,specials,genBonus,completeGens};
+  const genOwn=GEN_MAX.map(()=>0), genTot=GEN_MAX.map((max,i)=>max-(i?GEN_MAX[i-1]:0));
+  const shinyGenOwn=GEN_MAX.map(()=>0);
+  for(const id in data){
+    if(!/^\d+$/.test(id))continue;
+    const d=data[id];if(!d||typeof d!=='object')continue;
+    const n=+id;const gi=genOf(n)-1;
+    if(d.caught){catches++;if(gi>=0&&gi<genOwn.length)genOwn[gi]++}
+    const sc=shinyCount(d);shinies+=sc;if(sc&&gi>=0)shinyGenOwn[gi]+=sc>0?1:0;
+    if(d.shiny&&gi>=0&&!shinyGenOwn[gi]){/* counted above */}
+    specials+=specialExtras(d);
+    if(d.perfect)hundos++;
+    if(d.nundo)nundos++;
+    if(d.xxlH||d.xxsH)sizeLogs++;
+    costumes+=(d.costumes||[]).length;
+    for(const k of Object.keys(d)){if(k.startsWith('cos_')&&d[k])costumes++;if(k.startsWith('bg_')&&d[k])bgs++;if(k.startsWith('bgc_')&&d[k])bgs++}
+    try{
+      const p=pokemon[n-1];
+      if(p&&d.caught&&Array.isArray(p.types))for(const t of p.types){byType[t]=byType[t]||{own:0,tot:0};byType[t].own++}
+    }catch{}
+  }
+  // type totals from full dex list
+  try{for(const p of pokemon){if(!p||!p.types)continue;for(const t of p.types){byType[t]=byType[t]||{own:0,tot:0};byType[t].tot++}}}catch{}
+
+  const completeGens=[], shinyGens=[];
+  for(let i=0;i<GEN_MAX.length;i++){
+    if(genOwn[i]>=genTot[i]&&genTot[i]>0)completeGens.push(i+1);
+    // shiny gen: every species in gen has shiny flag or shinyCount
+    let shNeed=genTot[i],shHave=0;
+    for(let id=(i?GEN_MAX[i-1]+1:1);id<=GEN_MAX[i];id++){const d=data[id]||data[String(id)];if(d&&(d.shiny||shinyCount(d)>0))shHave++}
+    if(shHave>=shNeed&&shNeed>0)shinyGens.push(i+1);
+  }
+
+  // Track-tab completion using tabTotals when available
+  let trackBonus=0;const tracksDone=[];
+  try{
+    const tabs=['shadow','purified','lucky','mega','dynamax','gigantamax','xxl','xxs','costume','perfect','nundo'];
+    const tt=tabTotals(tabs);
+    if(tt&&tt.per)for(const t of tabs){const p=tt.per[t];if(p&&p.tot>0&&p.own>=p.tot){trackBonus+=XP_TRACK_COMPLETE;tracksDone.push(t)}}
+  }catch{}
+
+  // Regional: count regional form ownership via nd_ keys roughly
+  let regionalBonus=0;
+  try{
+    let regOwn=0,regTot=0;
+    if(IMG&&IMG.idx){
+      for(const it of IMG.idx.values()){
+        if(typeof isRegionalStem==='function'?isRegionalStem(it):/\.(fALOLA|fGALAR|fHISUI|fPALDEA)/i.test(it.stem||'')){
+          regTot++;
+          const id=it.id;const d=data[id]||data[String(id)]||{};
+          const k='nd_'+it.stem, sk='shiny_nd_'+it.stem;
+          if(d[k]||d[sk]||d.caught)regOwn++;
+        }
+      }
+    }
+    if(regTot>0&&regOwn>=regTot)regionalBonus=XP_REGIONAL_SET;
+  }catch{}
+
+  let typeBonus=0;const typesDone=[];
+  for(const [t,v] of Object.entries(byType)){if(v.tot>0&&v.own>=v.tot){typeBonus+=XP_TYPE_COMPLETE;typesDone.push(t)}}
+
+  const flags=xpFlags();
+  // daily check-in
+  let daily=0;
+  if(flags.daily!==xpToday()){flags.daily=xpToday();daily=XP_DAILY;xpSaveFlags(flags)}
+  else if(flags.daily===xpToday())daily=XP_DAILY; // already claimed today, still count for score stability within the day
+
+  // weekly new registers
+  const wk=xpWeek();
+  if(flags.weekId!==wk){flags.weekId=wk;flags.weekStartCatch=catches;xpSaveFlags(flags)}
+  const weekNew=Math.max(0,catches-(+flags.weekStartCatch||catches));
+  const weekly=Math.min(XP_WEEKLY_CAP,weekNew*XP_WEEKLY_UNIT);
+
+  const oneTimers=(flags.published?XP_PUBLISH:0)+(flags.cloud?XP_CLOUD:0)+(flags.profile?XP_PROFILE:0)+(flags.clanCreate?XP_CLAN_CREATE:0)+Math.min(+flags.ratings||0,10)*XP_RATING;
+  const sizeXP=Math.min(XP_SIZE_CAP,sizeLogs*XP_SIZE_LOG);
+
+  const current=
+    catches*XP_PER_CATCH+
+    shinies*XP_PER_SHINY+
+    specials*XP_PER_SPECIAL+
+    completeGens.length*XP_GEN_COMPLETE+
+    shinyGens.length*XP_SHINY_GEN+
+    trackBonus+regionalBonus+typeBonus+
+    xpTier(costumes,XP_COSTUME)+xpTier(bgs,XP_BG)+
+    xpTier(hundos,XP_HUNDO)+xpTier(nundos,XP_NUNDO)+
+    daily+weekly+oneTimers+sizeXP;
+
+  return{
+    current,catches,shinies,specials,costumes,bgs,hundos,nundos,sizeLogs,
+    completeGens,shinyGens,tracksDone,typesDone,regionalBonus:!!regionalBonus,
+    daily,weekly,oneTimers,breakdown:{
+      catch:catches*XP_PER_CATCH,shiny:shinies*XP_PER_SHINY,special:specials*XP_PER_SPECIAL,
+      gens:completeGens.length*XP_GEN_COMPLETE,shinyGens:shinyGens.length*XP_SHINY_GEN,
+      tracks:trackBonus,regional:regionalBonus,types:typeBonus,
+      costume:xpTier(costumes,XP_COSTUME),bg:xpTier(bgs,XP_BG),
+      hundo:xpTier(hundos,XP_HUNDO),nundo:xpTier(nundos,XP_NUNDO),
+      daily,weekly,oneTimers,size:sizeXP
+    }
+  };
 }
+
+function xpGrantFlag(key){
+  const f=xpFlags();if(f[key])return false;f[key]=true;xpSaveFlags(f);try{xpSummary();paintXpPill()}catch{}return true;
+}
+function xpAddRating(){
+  const f=xpFlags();f.ratings=Math.min(10,(+f.ratings||0)+1);xpSaveFlags(f);try{xpSummary();paintXpPill()}catch{};
+}
+
 function xpComputeFromDex(){
-  const prev=xpLoad();
   const scored=xpScoreDex();
-  /* Permanent high-water marks — unchecking never lowers these */
-  const bestCatch=Math.max(+prev.bestCatch||0,scored.catches);
-  const bestShiny=Math.max(+prev.bestShiny||0,scored.shinies);
-  const bestSpecial=Math.max(+prev.bestSpecial||0,scored.specials);
-  const doneGens=new Set([].concat(prev.doneGens||[],scored.completeGens||[]));
-  const permanentGenBonus=doneGens.size*XP_GEN_COMPLETE;
-  const fromBest=bestCatch*XP_PER_CATCH+bestShiny*XP_PER_SHINY+bestSpecial*XP_PER_SPECIAL+permanentGenBonus;
-  const lifetime=Math.max(+prev.lifetime||0,+prev.total||0,scored.current,fromBest);
-  const st=xpLevelFromTotal(lifetime);
-  st.lifetime=lifetime;
-  st.current=scored.current;
-  st.genBonus=permanentGenBonus;
-  st.doneGens=[...doneGens].sort((a,b)=>a-b);
-  st.catches=scored.catches;
-  st.shinies=scored.shinies;
-  st.specials=scored.specials;
+  const total=Math.max(0,scored.current|0);
+  const st=xpLevelFromTotal(total);
+  st.current=total;
+  st.lifetime=total; // live total
+  Object.assign(st,scored);
   st.clanUnlock=XP_CLAN_LEVEL;
   st.canCreateClan=st.level>=XP_CLAN_LEVEL;
-  xpSave({
-    lifetime,total:lifetime,level:st.level,into:st.into,need:st.need,
-    bestCatch,bestShiny,bestSpecial,doneGens:st.doneGens,
-    updated:Date.now()
-  });
+  st.cosmetics=Object.entries(XP_COSMETIC).filter(([lv])=>st.level>=+lv).map(([,id])=>id);
+  xpSave({total,level:st.level,into:st.into,need:st.need,updated:Date.now(),completeGens:scored.completeGens});
+  try{document.body.dataset.xpLevel=String(st.level);document.body.dataset.cosmetics=(st.cosmetics||[]).join(' ')}catch{}
   return st;
 }
 function xpSummary(){const st=xpComputeFromDex();try{document.dispatchEvent(new CustomEvent('pdx:xp',{detail:st}))}catch{}return st}
@@ -997,9 +1096,9 @@ function paintXpPill(){
     if(!host)return;
     if(!el){el=document.createElement('div');el.id='xpPill';el.className='xpPill';host.after(el)}
     const pct=st.need?Math.min(100,Math.round(st.into/st.need*100)):0;
-    const clanHint=st.canCreateClan?' · Clan create unlocked':` · Clan at Lv ${XP_CLAN_LEVEL}`;
-    el.innerHTML=`<b>Lv ${st.level}</b><span class="xpBar" title="${st.into} / ${st.need} XP this level · lifetime XP never decreases"><i style="width:${pct}%"></i></span><span>${st.total.toLocaleString()} XP</span><small class="xpHint">${esc(clanHint)}</small>`;
-    el.title='Levels are permanent. Click to open Social → create a clan at Lv '+XP_CLAN_LEVEL;
+    const clanHint=st.canCreateClan?' · Clan unlocked':` · Clan at Lv ${XP_CLAN_LEVEL}`;
+    el.innerHTML=`<b>Lv ${st.level}</b><span class="xpBar" title="${st.into} / ${st.need} XP this level"><i style="width:${pct}%"></i></span><span>${st.total.toLocaleString()} XP</span><small class="xpHint">${esc(clanHint)}</small>`;
+    el.title='XP matches your current collection — unchecking removes XP. Click for Social / clans.';
     el.style.cursor='pointer';
     if(!el._bound){el._bound=1;el.addEventListener('click',()=>{try{const b=document.querySelector('#viewbar [data-view="social"]');if(b)b.click();else if(window.PDX&&PDX.setView)PDX.setView('social')}catch{}})}
   }catch{}
@@ -1007,7 +1106,7 @@ function paintXpPill(){
 
 window.PDX={
  get active(){return active}, get TAB_ICO(){return TAB_ICO}, get SHINY_ICO(){return SHINY_ICO}, setAvail(v,quiet){availMode=(v==='released'||v==='unreleased')?v:'all';if(!quiet)render()}, tabTotals, genProgress, isUnreleased, genFor, entry,
- get sizePreview(){return sizePreview}, get xp(){return xpComputeFromDex()}, get clanLevelRequired(){return XP_CLAN_LEVEL}, canCreateClan(){return xpComputeFromDex().canCreateClan},
+ get sizePreview(){return sizePreview}, get xp(){return xpComputeFromDex()}, get clanLevelRequired(){return XP_CLAN_LEVEL}, canCreateClan(){return xpComputeFromDex().canCreateClan}, xpGrantFlag, xpAddRating,
  setSizePreview(tab,metres){const m=Math.max(0.01,Math.min(30,+metres||0.01));if(tab==='xxl'||tab==='xxs'){sizePreview[tab]=m;saveSizePreview();if(baseTab()===tab)render()}return sizePreview[tab]},
  setMissingView(on){missingMode=!!on;try{document.body.classList.toggle('missing-mode',missingMode)}catch{};render()}, get missingMode(){return missingMode},
  setPokemonHeight(id,tab,metres){const d=entry(id);const k=tab==='xxl'?'xxlH':'xxsH';if(!(+metres>0)){delete d[k]}else{d[k]=Math.max(0.01,Math.min(30,+metres))}save();render()},

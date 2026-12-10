@@ -139,6 +139,7 @@ async function push() {
   }
   meta.last = data.updated_at; meta.owner = user.id;
   if (cloud.ver === myVer) meta.dirty = false; else schedPush();
+  try { if (P() && P().xpGrantFlag) P().xpGrantFlag('cloud'); } catch {}
   setCloud('ok'); schedCard(); return true;
 }
 const schedPush = () => { clearTimeout(cloud.pushTimer); cloud.pushTimer = setTimeout(push, 2500); };
@@ -388,7 +389,8 @@ $('#communityView') && $('#communityView').addEventListener('submit', async e =>
   });
   btn.disabled = false;
   if (res.error) { msg.textContent = tableMissing(res.error) ? SETUP_HINT : res.error.message; return; }
-  board.rows = null; toast('Trainer card saved.'); renderCommunity();
+  board.rows = null; try { if (P() && P().xpGrantFlag) P().xpGrantFlag('profile'); } catch {}
+    toast('Trainer card saved.'); renderCommunity();
   const sum = P() && P().summary ? P().summary() : {};
   postActivity('card', 'Updated their trainer card', `${sum.caught || 0} registered · ${Number(sum.pct || 0).toFixed(1)}%`, '/u/' + encodeURIComponent(user.username));
 });
@@ -1032,6 +1034,8 @@ async function openClanPage(tag) {
         <div>Avg %<span>${esc(avgPct)}</span></div>
       </div>
       ${clan && clan.description ? `<p class="clanDesc">${esc(clan.description)}</p>` : ''}
+      <div class="clanActions" id="clanActions"></div>
+      <div class="clanRequests" id="clanRequests" hidden></div>
     </div>
   </div>
   <div id="clanRoster" class="scrollView clanRoster">
@@ -1040,6 +1044,60 @@ async function openClanPage(tag) {
 </div>`;
 
     box.querySelector('#clanBack')?.addEventListener('click', closeClan);
+    // Join request / delete clan controls
+    (async () => {
+      const acts = box.querySelector('#clanActions');
+      const reqBox = box.querySelector('#clanRequests');
+      if (!acts) return;
+      const me = window.PDX_USER || user;
+      const isOwner = !!(clan && me && (clan.owner_id === me.id || me.is_admin || me.is_owner));
+      const myClan = me && (me.clan || null);
+      try {
+        if (me && me.id) {
+          const { data: pr } = await sb().from('profiles').select('clan').eq('id', me.id).maybeSingle();
+          if (pr) me.clan = pr.clan;
+        }
+      } catch {}
+      if (isOwner) {
+        acts.innerHTML = `<button type="button" class="xbtn danger" id="clanDeleteBtn">Delete clan</button>`;
+        box.querySelector('#clanDeleteBtn')?.addEventListener('click', async () => {
+          try {
+            await deleteUserClan(tag);
+            toast('Clan deleted');
+            closeClan();
+            try { renderSocial(); } catch {}
+          } catch (e) { toast(e.message || 'Delete failed'); }
+        });
+        // pending requests
+        try {
+          const reqs = await listClanRequests(tag);
+          if (reqBox && reqs.length) {
+            reqBox.hidden = false;
+            reqBox.innerHTML = `<div class="clanReqHead">Join requests</div>` + reqs.map(r =>
+              `<div class="clanReqRow"><span>${esc(r.username || r.user_id)}</span>
+               <button type="button" class="xbtn primary" data-acc="${esc(r.user_id)}">Accept</button>
+               <button type="button" class="xbtn" data-den="${esc(r.user_id)}">Deny</button></div>`
+            ).join('');
+            reqBox.querySelectorAll('[data-acc]').forEach(b => b.addEventListener('click', async () => {
+              try { await resolveClanRequest(tag, b.dataset.acc, true); toast('Accepted'); openClanPage(tag); }
+              catch (e) { toast(e.message || 'Failed'); }
+            }));
+            reqBox.querySelectorAll('[data-den]').forEach(b => b.addEventListener('click', async () => {
+              try { await resolveClanRequest(tag, b.dataset.den, false); toast('Denied'); openClanPage(tag); }
+              catch (e) { toast(e.message || 'Failed'); }
+            }));
+          }
+        } catch {}
+      } else if (me && me.id && !(me.clan)) {
+        acts.innerHTML = `<button type="button" class="xbtn primary" id="clanJoinBtn">Request to join</button>`;
+        box.querySelector('#clanJoinBtn')?.addEventListener('click', async () => {
+          try { await requestJoinClan(tag); toast('Join request sent'); b=box.querySelector('#clanJoinBtn'); if(b){b.disabled=true;b.textContent='Request pending'} }
+          catch (e) { toast(e.message || 'Request failed'); }
+        });
+      } else if (me && me.clan === tag) {
+        acts.innerHTML = `<span class="muted">You are a member of this clan.</span>`;
+      }
+    })();
     box.querySelectorAll('[data-prof]').forEach(a => {
       a.addEventListener('click', ev => {
         ev.preventDefault();
@@ -1937,9 +1995,62 @@ async function createUserClan({ tag, name, color, description }) {
     // Clan exists but join failed — still report partial success
     throw new Error('Clan created, but joining failed: ' + up.error.message);
   }
+
   try { if (window.PDX_CLANS && window.PDX_CLANS.set) window.PDX_CLANS.set(tag, color); } catch {}
+  try { if (P() && P().xpGrantFlag) P().xpGrantFlag('clanCreate'); } catch {}
   return tag;
 }
+async function deleteUserClan(tag) {
+  if (!user || !sb()) throw new Error('Log in first.');
+  tag = String(tag || '').trim().toUpperCase();
+  const { data: clan, error } = await sb().from('clans').select('tag,owner_id').eq('tag', tag).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!clan) throw new Error('Clan not found.');
+  const isOwner = clan.owner_id === user.id || !!(window.PDX_USER && (window.PDX_USER.is_admin || window.PDX_USER.is_owner));
+  if (!isOwner) throw new Error('Only the clan owner can delete it.');
+  if (!confirm(`Delete clan [${tag}]? Members will be removed from the clan.`)) return false;
+  // Clear members
+  try { await sb().from('profiles').update({ clan: null, clan_role: null }).eq('clan', tag); } catch {}
+  try { await sb().from('clan_requests').delete().eq('clan_tag', tag); } catch {}
+  const { error: e2 } = await sb().from('clans').delete().eq('tag', tag);
+  if (e2) throw new Error(e2.message);
+  try { if (window.PDX_CLANS && window.PDX_CLANS.delete) window.PDX_CLANS.delete(tag); } catch {}
+  return true;
+}
+async function requestJoinClan(tag) {
+  if (!user || !sb()) throw new Error('Log in first.');
+  tag = String(tag || '').trim().toUpperCase();
+  const { data: me } = await sb().from('profiles').select('clan').eq('id', user.id).maybeSingle();
+  if (me && me.clan) throw new Error('Leave your current clan before requesting another.');
+  const row = { clan_tag: tag, user_id: user.id, username: user.username || '', status: 'pending', created_at: new Date().toISOString() };
+  let { error } = await sb().from('clan_requests').upsert(row, { onConflict: 'clan_tag,user_id' });
+  if (error && /relation|does not exist|42P01/i.test(error.message || '')) {
+    throw new Error('Clan requests need SQL setup (clan-requests.sql).');
+  }
+  if (error) throw new Error(error.message);
+  return true;
+}
+async function listClanRequests(tag) {
+  if (!user || !sb()) return [];
+  const { data, error } = await sb().from('clan_requests').select('*').eq('clan_tag', tag).eq('status', 'pending').order('created_at', { ascending: true });
+  if (error) return [];
+  return data || [];
+}
+async function resolveClanRequest(tag, userId, accept) {
+  if (!user || !sb()) throw new Error('Log in first.');
+  tag = String(tag || '').trim().toUpperCase();
+  const { data: clan } = await sb().from('clans').select('owner_id').eq('tag', tag).maybeSingle();
+  if (!clan || (clan.owner_id !== user.id && !(window.PDX_USER && window.PDX_USER.is_admin))) {
+    throw new Error('Only the owner can manage requests.');
+  }
+  if (accept) {
+    const { error: e1 } = await sb().from('profiles').update({ clan: tag, clan_role: 'member' }).eq('id', userId);
+    if (e1) throw new Error(e1.message);
+  }
+  await sb().from('clan_requests').update({ status: accept ? 'accepted' : 'denied' }).eq('clan_tag', tag).eq('user_id', userId);
+  return true;
+}
+
 function paintClanCreatePanel(host) {
   if (!host) return;
   let box = host.querySelector('#clanCreatePanel');

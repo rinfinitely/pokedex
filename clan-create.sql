@@ -37,3 +37,5 @@ end $$;
 drop trigger if exists guard_clan on public.profiles;
 create trigger guard_clan before update on public.profiles
   for each row execute function public.guard_clan();
+
+-- Also run clan-requests.sql for join requests.

@@ -3267,3 +3267,15 @@ body.oled, body.oled header { background: #000 !important; }
 .dateStamp { display: none !important; }
 
 .xpPill .xpHint { color: var(--muted); font-size: 11px; margin-left: 4px; }
+
+.clanActions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.clanRequests { margin-top:12px; padding-top:10px; border-top:1px solid var(--line); }
+.clanReqHead { font-weight:700; margin-bottom:8px; color:var(--cyan); }
+.clanReqRow { display:flex; gap:8px; align-items:center; margin:6px 0; font-size:13px; }
+.clanReqRow .xbtn { padding:4px 10px; font-size:12px; }
+/* Cosmetic unlocks from level */
+body[data-cosmetics~="name-glow"] .lName { text-shadow: 0 0 10px #7fe7ff88; }
+body[data-cosmetics~="frame-bronze"] .card.caught { box-shadow: 0 0 0 1px #cd7f3255; }
+body[data-cosmetics~="frame-silver"] .card.caught { box-shadow: 0 0 0 1px #c0c0c088; }
+body[data-cosmetics~="frame-gold"] .card.caught { box-shadow: 0 0 0 1px #fbbf2488; }
+body[data-cosmetics~="frame-rainbow"] .card.caught { box-shadow: 0 0 0 1px #f472b688, 0 0 12px #7fe7ff33; }
