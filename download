@@ -1,0 +1,30 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+.vscode/
+
+# Secrets & env
+.env
+.env.*
+!.env.example
+*.pem
+
+# Dependencies / build
+node_modules/
+.cache/
+.vercel/
+dist/
+build/
+
+# Local junk
+preview_*.png
+*.log
+*.local.zip
+pokedex-instant.zip
+searched_images/
+*.sql
+*.md
+supabase/

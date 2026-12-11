@@ -1,0 +1,126 @@
+/* suite.css — styles for i18n picker, cosmetics shop (+ equipped cosmetics), verified trader, offline manager. */
+
+/* ===== header language button ===== */
+.langbtn{display:inline-flex;align-items:center;gap:6px;background:var(--panel2,#182434);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 11px;font:600 13px/1 inherit;cursor:pointer}
+.langbtn:hover{border-color:var(--cyan)}
+.langbtn b{font-size:12px;letter-spacing:.04em}
+.i18nSheet{width:min(420px,100%)}
+.i18nList{display:grid;gap:8px;margin:14px 0}
+.i18nOpt{display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:var(--panel2,#182434);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px 14px;font:inherit;cursor:pointer;text-align:start}
+.i18nOpt small{color:var(--muted)}
+.i18nOpt:hover{border-color:var(--cyan)}
+.i18nOpt.on{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan) inset}
+.i18nFoot{display:flex;gap:8px;flex-wrap:wrap}
+.i18nFoot a.xbtn{text-decoration:none;display:inline-flex;align-items:center}
+[dir=rtl] .viewbar,[dir=rtl] header{direction:rtl}
+
+/* ===== shared small bits ===== */
+.shSheet,.vtSheet,.offSheet{width:min(720px,100%);max-height:calc(100vh - 40px);overflow-y:auto}
+.shSheet h4,.vtSheet h4,.offSheet h4{margin:18px 0 8px;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.xbtn.on{border-color:var(--cyan);color:var(--cyan)}
+
+/* ===== cosmetics shop ===== */
+.shTabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.shNote{margin:6px 0 10px}
+.shGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.shItem{position:relative;display:flex;flex-direction:column;gap:6px;background:var(--panel2,#182434);border:1px solid var(--line);border-radius:14px;padding:12px}
+.shItem.on{border-color:var(--cyan)}
+.shItem small{flex:1;min-height:2.6em}
+.shPrev{display:grid;place-items:center;height:78px;border-radius:10px;background:#0a0f16;margin-bottom:4px}
+.shName{font:700 20px/1 inherit}
+.shCard{width:46px;height:60px;border-radius:8px;background:#162130;border:1px solid var(--line)}
+.shSwatch{width:100%;height:100%;border-radius:10px}
+.shAct{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.shTag{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+.shTag.on{position:absolute;top:10px;right:10px;color:var(--cyan);border-color:var(--cyan)}
+.shFoot{font-size:12px;margin-top:16px}
+
+/* name effects (applied to chat names + profile names; ids come from public.cosmetics) */
+.fx_ember{color:#ffb25a!important;text-shadow:0 0 8px #ff6a0099,0 0 18px #ff4d0055}
+.fx_aurora{color:#9ff7d0!important;text-shadow:0 0 8px #34d39988,0 0 18px #8b5cf666}
+.fx_shimmer{background:linear-gradient(100deg,#b8860b 20%,#ffe58a 40%,#fff6cf 50%,#ffe58a 60%,#b8860b 80%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;animation:fxShim 3.2s linear infinite}
+.fx_rainbow{background:linear-gradient(90deg,#ff6b6b,#ffd93d,#6bff95,#6bcbff,#b36bff,#ff6b6b) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;animation:fxShim 5s linear infinite}
+@keyframes fxShim{to{background-position:-250% 0}}
+
+/* card frames (your own dex cards) */
+.pframe-fr_gold .card,.shCard.pframe-fr_gold{box-shadow:0 0 0 2px #d4a017,0 0 0 4px #ffe08a44,0 4px 14px #d4a01733}
+.pframe-fr_holo .card,.shCard.pframe-fr_holo{border-color:transparent;background-image:linear-gradient(var(--panel,#121b27),var(--panel,#121b27)),linear-gradient(135deg,#ff6bd6,#6bd9ff,#b9ff6b,#ffd96b,#ff6bd6);background-origin:border-box;background-clip:padding-box,border-box;border:2px solid transparent}
+.pframe-fr_sakura .card,.shCard.pframe-fr_sakura{box-shadow:0 0 0 2px #f9a8d4,0 0 0 4px #fbcfe855,0 4px 14px #f9a8d433}
+
+/* site skins: swap the palette variables, everything built on them follows */
+body[data-skin=sk_oled]{--bg:#000;--panel:#07090c;--panel2:#0d1116;--line:#1f2933}
+body[data-skin=sk_sunset]{--bg:#1a0f14;--panel:#26141c;--panel2:#331a24;--line:#5a2d3a;--cyan:#ff9a5a;--gold:#ffd27a}
+body[data-skin=sk_forest]{--bg:#08130d;--panel:#0f2018;--panel2:#15301f;--line:#25503a;--cyan:#4ade80}
+body[data-skin=sk_ice]{--bg:#08121f;--panel:#0e1d30;--panel2:#142a44;--line:#27486d;--cyan:#7dd3fc}
+body[data-skin]{background-image:none;background-color:var(--bg)}
+
+/* ===== verified trader ===== */
+.vtBadge{margin-inline-start:4px;font-size:.9em;cursor:help}
+.vtHero{display:flex;gap:16px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel2,#182434);margin:12px 0}
+.vtHero.vt-bronze{border-color:#b9773b}.vtHero.vt-silver{border-color:#aab4c0}.vtHero.vt-gold{border-color:#f4c96b}
+.vtIcon{font-size:44px;line-height:1}
+.vtInfo{flex:1;min-width:0}.vtInfo b{font-size:20px}
+.vtInfo small{display:block}
+.vtStats{display:flex;gap:16px;flex-wrap:wrap;margin:6px 0;font-size:13px;color:var(--muted)}
+.vtStats b{font-size:inherit;color:var(--text)}
+.vtBar,.offMeter{height:8px;border-radius:99px;background:#0a0f16;overflow:hidden;margin:6px 0}
+.vtBar i,.offMeter i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--cyan),#6fe0a2);transition:width .3s}
+.vtWarn{color:var(--red);font-size:13px;margin:4px 0}
+.vtForm{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px}
+.vtForm input{min-width:0;background:#0e1722;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:9px 10px;font:inherit}
+@media(max-width:640px){.vtForm{grid-template-columns:1fr}}
+.vtRow{display:grid;grid-template-columns:130px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.vtWho small{display:block;color:var(--muted)}
+.vtSwap{display:grid;gap:2px;font-size:13px;min-width:0}.vtSwap span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vtAct{display:flex;gap:6px}
+@media(max-width:560px){.vtRow{grid-template-columns:1fr}}
+
+/* ===== offline ===== */
+.offBar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9999;max-width:min(560px,calc(100vw - 24px));padding:10px 16px;border-radius:12px;font-size:13px;box-shadow:0 8px 30px #0009;cursor:pointer;border:1px solid var(--line)}
+.offBar.off{background:#2b1d0b;color:#ffd9a0;border-color:#8a5a1a}
+.offBar.on{background:#0f2a1c;color:#a8f0c6;border-color:#27663f}
+#offNavBtn.offOn{color:#ffb25a}
+.offStats{margin:12px 0}
+.offRow{display:flex;justify-content:space-between;gap:10px;padding:4px 0}
+.offRow.small{font-size:12px}.offSheet .small{font-size:12px}
+.offProg{margin:10px 0}
+body.is-offline [data-needs-net]{opacity:.45;pointer-events:none}
+
+/* ---- Header: Support (coral) and Discord (blurple) are identical in size/shape, side by side; Install button removed ---- */
+#installBtn { display: none !important; }
+header .donate, header .discordbtn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px; flex: none;
+  min-width: 13rem; height: 48px; box-sizing: border-box;
+  font-weight: 700; font-size: 16px; letter-spacing: .2px; line-height: 1.2;
+  padding: 0 24px !important; border-radius: 10px !important; text-decoration: none !important; white-space: nowrap;
+  color: #fff !important; text-shadow: none !important; box-shadow: none !important; transform: none; filter: none;
+  transition: background .15s, border-color .15s;
+}
+header .donate, header a#donateBtn { background: #ff424d !important; border: 1px solid #ff424d !important; }
+header .donate:hover, header a#donateBtn:hover { background: color-mix(in srgb, #ff424d 85%, #fff) !important; border-color: transparent !important; transform: none; filter: none; }
+header .discordbtn, header a#discordBtn { background: #5865F2 !important; border: 1px solid #5865F2 !important; }
+header .discordbtn:hover, header a#discordBtn:hover { background: color-mix(in srgb, #5865F2 85%, #fff) !important; border-color: transparent !important; transform: none; filter: none; }
+header .discordbtn .dcico { flex: none; width: 22px; height: 22px; }
+header .discordbtn:focus-visible, header .donate:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 900px) {
+  header .donate, header .discordbtn { min-width: 0; height: auto; font-size: 12px !important; padding: 7px 10px !important; gap: 6px; }
+  header .discordbtn .dcico { width: 16px; height: 16px; }
+}
+
+
+/* ---- Chat: full-height square panel flush with the right edge; the header makes room for it instead ---- */
+@media (min-width: 901px) {
+  #chat:not(.min) {
+    top: 0 !important; bottom: 0 !important; right: 0 !important;
+    border-radius: 0 !important; border-top: 0 !important; z-index: 90;
+  }
+  /* reserve the chat's width in the header so the bell + Support button stay visible and clickable */
+  body.haschat:not(.chatmin) header {
+    padding-right: calc(min(380px, 42vw) + 14px) !important;
+    flex-wrap: wrap;
+  }
+  body.haschat.compactChat:not(.chatmin) header { padding-right: 314px !important; }
+}
+
+/* ---- Header clean-up: keep only OLED, Missing-first and Sound. The rest of the toggle pills are hidden. ---- */
+#uxFocus, #uxMotion, #uxOneHand, #uxBigTap, #uxCB, #uxGlow, #uxDm, #uxRel, #uxCompact, #uxSticky { display: none !important; }

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0f"><title>Offline · GO Pokédex Tracker</title>
+<style>
+  :root{color-scheme:dark;--bg:#0b1018;--panel:#121b27;--line:#29394d;--text:#edf5ff;--muted:#8fa2b8;--cyan:#62d9ef}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  main{max-width:420px;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:32px 26px}
+  .ico{font-size:52px;line-height:1}
+  h1{font-size:22px;margin:14px 0 8px}
+  p{color:var(--muted);margin:0 0 20px}
+  button{font:inherit;font-weight:600;background:var(--cyan);color:#06222b;border:0;border-radius:10px;padding:11px 22px;cursor:pointer}
+  small{display:block;margin-top:18px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+  <div class="ico" aria-hidden="true">📴</div>
+  <h1 id="h">You’re offline</h1>
+  <p id="p">This page hasn’t been saved on your device yet. Reconnect once and the Pokédex will be available offline from then on.</p>
+  <button id="r" type="button">Try again</button>
+  <small id="s">Tip: open Menu → “Download for offline use” while you’re online.</small>
+</main>
+<script>
+  var L={es:['Estás sin conexión','Esta página aún no se ha guardado en tu dispositivo. Conéctate una vez y la Pokédex estará disponible sin conexión.','Reintentar'],
+    fr:['Vous êtes hors ligne','Cette page n’est pas encore enregistrée sur votre appareil. Reconnectez-vous une fois et le Pokédex sera disponible hors ligne.','Réessayer'],
+    de:['Du bist offline','Diese Seite ist noch nicht auf deinem Gerät gespeichert. Verbinde dich einmal, dann ist der Pokédex offline verfügbar.','Erneut versuchen'],
+    pt:['Você está offline','Esta página ainda não foi salva no seu dispositivo. Conecte-se uma vez e a Pokédex ficará disponível offline.','Tentar de novo'],
+    ja:['オフラインです','このページはまだ端末に保存されていません。一度オンラインにすると、以降はオフラインでも図鑑を使えます。','再試行']};
+  try{var c=(localStorage.getItem('pdx.lang')||navigator.language||'en').slice(0,2),t=L[c];
+    if(t){document.documentElement.lang=c;h.textContent=t[0];p.textContent=t[1];r.textContent=t[2];s.hidden=true}}catch(e){}
+  r.onclick=function(){location.href='/'};
+  addEventListener('online',function(){location.href='/'});
+</script>
+</body>
+</html>
