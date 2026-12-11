@@ -248,7 +248,6 @@ const REGION_IMG={
   10:'Paldea.png'
 };
 function regionCaughtTotal(gi){
-  /* gi = 1-based index into gens[]; always returns full species total so UI can show 0/151 etc. */
   const g=gens[gi-1]; if(!g) return {n:0,tot:0};
   let n=0;
   const tot=Math.max(0, g[2]-g[1]+1);
@@ -258,41 +257,35 @@ function regionCaughtTotal(gi){
   }
   return {n:n|0,tot:tot|0};
 }
-function regionAllTotal(){
-  let n=0,tot=0;
-  for(let i=1;i<=gens.length;i++){const r=regionCaughtTotal(i);n+=r.n;tot+=r.tot}
-  return {n:n|0,tot:tot|0};
-}
 function paintGenRegions(){
   const box=document.querySelector('#genRegions'); if(!box) return;
   const sel=document.querySelector('#generation');
-  const cur=sel?sel.value:'all';
+  /* Default to Kanto (no "All" / Unidentified badge) */
+  if(sel && (!sel.value || sel.value==='all')){ sel.value='1'; }
+  const cur=sel?sel.value:'1';
   const fmt=(n,tot)=>`${n|0}/${tot|0}`;
   const paintOne=(btn,id)=>{
-    btn.classList.toggle('on', id===cur);
-    btn.setAttribute('aria-selected', id===cur?'true':'false');
-    let n=0,tot=0,label='All';
-    if(id==='all'){ ({n,tot}=regionAllTotal()); label='All'; }
-    else { const gi=+id; ({n,tot}=regionCaughtTotal(gi)); label=(gens[gi-1]&&gens[gi-1][0])||('Gen '+id); }
+    const on=String(id)===String(cur);
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-selected', on?'true':'false');
+    const gi=+id; const {n,tot}=regionCaughtTotal(gi);
     const c=btn.querySelector('.genRegCount'); if(c) c.textContent=fmt(n,tot);
-    btn.title=`${label} · ${fmt(n,tot)}`;
+    const label=(gens[gi-1]&&gens[gi-1][0])||('Gen '+id);
+    btn.title=`${label} Pokédex · ${fmt(n,tot)}`;
   };
   if(box.dataset.built==='1'){
     box.querySelectorAll('.genReg').forEach(btn=>paintOne(btn, btn.dataset.gen));
     return;
   }
-  const all=regionAllTotal();
-  let html=`<button type="button" class="genReg ${cur==='all'?'on':''}" data-gen="all" role="option" aria-selected="${cur==='all'}" title="All · ${fmt(all.n,all.tot)}">
-      <img class="genRegImg" src="/regions/Unidentified.png" alt="All" draggable="false">
-      <span class="genRegCount" data-gc="all">${fmt(all.n,all.tot)}</span>
-    </button>`;
+  let html='';
   gens.forEach((g,i)=>{
     const id=String(i+1);
     const img=REGION_IMG[i+1];
     const src=img?`/regions/${img}`:'';
     const {n,tot}=regionCaughtTotal(i+1);
-    html+=`<button type="button" class="genReg ${cur===id?'on':''}" data-gen="${id}" role="option" aria-selected="${cur===id}" title="${g[0]} · ${fmt(n,tot)}">
-      ${src?`<img class="genRegImg" src="${src}" alt="${g[0]}" draggable="false">`:`<span class="genRegImg">${g[0]}</span>`}
+    const eager=i<5;
+    html+=`<button type="button" class="genReg ${cur===id?'on':''}" data-gen="${id}" role="option" aria-selected="${cur===id}" title="${g[0]} Pokédex · ${fmt(n,tot)}">
+      ${src?`<img class="genRegImg" src="${src}" alt="${g[0]}" width="400" height="123" decoding="async" ${eager?'':'loading="lazy"'} draggable="false">`:`<span class="genRegImg">${g[0]}</span>`}
       <span class="genRegCount" data-gc="${id}">${fmt(n,tot)}</span>
     </button>`;
   });
@@ -300,12 +293,31 @@ function paintGenRegions(){
   box.dataset.built='1';
   box.addEventListener('click',e=>{
     const b=e.target.closest('.genReg'); if(!b) return;
-    const g=b.dataset.gen||'all';
+    const g=b.dataset.gen||'1';
     const sel=document.querySelector('#generation');
-    if(sel){ sel.value=g; sel.dispatchEvent(new Event('change',{bubbles:true})); }
-    box.querySelectorAll('.genReg').forEach(x=>paintOne(x, x.dataset.gen));
+    if(sel){ sel.value=g; }
+    /* Each region = that region's own Pokédex (base forms, national-style list filtered to the range) */
+    try{
+      const fv=document.querySelector('#formView'); if(fv){ fv.value='base'; }
+      /* Region image = that region's Pokédex (base species in range) */
+      if(window.PDX && typeof PDX.setTab==='function') PDX.setTab('national');
+      else { active='national'; }
+      const baseBtn=document.querySelector('#mShinySeg [data-sh="base"]');
+      if(baseBtn){
+        document.querySelectorAll('#mShinySeg [data-sh]').forEach(x=>x.classList.toggle('on', x.dataset.sh==='base'));
+      }
+      try{ missingMode=false; document.body.classList.remove('missing-mode'); }catch{}
+    }catch{}
+    if(typeof render==='function') render();
+    else if(sel) sel.dispatchEvent(new Event('change',{bubbles:true}));
+    box.querySelectorAll('.genReg').forEach(x=>{
+      const on=x===b;
+      x.classList.toggle('on', on);
+      x.setAttribute('aria-selected', on?'true':'false');
+    });
   });
 }
+
 
 const categories=[['caught','Standard'],['location','Location Background'],['special','Special Background']];
 const VT_LABEL={xxl:'XXL',xxs:'XXS',perfect:'Hundo',nundo:'Nundo',purified:'Purified'};
@@ -1417,7 +1429,7 @@ document.addEventListener('change',e=>{if(e.target.id==='lgFly'){lg.canFly=e.tar
 async function init(){
  console.log('[perf] init start',Math.round(performance.now())+'ms');sprites=cloneSprites(DEFAULT_SPRITES);
  const spP=loadSprites();console.log('[perf] loadSprites kicked',Math.round(performance.now())+'ms');useEmbedded();console.log('[perf] useEmbedded done',Math.round(performance.now())+'ms');
- const gen=document.querySelector('#generation');if(gen){gens.forEach((g,i)=>{let o=document.createElement('option');o.value=i+1;o.textContent=`Gen ${i+1} · ${g[0]}`;gen.append(o)});}try{paintGenRegions()}catch{}
+ const gen=document.querySelector('#generation');if(gen){gens.forEach((g,i)=>{let o=document.createElement('option');o.value=i+1;o.textContent=`Gen ${i+1} · ${g[0]}`;gen.append(o)});if(!gen.value||gen.value==='all')gen.value='1';}try{paintGenRegions()}catch{}
  const ty=document.querySelector('#type');types.forEach(x=>{let o=document.createElement('option');o.value=x;o.textContent=x[0].toUpperCase()+x.slice(1);ty.append(o)});
  /* Keep the static HTML skeleton slots — do not clear/rebuild them (avoids a layout jump). */
  try{

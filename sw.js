@@ -8,7 +8,7 @@
    Strategies: pages = network first (4 s) → saved copy → offline.html; versioned JS/CSS (?v=) = cache first (URL changes per release);
    everything else same-origin = stale-while-revalidate. Supabase / Discord / Stripe and every other API request is never touched.
    Messages from the page: PRECACHE {urls}, STATS, CLEAR_IMAGES, SKIP_WAITING. */
-const VERSION = '20261211noconf';
+const VERSION = '20261211reg5';
 const SHELL = 'pokedex-shell-' + VERSION;
 const DATA = 'pokedex-data-' + VERSION;
 const CACHE = 'pokedex-images-20261207a';       // images survive shell updates on purpose (big, rarely change)
@@ -41,7 +41,7 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
   const keep = new Set([SHELL, DATA, CACHE]);
   for (const k of await caches.keys()) if (/^pokedex-(shell|data|images)-/.test(k) && !keep.has(k)) await caches.delete(k);
   // anything the old shell cache had that the new one lacks is already re-fetched; data cache is filled lazily
-  if (self.registration.navigationPreload) { try { await self.registration.navigationPreload.enable(); } catch {} }
+  if (self.registration.navigationPreload) { try { await self.registration.navigationPreload.disable(); } catch {} }
   await self.clients.claim();
 })()));
 
@@ -61,16 +61,17 @@ self.addEventListener('fetch', e => {
   if (url.origin === self.location.origin) {
     /* pages (and SPA routes like /dex, /u/name): network first, then the saved shell, then the offline page */
     if (req.mode === 'navigate') {
+      /* Do not use navigation preload — cancelled preloads spam the console and race the handler. */
       e.respondWith((async () => {
         const c = await caches.open(SHELL);
         try {
-          const pre = e.preloadResponse && await e.preloadResponse;
-          const res = pre || await timeout(fetch(req), 4000);
-          if (res && res.ok) c.put('/index.html', res.clone()).catch(() => {});
-          return res;
-        } catch {
-          return (await c.match('/index.html')) || (await c.match('/')) || (await c.match('/offline.html')) || Response.error();
-        }
+          const res = await timeout(fetch(req), 4000);
+          if (res && res.ok) {
+            c.put('/index.html', res.clone()).catch(() => {});
+            return res;
+          }
+        } catch {}
+        return (await c.match('/index.html')) || (await c.match('/')) || (await c.match('/offline.html')) || Response.error();
       })());
       return;
     }

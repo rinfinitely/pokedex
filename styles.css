@@ -3336,21 +3336,23 @@ body.size-tab .sizeBar b::after { content: none; }
 
 
 
-/* Region emblems — standalone images only (no cards / boxes) */
+
+
+/* Region Pokédex strip — 2 rows × 5, no Unidentified */
 #generation[hidden] { display: none !important; }
 .genRegions {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 12px;
-  overflow-x: auto;
+  display: grid !important;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: auto auto;
+  gap: 10px 12px;
+  overflow: visible;
   padding: 8px 0 12px;
-  margin: 4px 0 6px;
+  margin: 4px 0 8px;
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
-  scrollbar-width: thin;
-  -webkit-overflow-scrolling: touch;
-  align-items: center;
+  width: 100%;
+  max-width: 980px;
 }
 button.genReg,
 .genReg {
@@ -3358,89 +3360,59 @@ button.genReg,
   box-sizing: border-box;
   position: relative;
   display: block;
-  flex: 0 0 auto;
-  width: 160px;
+  width: 100%;
   cursor: pointer;
   background: transparent !important;
   border: none !important;
-  border-radius: 0 !important;
   box-shadow: none !important;
   padding: 0 !important;
   margin: 0 !important;
-  outline: none;
-  transition: transform .12s ease, filter .12s ease;
+  border-radius: 10px;
+  transition: transform .12s ease, filter .12s ease, box-shadow .12s ease;
 }
-.genReg:hover { transform: scale(1.04); }
+.genReg:hover { transform: scale(1.03); }
 .genReg:focus-visible { outline: 2px solid var(--cyan, #7fe7ff); outline-offset: 3px; }
 .genReg.on {
-  filter: drop-shadow(0 0 12px rgba(127,231,255,.7));
-  transform: scale(1.06);
-}
-.genReg.on::after {
-  content: '';
-  position: absolute;
-  inset: -3px;
-  border: 2px solid var(--cyan, #7fe7ff);
-  border-radius: 12px;
-  pointer-events: none;
+  transform: scale(1.04);
+  filter: brightness(1.08);
+  box-shadow: 0 0 0 2px var(--cyan, #7fe7ff), 0 0 16px rgba(127,231,255,.45) !important;
 }
 .genRegImg {
   display: block;
-  width: 160px;
+  width: 100%;
   height: auto;
-  max-height: 110px;
+  aspect-ratio: 400 / 123;
   object-fit: contain;
   object-position: center;
   background: transparent !important;
   border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
+  border-radius: 8px;
   pointer-events: none;
 }
-/* Live count drawn on top of the image (covers static art numbers) */
+/* Small live count under the progress line area of the art */
 .genRegCount {
   position: absolute;
-  left: 10px;
-  bottom: 10px;
+  left: 8%;
+  bottom: 14%;
   z-index: 2;
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  color: #fff;
-  text-shadow: 0 1px 2px #000, 0 0 6px #000;
-  background: rgba(0,0,0,.45);
-  padding: 2px 7px;
-  border-radius: 6px;
+  color: #e8f7ff;
+  text-shadow: 0 1px 2px #000a;
+  background: rgba(0, 12, 24, 0.55);
+  padding: 1px 5px;
+  border-radius: 4px;
   line-height: 1.2;
   pointer-events: none;
+  letter-spacing: 0.02em;
 }
-.genRegMeta { display: none !important; } /* name is already in the art */
-.genRegBar { display: none !important; }
-@media (max-width: 700px) {
-  .genReg, .genRegImg { width: 128px; }
-  .genRegImg { max-height: 88px; }
-  .genRegCount { font-size: 11px; left: 8px; bottom: 8px; }
-}
-@media (min-width: 1100px) {
-  .genReg, .genRegImg { width: 180px; }
-  .genRegImg { max-height: 120px; }
-}
-
-/* Kill any panel/toolbar chrome on region emblems */
-.toolbar .genReg,
-.panel .genReg,
-button.genReg.genReg {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  padding: 0 !important;
-  min-height: 0 !important;
-  height: auto !important;
-}
-.genRegions {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  padding-left: 0 !important;
-  padding-right: 0 !important;
+.genRegMeta, .genRegBar { display: none !important; }
+@media (max-width: 720px) {
+  .genRegions {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    max-width: 100%;
+  }
+  .genRegCount { font-size: 8px; left: 6%; bottom: 12%; padding: 0 3px; }
 }
