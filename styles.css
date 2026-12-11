@@ -3340,7 +3340,7 @@ body.size-tab .sizeBar b::after { content: none; }
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 40;
+  z-index: 50;
   overflow: hidden;
 }
 .goConfettiPiece {
@@ -3361,90 +3361,97 @@ body.size-tab .sizeBar b::after { content: none; }
   /* inherit poke sheet */
 }
 
-/* GO-style region generation strip */
+/* GO-style region generation strip — large emblems, not mini-cards */
 #generation[hidden] { display: none !important; }
 .genRegions {
   display: flex;
   flex-wrap: nowrap;
-  gap: 8px;
+  gap: 14px;
   overflow-x: auto;
-  padding: 6px 2px 10px;
-  margin: 4px 0 2px;
+  padding: 10px 4px 14px;
+  margin: 6px 0 8px;
   scrollbar-width: thin;
   -webkit-overflow-scrolling: touch;
+  align-items: flex-end;
 }
 .genReg {
   position: relative;
   flex: 0 0 auto;
-  width: 108px;
+  width: 148px;
   padding: 0;
-  border: 1px solid var(--line, #1f2a36);
-  border-radius: 12px;
-  background: #0a1018;
+  border: none;
+  border-radius: 0;
+  background: transparent;
   cursor: pointer;
-  overflow: hidden;
+  overflow: visible;
   color: var(--text);
-  text-align: left;
-  transition: border-color .15s, box-shadow .15s, transform .12s;
+  text-align: center;
+  box-shadow: none;
+  transition: transform .12s ease, filter .12s ease;
 }
-.genReg:hover { border-color: #3a4a5c; transform: translateY(-1px); }
+.genReg:hover { transform: translateY(-3px) scale(1.03); filter: brightness(1.08); }
 .genReg.on {
-  border-color: var(--cyan, #7fe7ff);
-  box-shadow: 0 0 0 1px rgba(127,231,255,.35), 0 6px 16px rgba(0,0,0,.35);
+  filter: drop-shadow(0 0 10px rgba(127,231,255,.55)) brightness(1.1);
+}
+.genReg.on .genRegImg {
+  outline: 2px solid var(--cyan, #7fe7ff);
+  outline-offset: 2px;
+  border-radius: 10px;
 }
 .genRegImg {
   display: block;
-  width: 100%;
-  height: 40px;
-  object-fit: cover;
+  width: 148px;
+  height: 92px;
+  object-fit: contain;
   object-position: center;
-  background: #070b12;
+  background: transparent;
+  border-radius: 8px;
+  image-rendering: auto;
 }
 .genRegAll {
   display: grid !important;
   place-items: center;
-  height: 40px;
+  width: 148px;
+  height: 92px;
   font-weight: 800;
-  font-size: 13px;
-  letter-spacing: .06em;
+  font-size: 18px;
+  letter-spacing: .08em;
   color: #9fb3c8;
-  background: linear-gradient(180deg, #152033, #0a1018);
+  background: transparent;
 }
 .genRegMeta {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  padding: 5px 8px 8px;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 2px 0;
   line-height: 1.15;
 }
 .genRegMeta b {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
-  color: #d7e6f5;
+  color: #e8f4ff;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .genRegCount {
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--cyan, #7fe7ff);
-  font-weight: 600;
+  font-weight: 700;
 }
 .genRegBar {
-  position: absolute;
-  left: 0; right: 0; bottom: 0;
-  height: 3px;
-  background: #152033;
+  display: none; /* progress shown via count only for cleaner GO look */
 }
-.genRegBar::after {
-  content: '';
-  display: block;
-  height: 100%;
-  width: var(--p, 0%);
-  background: linear-gradient(90deg, #3aa6c4, #7fe7ff);
+@media (max-width: 700px) {
+  .genReg { width: 120px; }
+  .genRegImg, .genRegAll { width: 120px; height: 74px; }
 }
-@media (max-width: 600px) {
-  .genReg { width: 92px; }
-  .genRegImg { height: 34px; }
+@media (min-width: 1100px) {
+  .genReg { width: 168px; }
+  .genRegImg, .genRegAll { width: 168px; height: 104px; }
+}
+
+/* Confetti layer above content, below modals */
+.goConfetti {
+  z-index: 50 !important;
 }

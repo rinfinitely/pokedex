@@ -93,7 +93,15 @@ const blankEntry = () => ({ caught: false, shiny: false, shadow: false, purified
 const markDirty = () => document.dispatchEvent(new Event('pdx:dex'));   // tells extras.js to sync to the cloud and features.js to re-check badges
 
 /* ================= tools panel ================= */
-const settings = Object.assign({ avail: 'all', regional: '', sparkles: true, skin: 'default', confetti: false, confettiPreset: 'all', confettiDensity: 28 }, store.json('settings', {}));
+const settings = Object.assign({ avail: 'all', regional: '', sparkles: true, skin: 'default', confetti: true, confettiPreset: 'all', confettiDensity: 32 }, store.json('settings', {}));
+/* one-time: turn confetti on for installs that still had the old default off */
+try {
+  if (store.get('confettiMigrated') !== '1') {
+    settings.confetti = true;
+    store.set('confettiMigrated', '1');
+    try { const raw = store.json('settings', {}); raw.confetti = true; store.save('settings', raw); } catch {}
+  }
+} catch {}
 settings.avail = 'all'; // availability toggles removed — always show full dex
 const saveSettings = () => store.save('settings', settings);
 const REGIONS = [['alola', 'Alolan'], ['galar', 'Galarian'], ['hisui', 'Hisuian'], ['paldea', 'Paldean']];
@@ -681,8 +689,12 @@ function applySkin() { const s = settings.skin === 'auto' ? seasonSkin() : setti
 function applyConfetti() {
   try {
     const C = window.PDX_CONFETTI;
-    if (!C) return;
-    if (settings.confetti) C.start({ preset: settings.confettiPreset || 'all', density: settings.confettiDensity || 28 });
+    if (!C) {
+      // confetti.js may still be loading
+      if (settings.confetti) setTimeout(applyConfetti, 400);
+      return;
+    }
+    if (settings.confetti) C.start({ preset: settings.confettiPreset || 'all', density: settings.confettiDensity || 32 });
     else C.stop();
   } catch {}
 }
