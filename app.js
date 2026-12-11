@@ -4,8 +4,10 @@ console.log('[perf] app.js start',Math.round(performance.now())+'ms');// Base UR
 const SPRITE_BASE = 'https://raw.githubusercontent.com/rinfinitely/pokedex/main/sprites';
 /* Sprites live in the GitHub repo rinfinitely/pokedex under sprites/normal/gen 1 … gen 9 and sprites/shiny/gen 1 … gen 9 (one folder per
    generation, picked from the dex number): pm25.icon.png in normal, pm25.s.icon.png in shiny. Note: raw.githubusercontent.com URLs have no "tree/". */
-const GEN_MAX=[151,251,386,493,649,721,809,898,905,1025];
+/* Sprite folder layout on GitHub is still 9 gens (Galar+Hisui share gen 8, Paldea is gen 9). */
+const GEN_MAX=[151,251,386,493,649,721,809,905,1025];
 const genOf=id=>{id=+id;for(let i=0;i<GEN_MAX.length;i++)if(id<=GEN_MAX[i])return i+1;return GEN_MAX.length};
+/* Region strip uses its own ranges (Galar/Hisui split) via gens[] + genFor(). */
 const genDir=(id,sh)=>`${SPRITE_BASE}/${sh?'shiny':'normal'}/gen%20${genOf(id)}/`;
 /* Subfolders inside every gen folder: sprites/<normal|shiny>/gen N/<costume|forms|mega|dynamax|gigantamax|regional>/. Base sprites stay in the gen folder itself.
    The subfolder comes from the image's category (see stemCat); regional forms (Alolan/Galarian/Hisuian/Paldean) are filed under the generation
@@ -263,13 +265,14 @@ function paintGenRegions(){
   /* Default to Kanto (no "All" / Unidentified badge) */
   if(sel && (!sel.value || sel.value==='all')){ sel.value='1'; }
   const cur=sel?sel.value:'1';
-  const fmt=(n,tot)=>`${n|0}/${tot|0}`;
+  const fmt=(n,tot)=>`${n|0} / ${tot|0}`;
+  const fmtBar=(n,tot)=>`<span class="gcL">${n|0}</span><span class="gcR">${tot|0}</span>`;
   const paintOne=(btn,id)=>{
     const on=String(id)===String(cur);
     btn.classList.toggle('on', on);
     btn.setAttribute('aria-selected', on?'true':'false');
     const gi=+id; const {n,tot}=regionCaughtTotal(gi);
-    const c=btn.querySelector('.genRegCount'); if(c) c.textContent=fmt(n,tot);
+    const c=btn.querySelector('.genRegCount'); if(c) c.innerHTML=fmtBar(n,tot);
     const label=(gens[gi-1]&&gens[gi-1][0])||('Gen '+id);
     btn.title=`${label} Pokédex · ${fmt(n,tot)}`;
   };
@@ -286,7 +289,7 @@ function paintGenRegions(){
     const eager=i<5;
     html+=`<button type="button" class="genReg ${cur===id?'on':''}" data-gen="${id}" role="option" aria-selected="${cur===id}" title="${g[0]} Pokédex · ${fmt(n,tot)}">
       ${src?`<img class="genRegImg" src="${src}" alt="${g[0]}" width="400" height="123" decoding="async" ${eager?'':'loading="lazy"'} draggable="false">`:`<span class="genRegImg">${g[0]}</span>`}
-      <span class="genRegCount" data-gc="${id}">${fmt(n,tot)}</span>
+      <span class="genRegCount" data-gc="${id}">${fmtBar(n,tot)}</span>
     </button>`;
   });
   box.innerHTML=html;
@@ -384,7 +387,7 @@ document.querySelector('#caughtCount').textContent=`${tt.own} / ${tt.tot}`;
 {const nm=t=>{const sh=t.startsWith('shiny');const b=sh?t.slice(6):t;const base=b===''?'Standard':b==='caught'?'Standard':b==='location'?'Location Background':b==='special'?'Special Background':(VARIANT_NAMES[b]||b);return (sh?'Shiny ':'')+base};const el=document.querySelector('#caughtCount'),box=el&&el.closest('.stat');if(box&&tt.per)box.title='Max = every card on every Track tab (released only):\n'+Object.keys(tt.per).map(t=>nm(t)+': '+tt.per[t].own+' / '+tt.per[t].tot).join('\n')}document.querySelector('#percent').textContent=tp.toFixed(1)+'%';document.querySelector('#shinyCount').textContent=shiny;document.querySelector('#specialCount').textContent=special;
 document.querySelector('#caughtBar').style.width=tp+'%';document.querySelector('#percentBar').style.width=tp+'%';document.querySelector('#shinyBar').style.width=(shiny/TOTAL*100)+'%';document.querySelector('#specialBar').style.width=Math.min(100,special/(TOTAL*3)*100)+'%'}
 function slug(s){return s.toLowerCase().replace(/♀/g,'-f').replace(/♂/g,'-m').replace(/[.'’:]/g,'').replace(/[^a-z0-9-]+/g,'-').replace(/^-|-$/g,'')}
-function genFor(id){return gens.findIndex(g=>id>=g[1]&&id<=g[2])+1}
+function genFor(id){id=+id;const i=gens.findIndex(g=>id>=g[1]&&id<=g[2]);return i<0?gens.length:i+1}
 const DB_FORMS=['deoxys','wormadam','giratina','shaymin','basculin','darmanitan','tornadus','thundurus','landorus','enamorus','keldeo','meloetta','meowstic','aegislash','pumpkaboo','gourgeist','zygarde','oricorio','lycanroc','wishiwashi','minior','mimikyu','toxtricity','eiscue','indeedee','morpeko','urshifu','maushold','squawkabilly','palafin','tatsugiri','dudunsparce','oinkologne','basculegion'];
 function dbName(p){let n=p.name.toLowerCase();for(const f of DB_FORMS)if(n.startsWith(f+'-'))return f;return n}
 const DEFAULT_SPRITES={"_help":"Image names come from pokemon_images.txt and backgrounds from background.json (both next to index.html); the images live in the GitHub repo (sprites/normal, sprites/shiny, backgrounds/location, backgrounds/special). This file only keeps the Mega/Costume lists and variant settings.","variants":{"normal":{"url":""},"shiny":{"url":""},"costume":{"url":""},"mega":{"url":""},"gigantamax":{"url":""},"lucky":{"url":"","background":"https://files.catbox.moe/d4baso.png"},"xxl":{"url":""},"xxs":{"url":""}},"fallbacks":[],"overrides":{},"has":{"mega":["venusaur","charizard","blastoise","beedrill","pidgeot","raichu","alakazam","slowbro","gengar","kangaskhan","pinsir","gyarados","aerodactyl","mewtwo","ampharos","steelix","scizor","heracross","skarmory","houndoom","tyranitar","sceptile","blaziken","swampert","gardevoir","sableye","mawile","aggron","medicham","manectric","sharpedo","camerupt","altaria","banette","absol","glalie","salamence","metagross","latias","latios","rayquaza","lopunny","garchomp","lucario","abomasnow","gallade","audino","diancie","victreebel","dragonite","malamar","falinks","starmie","chesnaught","delphox","greninja","staraptor","chandelure"],"gigantamax":["venusaur","charizard","blastoise","butterfree","meowth","machamp","gengar","kingler","lapras","snorlax","garbodor","rillaboom","cinderace","inteleon","toxtricity","grimmsnarl","pikachu"],"costume":["abomasnow","absol","aegislash","aerodactyl","aggron","alakazam","altaria","ampharos","arcanine","arceus","articuno","audino","avalugg","banette","basculin","beartic","beedrill","bewear","blastoise","blaziken","blissey","blitzle","braviary","bulbasaur","buneary","burmy","butterfree","camerupt","castform","chansey","charizard","charjabug","charmander","charmeleon","cherrim","chimchar","cinccino","cinderace","corsola","cottonee","croagunk","cubchoo","cubone","darmanitan","dartrix","darumaka","decidueye","dedenne","deerling","delibird","deoxys","dialga","diancie","diglett","ditto","dragonite","drifblim","dubwool","dudunsparce","dugtrio","dusclops","dusknoir","duskull","eevee","electabuzz","electivire","electrode","elekid","enamorus","espeon","eternatus","exeggutor","falinks","farfetchd","flabebe","flareon","floette","floragato","florges","flygon","froakie","frogadier","furfrou","gallade","garbodor","garchomp","gardevoir","gastrodon","genesect","gengar","geodude","gimmighoul","giratina","glaceon","glalie","golduck","golem","goodra","gourgeist","graveler","greninja","grimer","groudon","growlithe","gyarados","happiny","heracross","ho-oh","hoopa","hoothoot","houndoom","indeedee","inteleon","ivysaur","jigglypuff","jolteon","kangaskhan","keldeo","kingler","kirlia","kyogre","kyurem","landorus","lapras","latias","latios","leafeon","lilligant","linoone","lopunny","lucario","lugia","lycanroc","machamp","malamar","manectric","marowak","maushold","mawile","medicham","meloetta","meowstic","meowth","metagross","mewtwo","mimikyu","minccino","moltres","morpeko","mr-mime","muk","necrozma","nidoking","nidoqueen","nidorino","ninetales","noctowl","oinkologne","oricorio","palkia","persian","pichu","pidgeot","pikachu","pinsir","piplup","ponyta","psyduck","pumpkaboo","pyroar","quagsire","qwilfish","raichu","rapidash","raticate","rattata","rayquaza","rillaboom","rockruff","rotom","rowlet","sableye","salamence","samurott","sandshrew","sandslash","sawsbuck","sceptile","scizor","sharpedo","shaymin","shellos","shinx","slaking","slakoth","sliggoo","slowbro","slowking","slowpoke","smoochum","sneasel","snorlax","spheal","spinda","squirtle","stantler","steelix","stunfisk","sudowoodo","swampert","sylveon","tatsugiri","tauros","thundurus","togekiss","togepi","togetic","tornadus","toxicroak","toxtricity","turtwig","typhlosion","tyranitar","umbreon","unown","urshifu","vaporeon","venusaur","victreebel","vigoroth","vikavolt","vivillon","voltorb","vulpix","wartortle","weezing","whimsicott","wigglytuff","wishiwashi","wobbuffet","wooloo","wooper","wormadam","wurmple","yamask","zacian","zamazenta","zapdos","zigzagoon","zoroark","zorua","zygarde"]},"megaForms":{"charizard":["mega-x","mega-y"],"mewtwo":["mega-x","mega-y"],"raichu":["mega-x","mega-y"],"garchomp":["mega","mega-z"],"lucario":["mega","mega-z"],"absol":["mega","mega-z"]}};

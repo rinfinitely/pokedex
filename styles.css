@@ -3338,21 +3338,21 @@ body.size-tab .sizeBar b::after { content: none; }
 
 
 
-/* Region Pokédex strip — 2 rows × 5, no Unidentified */
+/* Region Pokédex strip — full width, 2×5, flush */
 #generation[hidden] { display: none !important; }
 .genRegions {
   display: grid !important;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   grid-template-rows: auto auto;
-  gap: 10px 12px;
+  gap: 8px;
+  width: 100%;
+  max-width: none;
+  margin: 6px 0 10px;
+  padding: 0;
+  box-sizing: border-box;
   overflow: visible;
-  padding: 8px 0 12px;
-  margin: 4px 0 8px;
   background: transparent !important;
   border: none !important;
-  box-shadow: none !important;
-  width: 100%;
-  max-width: 980px;
 }
 button.genReg,
 .genReg {
@@ -3370,49 +3370,53 @@ button.genReg,
   border-radius: 10px;
   transition: transform .12s ease, filter .12s ease, box-shadow .12s ease;
 }
-.genReg:hover { transform: scale(1.03); }
-.genReg:focus-visible { outline: 2px solid var(--cyan, #7fe7ff); outline-offset: 3px; }
+.genReg:hover { transform: scale(1.02); }
+.genReg:focus-visible { outline: 2px solid var(--cyan, #7fe7ff); outline-offset: 2px; }
 .genReg.on {
-  transform: scale(1.04);
-  filter: brightness(1.08);
-  box-shadow: 0 0 0 2px var(--cyan, #7fe7ff), 0 0 16px rgba(127,231,255,.45) !important;
+  transform: scale(1.02);
+  filter: brightness(1.1);
+  box-shadow: 0 0 0 2px var(--cyan, #7fe7ff), 0 0 14px rgba(127,231,255,.5) !important;
 }
 .genRegImg {
   display: block;
   width: 100%;
   height: auto;
   aspect-ratio: 400 / 123;
-  object-fit: contain;
+  object-fit: cover; /* fill cell edge-to-edge */
   object-position: center;
   background: transparent !important;
   border: none !important;
-  border-radius: 8px;
+  border-radius: 10px;
   pointer-events: none;
 }
-/* Small live count under the progress line area of the art */
+/* Live count sits on the blue bar: left edge of bar → right edge of bar area */
 .genRegCount {
   position: absolute;
-  left: 8%;
-  bottom: 14%;
+  left: 4.5%;
+  right: 42%;
+  bottom: 11%;
   z-index: 2;
-  font-size: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: clamp(8px, 1.1vw, 12px);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  color: #e8f7ff;
-  text-shadow: 0 1px 2px #000a;
-  background: rgba(0, 12, 24, 0.55);
-  padding: 1px 5px;
-  border-radius: 4px;
-  line-height: 1.2;
+  color: #f2fbff;
+  text-shadow: 0 1px 2px #000c;
+  background: transparent;
+  padding: 0;
+  line-height: 1;
   pointer-events: none;
   letter-spacing: 0.02em;
 }
 .genRegMeta, .genRegBar { display: none !important; }
-@media (max-width: 720px) {
-  .genRegions {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 6px;
-    max-width: 100%;
-  }
-  .genRegCount { font-size: 8px; left: 6%; bottom: 12%; padding: 0 3px; }
+@media (max-width: 640px) {
+  .genRegions { gap: 5px; }
+  .genRegCount { font-size: 7px; bottom: 10%; left: 4%; right: 40%; }
 }
+
+
+.genRegCount .gcL { margin-right: auto; }
+.genRegCount .gcR { margin-left: auto; }
+.genRegCount { gap: 0; }
