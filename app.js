@@ -4,8 +4,8 @@ console.log('[perf] app.js start',Math.round(performance.now())+'ms');// Base UR
 const SPRITE_BASE = 'https://raw.githubusercontent.com/rinfinitely/pokedex/main/sprites';
 /* Sprites live in the GitHub repo rinfinitely/pokedex under sprites/normal/gen 1 … gen 9 and sprites/shiny/gen 1 … gen 9 (one folder per
    generation, picked from the dex number): pm25.icon.png in normal, pm25.s.icon.png in shiny. Note: raw.githubusercontent.com URLs have no "tree/". */
-const GEN_MAX=[151,251,386,493,649,721,809,905,1025];
-const genOf=id=>{id=+id;for(let i=0;i<GEN_MAX.length;i++)if(id<=GEN_MAX[i])return i+1;return 9};
+const GEN_MAX=[151,251,386,493,649,721,809,898,905,1025];
+const genOf=id=>{id=+id;for(let i=0;i<GEN_MAX.length;i++)if(id<=GEN_MAX[i])return i+1;return GEN_MAX.length};
 const genDir=(id,sh)=>`${SPRITE_BASE}/${sh?'shiny':'normal'}/gen%20${genOf(id)}/`;
 /* Subfolders inside every gen folder: sprites/<normal|shiny>/gen N/<costume|forms|mega|dynamax|gigantamax|regional>/. Base sprites stay in the gen folder itself.
    The subfolder comes from the image's category (see stemCat); regional forms (Alolan/Galarian/Hisuian/Paldean) are filed under the generation
@@ -231,7 +231,87 @@ function buildBackgrounds(j){const out={location:{base:BG_DIR.location,entries:[
  return out}
 (()=>{try{if(SPRITE_BASE){const o=new URL(SPRITE_BASE).origin;[['preconnect',o],['dns-prefetch',o]].forEach(([rel,href])=>{const l=document.createElement('link');l.rel=rel;l.href=href;if(rel==='preconnect')l.crossOrigin='anonymous';document.head.append(l)})}}catch{}})();
 const TOTAL=3484, KEY='goPokedexTracker.v1';
-const gens=[['Kanto',1,151],['Johto',152,251],['Hoenn',252,386],['Sinnoh',387,493],['Unova',494,649],['Kalos',650,721],['Alola',722,809],['Galar & Hisui',810,905],['Paldea',906,1025]];
+const gens=[['Kanto',1,151],['Johto',152,251],['Hoenn',252,386],['Sinnoh',387,493],['Unova',494,649],['Kalos',650,721],['Alola',722,809],['Galar',810,898],['Hisui',899,905],['Paldea',906,1025]];
+
+/* GO-style region badges (images in /regions/) — replace the generation dropdown */
+const REGION_IMG={
+  /* Filenames: /regions/{Name}.png — capital first letter, no _locked */
+  1:'Kanto.png',
+  2:'Johto.png',
+  3:'Hoenn.png',
+  4:'Sinnoh.png',
+  5:'Unova.png',
+  6:'Kalos.png',
+  7:'Alola.png',
+  8:'Galar.png',
+  9:'Hisui.png',
+  10:'Paldea.png'
+};
+function regionCaughtTotal(gi){
+  /* gi = 1-based index into gens[]; always returns full species total so UI can show 0/151 etc. */
+  const g=gens[gi-1]; if(!g) return {n:0,tot:0};
+  let n=0;
+  const tot=Math.max(0, g[2]-g[1]+1);
+  for(let id=g[1];id<=g[2];id++){
+    const d=data[id]||data[String(id)];
+    if(d&&d.caught)n++;
+  }
+  return {n:n|0,tot:tot|0};
+}
+function regionAllTotal(){
+  let n=0,tot=0;
+  for(let i=1;i<=gens.length;i++){const r=regionCaughtTotal(i);n+=r.n;tot+=r.tot}
+  return {n:n|0,tot:tot|0};
+}
+function paintGenRegions(){
+  const box=document.querySelector('#genRegions'); if(!box) return;
+  const sel=document.querySelector('#generation');
+  const cur=sel?sel.value:'all';
+  const fmt=(n,tot)=>`${n|0}/${tot|0}`;
+  const paintOne=(btn,id)=>{
+    btn.classList.toggle('on', id===cur);
+    btn.setAttribute('aria-selected', id===cur?'true':'false');
+    let n=0,tot=0,label='All';
+    if(id==='all'){ ({n,tot}=regionAllTotal()); label='All'; }
+    else { const gi=+id; ({n,tot}=regionCaughtTotal(gi)); label=(gens[gi-1]&&gens[gi-1][0])||('Gen '+id); }
+    const pct=tot?Math.round((n/tot)*100):0;
+    const c=btn.querySelector('.genRegCount'); if(c) c.textContent=fmt(n,tot);
+    const bar=btn.querySelector('.genRegBar'); if(bar) bar.style.setProperty('--p', pct+'%');
+    btn.title=`${label} · ${fmt(n,tot)} (${pct}%)`;
+  };
+  if(box.dataset.built==='1'){
+    box.querySelectorAll('.genReg').forEach(btn=>paintOne(btn, btn.dataset.gen));
+    return;
+  }
+  const all=regionAllTotal();
+  let html=`<button type="button" class="genReg ${cur==='all'?'on':''}" data-gen="all" role="option" aria-selected="${cur==='all'}" title="All · ${fmt(all.n,all.tot)}">
+      <img class="genRegImg" src="/regions/Unidentified.png" alt="All" loading="lazy" decoding="async" draggable="false">
+      <span class="genRegMeta"><b>All</b><span class="genRegCount" data-gc="all">${fmt(all.n,all.tot)}</span></span>
+      <i class="genRegBar" style="--p:${all.tot?Math.round(all.n/all.tot*100):0}%"></i>
+    </button>`;
+  gens.forEach((g,i)=>{
+    const id=String(i+1);
+    const img=REGION_IMG[i+1];
+    const src=img?`/regions/${img}`:'';
+    const {n,tot}=regionCaughtTotal(i+1);
+    const pct=tot?Math.round(n/tot*100):0;
+    html+=`<button type="button" class="genReg ${cur===id?'on':''}" data-gen="${id}" role="option" aria-selected="${cur===id}" title="${g[0]} · ${fmt(n,tot)} (${pct}%)">
+      ${src?`<img class="genRegImg" src="${src}" alt="${g[0]}" loading="lazy" decoding="async" draggable="false">`:`<span class="genRegImg genRegAll">${g[0].slice(0,3)}</span>`}
+      <span class="genRegMeta"><b>${g[0]}</b><span class="genRegCount" data-gc="${id}">${fmt(n,tot)}</span></span>
+      <i class="genRegBar" style="--p:${pct}%"></i>
+    </button>`;
+  });
+  box.innerHTML=html;
+  box.dataset.built='1';
+  box.addEventListener('click',e=>{
+    const b=e.target.closest('.genReg'); if(!b) return;
+    const g=b.dataset.gen||'all';
+    const sel=document.querySelector('#generation');
+    if(sel){ sel.value=g; sel.dispatchEvent(new Event('change',{bubbles:true})); }
+    box.querySelectorAll('.genReg').forEach(x=>paintOne(x, x.dataset.gen));
+  });
+}
+
 const categories=[['caught','Standard'],['location','Location Background'],['special','Special Background']];
 const VT_LABEL={xxl:'XXL',xxs:'XXS',perfect:'Hundo',nundo:'Nundo',purified:'Purified'};
 /* Size preview (XXL / XXS tabs): height in metres → sprite scale.
@@ -268,7 +348,7 @@ const setMissingMode=on=>{missingMode=!!on;try{document.body.classList.toggle('m
 const types=['normal','fire','water','electric','grass','ice','fighting','poison','ground','flying','psychic','bug','rock','ghost','dragon','dark','steel','fairy'];
 let pokemon=[], data=load(), active='national', pending=null;
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch{return {}}}
-function save(){localStorage.setItem(KEY,JSON.stringify(data));stats();try{xpSummary();paintXpPill()}catch{}document.dispatchEvent(new Event('pdx:dex'))}
+function save(){localStorage.setItem(KEY,JSON.stringify(data));stats();try{xpSummary();paintXpPill()}catch{}try{paintGenRegions()}catch{}document.dispatchEvent(new Event('pdx:dex'))}
 function entry(id){return data[id]||(data[id]={caught:false,shiny:false,shadow:false,purified:false,lucky:false,perfect:false,nundo:false,mega:false,dynamax:false,gigantamax:false,male:false,female:false,costumes:[]})}
 function specialExtras(d){if(!d)return 0;const base=['shadow','purified','lucky','perfect','nundo','mega','dynamax','gigantamax','xxl','xxs','costumeOwned'];const shinyBase=base.map(k=>'shiny_'+k);let n=0;for(const k of Object.keys(d)){if(!d[k])continue;if(base.includes(k)||shinyBase.includes(k))n++;else if(k.startsWith('nd_')||k.startsWith('shiny_nd_')||k.startsWith('mega_')||k.startsWith('shiny_mega_')||k.startsWith('bg_')||k.startsWith('shiny_bg_')||k.startsWith('cos_')||k.startsWith('shiny_cos_'))n++}n+=(d.costumes||[]).filter(x=>x.caught||x.shiny).length;return n}
 function shinyCount(d){if(!d)return 0;let n=d.shiny?1:0;for(const k of Object.keys(d)){if(k.startsWith('shiny_')&&d[k]===true)n++}n+=(d.costumes||[]).filter(x=>x.shiny).length;return n}
@@ -624,7 +704,7 @@ function render(){
  if(isBgTab()){if(selBg){list=list.filter(it=>it.entry&&it.entry.url===selBg);if(window._bgMissOnly)list=list.filter(it=>!getOwn(it,key,mk))}else{window._bgMissOnly=false;bgGroups=groupBgs(list)}}
  bgTop=!!bgGroups;
  if(missingMode)list=list.filter(it=>{if(it.bgOnly){return !bgOwn(it.entry.key)}if(it.bgGroup)return true;try{return !getOwn(it,key,mk)}catch{return true}});
- document.querySelector('#shown').textContent=`${list.length.toLocaleString()} shown · ${tabTotals().tot.toLocaleString()} total`+formInfo;if(bgGroups)document.querySelector('#shown').textContent=`${bgGroups.length.toLocaleString()} backgrounds · ${list.length.toLocaleString()} Pokémon shown · ${tabTotals().tot.toLocaleString()} total`;visible=list;visKey=key;visMk=mk;updateCheckAll();updateGenCount(g,key,mk);stats();
+ document.querySelector('#shown').textContent=`${list.length.toLocaleString()} shown · ${tabTotals().tot.toLocaleString()} total`+formInfo;if(bgGroups)document.querySelector('#shown').textContent=`${bgGroups.length.toLocaleString()} backgrounds · ${list.length.toLocaleString()} Pokémon shown · ${tabTotals().tot.toLocaleString()} total`;visible=list;visKey=key;visMk=mk;updateCheckAll();updateGenCount(g,key,mk);try{paintGenRegions()}catch{}stats();
 document.querySelector('#listTitle').textContent=[...categories,...shinyCats].find(x=>x[0]===active)?.[1]||((isShiny()?'Shiny ':'')+(VARIANT_NAMES[baseTab()]||''))||'All Pokémon';
  const grid=document.querySelector('#grid');const rs=++renderSeq;   // old cards stay on screen until the new first screen of sprites is ready
  syncBgBar(list);grid.classList.toggle('bggrid',!!bgGroups);grid.classList.toggle('bgdetail',!!selBg&&isBgTab());if(bgGroups)list=bgGroups;
@@ -972,7 +1052,7 @@ function xpWeek(){const d=new Date();const onejan=new Date(d.getFullYear(),0,1);
 function xpScoreDex(){
   let catches=0,shinies=0,specials=0,costumes=0,bgs=0,hundos=0,nundos=0,sizeLogs=0;
   const byType={};
-  const GEN_MAX=[151,251,386,493,649,721,809,905,1025];
+  const GEN_MAX=[151,251,386,493,649,721,809,898,905,1025];
   const genOwn=GEN_MAX.map(()=>0), genTot=GEN_MAX.map((max,i)=>max-(i?GEN_MAX[i-1]:0));
   const shinyGenOwn=GEN_MAX.map(()=>0);
   for(const id in data){
@@ -1342,7 +1422,7 @@ document.addEventListener('change',e=>{if(e.target.id==='lgFly'){lg.canFly=e.tar
 async function init(){
  console.log('[perf] init start',Math.round(performance.now())+'ms');sprites=cloneSprites(DEFAULT_SPRITES);
  const spP=loadSprites();console.log('[perf] loadSprites kicked',Math.round(performance.now())+'ms');useEmbedded();console.log('[perf] useEmbedded done',Math.round(performance.now())+'ms');
- const gen=document.querySelector('#generation');gens.forEach((g,i)=>{let o=document.createElement('option');o.value=i+1;o.textContent=`Gen ${i+1} · ${g[0]}`;gen.append(o)});
+ const gen=document.querySelector('#generation');if(gen){gens.forEach((g,i)=>{let o=document.createElement('option');o.value=i+1;o.textContent=`Gen ${i+1} · ${g[0]}`;gen.append(o)});}try{paintGenRegions()}catch{}
  const ty=document.querySelector('#type');types.forEach(x=>{let o=document.createElement('option');o.value=x;o.textContent=x[0].toUpperCase()+x.slice(1);ty.append(o)});
  /* Keep the static HTML skeleton slots — do not clear/rebuild them (avoids a layout jump). */
  try{

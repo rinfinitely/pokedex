@@ -93,7 +93,7 @@ const blankEntry = () => ({ caught: false, shiny: false, shadow: false, purified
 const markDirty = () => document.dispatchEvent(new Event('pdx:dex'));   // tells extras.js to sync to the cloud and features.js to re-check badges
 
 /* ================= tools panel ================= */
-const settings = Object.assign({ avail: 'all', regional: '', sparkles: true, skin: 'default' }, store.json('settings', {}));
+const settings = Object.assign({ avail: 'all', regional: '', sparkles: true, skin: 'default', confetti: false, confettiPreset: 'all', confettiDensity: 28 }, store.json('settings', {}));
 settings.avail = 'all'; // availability toggles removed — always show full dex
 const saveSettings = () => store.save('settings', settings);
 const REGIONS = [['alola', 'Alolan'], ['galar', 'Galarian'], ['hisui', 'Hisuian'], ['paldea', 'Paldean']];
@@ -677,13 +677,40 @@ function openBackups() {
 /* ================= seasonal skins + effects ================= */
 const SKINS = [['default', 'Default', '#6366f1'], ['gofest', 'GO Fest', '#00c2ff'], ['halloween', 'Halloween', '#ff7a1a'], ['holidays', 'Holidays', '#e5484d'], ['spring', 'Spring', '#f472b6'], ['auto', 'Auto (by season)', 'linear-gradient(90deg,#ff7a1a,#e5484d,#f472b6)']];
 function seasonSkin() { const d = new Date(), m = d.getMonth() + 1, day = d.getDate(); if (m === 10) return 'halloween'; if (m === 12 || (m === 1 && day <= 5)) return 'holidays'; if (m === 3 || m === 4) return 'spring'; return 'default'; }
-function applySkin() { const s = settings.skin === 'auto' ? seasonSkin() : settings.skin; if (!s || s === 'default') delete document.body.dataset.skin; else document.body.dataset.skin = s; }
+function applySkin() { const s = settings.skin === 'auto' ? seasonSkin() : settings.skin; if (!s || s === 'default') delete document.body.dataset.skin; else document.body.dataset.skin = s; applyConfetti(); }
+function applyConfetti() {
+  try {
+    const C = window.PDX_CONFETTI;
+    if (!C) return;
+    if (settings.confetti) C.start({ preset: settings.confettiPreset || 'all', density: settings.confettiDensity || 28 });
+    else C.stop();
+  } catch {}
+}
 function openSkin() {
   const curFrame = store.get('badgeFrame') || 'none';
   const frames = [['none', 'None'], ['gold', 'Gold'], ['silver', 'Silver'], ['rainbow', 'Rainbow'], ['shadow', 'Shadow']];
   const m = modal(`<h2>🎨 Skin &amp; effects</h2><p class="mmuted">Changes the site’s colours on this device only.</p>
     <div class="mskins">${SKINS.map(s => `<button type="button" class="mskin ${settings.skin === s[0] ? 'on' : ''}" data-skin="${s[0]}"><i style="background:${s[2]}"></i>${esc(s[1])}</button>`).join('')}</div>
     <label class="mchk big"><input type="checkbox" id="mSpark" ${settings.sparkles ? 'checked' : ''}> ✨ Sparkle animation when you tick a shiny</label>
+    <label class="mchk big"><input type="checkbox" id="mConfetti" ${settings.confetti ? 'checked' : ''}> 🎊 Falling confetti (Pokémon GO style)</label>
+    <div class="xrow" style="margin-top:8px;gap:8px;flex-wrap:wrap;align-items:center">
+      <label class="mmuted">Confetti set
+        <select id="mConfettiPreset">
+          <option value="all" ${settings.confettiPreset==='all'?'selected':''}>All particles</option>
+          <option value="gofest" ${settings.confettiPreset==='gofest'?'selected':''}>GO Fest</option>
+          <option value="nature" ${settings.confettiPreset==='nature'?'selected':''}>Nature</option>
+          <option value="elemental" ${settings.confettiPreset==='elemental'?'selected':''}>Fire / Water / Ice</option>
+          <option value="music" ${settings.confettiPreset==='music'?'selected':''}>Music notes</option>
+          <option value="rocket" ${settings.confettiPreset==='rocket'?'selected':''}>Team Rocket</option>
+          <option value="friendship" ${settings.confettiPreset==='friendship'?'selected':''}>Friendship</option>
+          <option value="raid" ${settings.confettiPreset==='raid'?'selected':''}>Raid</option>
+        </select>
+      </label>
+      <label class="mmuted">Amount
+        <input type="range" id="mConfettiDensity" min="10" max="50" step="2" value="${settings.confettiDensity||28}">
+      </label>
+      <button type="button" class="xbtn" id="mConfettiBurst">Burst</button>
+    </div>
     <h3 style="margin-top:14px">Badge showcase frames</h3>
     <p class="mmuted">Decorative frame around badges on the Badges page and profiles. Tap a frame to apply it.</p>
     <div class="mskins" id="mFrames">${frames.map(f => `<button type="button" class="mskin ${curFrame === f[0] ? 'on' : ''}" data-frame="${f[0]}" style="cursor:pointer">${esc(f[1])}</button>`).join('')}</div>`);
@@ -705,6 +732,24 @@ function openSkin() {
   });
   const sparkEl = $('#mSpark', m);
   if (sparkEl) sparkEl.onchange = e => { settings.sparkles = e.target.checked; saveSettings(); if (settings.sparkles) sparkle(sparkEl, true); };
+  const confEl = $('#mConfetti', m);
+  if (confEl) confEl.onchange = e => {
+    settings.confetti = !!e.target.checked; saveSettings(); applyConfetti();
+  };
+  const presetEl = $('#mConfettiPreset', m);
+  if (presetEl) presetEl.onchange = e => {
+    settings.confettiPreset = e.target.value || 'all'; saveSettings();
+    if (settings.confetti) applyConfetti();
+  };
+  const densEl = $('#mConfettiDensity', m);
+  if (densEl) densEl.oninput = e => {
+    settings.confettiDensity = +e.target.value || 28; saveSettings();
+    if (settings.confetti) applyConfetti();
+  };
+  const burstEl = $('#mConfettiBurst', m);
+  if (burstEl) burstEl.onclick = () => {
+    try { window.PDX_CONFETTI && window.PDX_CONFETTI.burst(20); } catch {}
+  };
 }
 let lastPtr = { x: innerWidth / 2, y: innerHeight / 2 };
 document.addEventListener('pointerdown', e => { lastPtr = { x: e.clientX, y: e.clientY }; }, true);
@@ -987,7 +1032,7 @@ function bootMore() {
   wireFilters(); wireBulk(); wireSparkles();
   const prog = $('#mProgress'); if (prog) prog.onclick = openProgress;
   if (P().setAvail) P().setAvail(settings.avail, true);
-  applySkin(); applyFilters(); paintShelf(); paintShowcaseShelf(); paintCountdown();
+  applySkin(); applyConfetti(); applyFilters(); paintShelf(); paintShowcaseShelf(); paintCountdown();
   applyBadgeFrames();
   return true;
 }
