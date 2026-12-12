@@ -3824,3 +3824,65 @@ button.genReg,
   min-width: 76px !important;
   border-radius: 16px !important;
 }
+
+
+/* Region counts: solid cover over baked-in GO numbers, text-only updates (no flash) */
+.genRegFrame {
+  position: relative;
+  display: block;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 6px 18px rgba(0,0,0,.32);
+}
+.genRegImg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 400 / 123;
+  object-fit: cover;
+  border-radius: 14px;
+  /* prevent paint flash */
+  background: #0c1824;
+}
+.genRegCount {
+  display: block !important;
+  position: absolute;
+  left: 3.2%;
+  bottom: 8%;
+  z-index: 2;
+  min-width: 28%;
+  max-width: 38%;
+  padding: 2px 0 1px;
+  /* cover the static numbers printed in the PNG */
+  background: #dcf4f9;
+  color: #2a4a5c !important;
+  font-size: clamp(10px, 1.15vw, 13px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  text-align: left;
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow: none;
+  pointer-events: none;
+}
+.genReg.on .genRegFrame {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px rgba(90, 200, 255, 0.65),
+    0 10px 24px rgba(0,0,0,.4);
+}
+
+/* Dock labels were missing — force them visible */
+.goDockBtn .goDockLab,
+#mTrackTabs .goDockBtn span:last-child {
+  display: block !important;
+  font-size: 11px !important;
+  margin-top: 2px;
+  opacity: 1 !important;
+}
+.goDockBtn {
+  min-width: 70px !important;
+  padding: 8px 10px !important;
+}

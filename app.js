@@ -259,95 +259,27 @@ function regionCaughtTotal(gi){
   }
   return {n:n|0,tot:tot|0};
 }
-/* Bake live counts into region banner art (canvas) so they look part of the image, not a floating chip. */
-const _regionArt = new Map(); /* name -> HTMLImageElement */
-function loadRegionArt(src){
-  return new Promise(res=>{
-    if(_regionArt.has(src) && _regionArt.get(src).complete){ res(_regionArt.get(src)); return; }
-    const im=new Image();
-    im.decoding='async';
-    im.onload=()=>{ _regionArt.set(src, im); res(im); };
-    im.onerror=()=>res(null);
-    im.src=src;
-  });
-}
-function bakeRegionBanner(img, n, tot){
-  /* img is natural GO art ~400x123. Cover static progress text + redraw bar + count. */
-  const W=img.naturalWidth||400, H=img.naturalHeight||123;
-  const c=document.createElement('canvas');
-  c.width=W; c.height=H;
-  const ctx=c.getContext('2d');
-  ctx.drawImage(img,0,0,W,H);
-  /* Light banner fill used by GO art for the progress area (left ~42%) */
-  const barTop=H*0.52, barH=H*0.38;
-  const barLeft=W*0.045, barW=W*0.36;
-  /* Soft-cover the baked-in numbers / bar track */
-  ctx.fillStyle='rgb(220,244,249)';
-  ctx.fillRect(barLeft-2, barTop, barW+6, barH);
-  /* Progress track */
-  const trackY=barTop+H*0.08, trackH=Math.max(6, H*0.07);
-  const trackW=barW*0.92;
-  ctx.fillStyle='rgba(160,190,205,0.55)';
-  roundRect(ctx, barLeft, trackY, trackW, trackH, trackH/2);
-  ctx.fill();
-  /* Progress fill */
-  const pct=tot?Math.max(0,Math.min(1,n/tot)):0;
-  if(pct>0){
-    const grd=ctx.createLinearGradient(barLeft,0,barLeft+trackW*pct,0);
-    grd.addColorStop(0,'#3aa0ff');
-    grd.addColorStop(1,'#5ee7ff');
-    ctx.fillStyle=grd;
-    roundRect(ctx, barLeft, trackY, Math.max(trackH, trackW*pct), trackH, trackH/2);
-    ctx.fill();
-  }
-  /* Live count text — GO style, drawn into the art */
-  const label=`${n|0} / ${tot|0}`;
-  ctx.font=`800 ${Math.round(H*0.13)}px ui-sans-serif, system-ui, Segoe UI, sans-serif`;
-  ctx.textBaseline='middle';
-  ctx.fillStyle='#2a4a5c';
-  ctx.fillText(label, barLeft, barTop+barH*0.68);
-  return c.toDataURL('image/png');
-}
-function roundRect(ctx,x,y,w,h,r){
-  const rr=Math.min(r,w/2,h/2);
-  ctx.beginPath();
-  ctx.moveTo(x+rr,y);
-  ctx.arcTo(x+w,y,x+w,y+h,rr);
-  ctx.arcTo(x+w,y+h,x,y+h,rr);
-  ctx.arcTo(x,y+h,x,y,rr);
-  ctx.arcTo(x,y,x+w,y,rr);
-  ctx.closePath();
-}
-async function paintRegionBadge(btn){
-  const id=btn.dataset.gen;
-  const imgEl=btn.querySelector('.genRegImg');
-  if(!imgEl || !imgEl.getAttribute('data-src')) return;
-  const src=imgEl.getAttribute('data-src');
-  const gi=+id; const {n,tot}=regionCaughtTotal(gi);
-  const art=await loadRegionArt(src);
-  if(!art){ imgEl.src=src; return; }
-  try{
-    imgEl.src=bakeRegionBanner(art, n, tot);
-  }catch{
-    imgEl.src=src;
-  }
-}
+/* Region badges: static art + lightweight count label (text only — never reloads images, so no flash). */
 function paintGenRegions(){
   const box=document.querySelector('#genRegions'); if(!box) return;
   const sel=document.querySelector('#generation');
   if(sel && (!sel.value || sel.value==='all')){ sel.value='1'; }
   const cur=sel?sel.value:'1';
+  const fmt=(n,tot)=>`${n|0} / ${tot|0}`;
   const paintOne=(btn,id)=>{
     const on=String(id)===String(cur);
     btn.classList.toggle('on', on);
     btn.setAttribute('aria-selected', on?'true':'false');
     const gi=+id; const {n,tot}=regionCaughtTotal(gi);
+    const c=btn.querySelector('.genRegCount');
+    if(c){
+      const next=fmt(n,tot);
+      if(c.textContent!==next) c.textContent=next; /* text-only update = no image flash */
+    }
     const label=(gens[gi-1]&&gens[gi-1][0])||('Gen '+id);
-    btn.title=`${label} · ${n|0} / ${tot|0}`;
-    /* Re-bake count into the art */
-    paintRegionBadge(btn);
+    btn.title=`${label} · ${fmt(n,tot)}`;
   };
-  if(box.dataset.built==='go3'){
+  if(box.dataset.built==='go4'){
     box.querySelectorAll('.genReg').forEach(btn=>paintOne(btn, btn.dataset.gen));
     return;
   }
@@ -358,17 +290,16 @@ function paintGenRegions(){
     const src=img?`/regions/${img}`:'';
     const {n,tot}=regionCaughtTotal(i+1);
     const eager=i<5;
-    html+=`<button type="button" class="genReg ${cur===id?'on':''}" data-gen="${id}" role="option" aria-selected="${cur===id}" title="${g[0]} · ${n|0} / ${tot|0}">
+    html+=`<button type="button" class="genReg ${cur===id?'on':''}" data-gen="${id}" role="option" aria-selected="${cur===id}" title="${g[0]} · ${fmt(n,tot)}">
       <span class="genRegFrame">
-        ${src?`<img class="genRegImg" data-src="${src}" alt="${g[0]}" width="400" height="123" decoding="async" ${eager?'':'loading="lazy"'} draggable="false">`:`<span class="genRegImg genRegAll">${g[0]}</span>`}
+        ${src?`<img class="genRegImg" src="${src}" alt="${g[0]}" width="400" height="123" decoding="async" ${eager?'fetchpriority="high"':'loading="lazy"'} draggable="false">`:`<span class="genRegImg genRegAll">${g[0]}</span>`}
+        <span class="genRegCount" data-gc="${id}">${fmt(n,tot)}</span>
       </span>
     </button>`;
   });
   box.innerHTML=html;
-  box.dataset.built='go3';
+  box.dataset.built='go4';
   box.classList.add('goDexList');
-  /* Bake every badge once art loads */
-  box.querySelectorAll('.genReg').forEach(btn=>paintRegionBadge(btn));
   if(!box._goBound){
     box._goBound=1;
     box.addEventListener('click',e=>{
