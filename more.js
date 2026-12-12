@@ -73,10 +73,46 @@ const goGrid = () => { const g = $('.sectionhead.dexonly') || $('#grid'); if (g)
 const VARIANTS = [['mega', 'Mega'], ['dynamax', 'Dynamax'], ['gigantamax', 'Gigantamax'], ['shadow', 'Shadow'], ['purified', 'Purified'], ['lucky', 'Lucky'],
   ['perfect', 'Hundo (100% IV)'], ['nundo', 'Nundo (0% IV)'], ['xxl', 'XXL'], ['xxs', 'XXS'], ['costume', 'Costume']];
 /* Grouped for the Track tabs UI */
+
+/* Pokémon GO-style dock tabs (primary collection filters) */
+const GO_DOCK = [
+  ['national', 'Pokémon'],
+  ['shiny', 'Shiny'],
+  ['lucky', 'Lucky'],
+  ['xxl', 'XXL'],
+  ['xxs', 'XXS'],
+  ['shadow', 'Shadow'],
+  ['purified', 'Purified'],
+  ['mega', 'Mega'],
+  ['dynamax', 'Dynamax'],
+  ['costume', 'Costume'],
+  ['unreleased', 'Unreleased']
+];
+
 const VARIANT_GROUPS = [
-  { label: 'Dex', items: [['national', 'National Dex'], ['form', 'Forms']] },
-  { label: 'Variants', items: [['lucky', 'Lucky'], ['dynamax', 'Dynamax'], ['gigantamax', 'Gigantamax'], ['mega', 'Mega'], ['shadow', 'Shadow'], ['purified', 'Purified'], ['nundo', '0%'], ['perfect', '100%'], ['costume', 'Costume']] },
-  { label: 'Size / Backgrounds', items: [['xxs', 'XXS'], ['xxl', 'XXL'], ['special', 'Special Background'], ['location', 'Location Background'], ['unreleased', 'Unreleased']] }
+  /* Regions above handle the main dex; these tracks are overlays / special collections */
+  { label: 'Collection', items: [
+    ['national', 'All forms'],
+    ['form', 'Forms'],
+    ['costume', 'Costumes'],
+    ['unreleased', 'Unreleased']
+  ]},
+  { label: 'Variants', items: [
+    ['shadow', 'Shadow'],
+    ['purified', 'Purified'],
+    ['lucky', 'Lucky'],
+    ['mega', 'Mega'],
+    ['dynamax', 'Dynamax'],
+    ['gigantamax', 'Gigantamax'],
+    ['perfect', '100%'],
+    ['nundo', '0%']
+  ]},
+  { label: 'Size & BG', items: [
+    ['xxs', 'XXS'],
+    ['xxl', 'XXL'],
+    ['location', 'Location BG'],
+    ['special', 'Special BG']
+  ]}
 ];
 /* Icons for every Track tab: the site's own PNG icons where they exist, an emoji otherwise. */
 const TRACK_EMOJI = { '': '⚪', national: '📖', regional: '🌍', form: '🧬', dynamax: '💥', costume: '🎩', lucky: '🍀', xxl: '🐘', xxs: '🐭', unreleased: '🔒' };
@@ -98,8 +134,20 @@ settings.avail = 'all'; // availability toggles removed — always show full dex
 const saveSettings = () => store.save('settings', settings);
 const REGIONS = [['alola', 'Alolan'], ['galar', 'Galarian'], ['hisui', 'Hisuian'], ['paldea', 'Paldean']];
 
+
+function rebuildTrackTabs() {
+  const box = $('#mTrackTabs'); if (!box) return;
+  box.className = 'goDockTabs';
+  box.setAttribute('role', 'tablist');
+  box.setAttribute('aria-label', 'Pokédex filters');
+  box.innerHTML = GO_DOCK.map(([k, n]) =>
+    `<button type="button" role="tab" data-track="${k}" class="goDockBtn mtrackbtn"><span class="goDockIco">${trackIco(k === 'shiny' ? '' : k, k === 'shiny')}</span><span class="goDockLab">${esc(n)}</span></button>`
+  ).join('');
+}
+
 function buildPanel() {
   const bar = $('.toolbar.dexonly'); if (!bar) return;
+  try { rebuildTrackTabs(); } catch {}
   // Prefer the static shell in index.html (already in the right place, no layout shift).
   // Only build from scratch if the shell is missing.
   if (!$('#moreTools')) {
@@ -108,13 +156,13 @@ function buildPanel() {
     panel.innerHTML = `
     <div class="mrow">
       <div class="mgroup" title="Show the normal or the shiny version of every card on the tab you are on."><span class="mlabel">Version</span>
-        <span class="mseg" id="mShinySeg"><button type="button" data-sh="0">Normal</button><button type="button" data-sh="1">✨ Shiny</button><button type="button" data-sh="miss">Missing</button><button type="button" data-sh="base">Base</button></span></div>
+        <span class="mseg" id="mShinySeg"><button type="button" data-sh="0">Normal</button><button type="button" data-sh="1">✨ Shiny</button><button type="button" data-sh="base">Base only</button><button type="button" data-sh="miss">Missing</button></span></div>
       <span class="minfo" id="mFilterInfo"></span>
     </div>
     <div class="mrow">
       <div class="mgroup mtrackgroup"><span class="mlabel">Track</span>
         <div class="mtracktabs" id="mTrackTabs" role="tablist" aria-label="Track">
-          ${VARIANT_GROUPS.flatMap(g => g.items).map(([k, n]) => `<button type="button" role="tab" data-track="${k}" class="mtrackbtn">${trackIco(k, false)}<span>${esc(n)}</span></button>`).join('')}
+          ${VARIANT_GROUPS.map(g => `<div class="mtrack-section"><div class="mtrack-section-label">${esc(g.label)}</div><div class="mtrack-chips">${g.items.map(([k, n]) => `<button type="button" role="tab" data-track="${k}" class="mtrackbtn">${trackIco(k, false)}<span>${esc(n)}</span></button>`).join('')}</div></div>`).join('')}
         </div>
       </div>
     </div>
@@ -143,7 +191,14 @@ function syncSegs() {
   const act = (P() && P().active) || 'national';
   const sh = act === 'shiny' || act.startsWith('shiny_');
   const base = act === 'shiny' ? 'caught' : sh ? act.slice(6) : act;
-  $$('#mTrackTabs .mtrackbtn').forEach(b => { const on = b.dataset.track === base; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  $$('#mTrackTabs .mtrackbtn, #mTrackTabs .goDockBtn').forEach(b => {
+    const k = b.dataset.track;
+    let on = false;
+    if (k === 'shiny') on = act === 'shiny' || act === 'shiny_national' || (act.startsWith('shiny_') && base === 'national');
+    else if (k === 'national') on = base === 'national' && !sh;
+    else on = base === k;
+    b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
   const miss = !!(P() && P().missingMode);
   const baseOnly = ((document.querySelector('#formView') || {}).value === 'base');
   $$('#mShinySeg button').forEach(b => {
@@ -175,9 +230,22 @@ function wireFilters() {
   $('#mAvail') && $('#mAvail').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; settings.avail = b.dataset.v; saveSettings(); syncSegs(); if (P() && P().setAvail) P().setAvail(settings.avail); applyFilters(); });
   const trackBox = $('#mTrackTabs');
   if (trackBox) trackBox.addEventListener('click', e => {
-    const b = e.target.closest('.mtrackbtn'); if (!b || !P()) return;
-    const act = P().active || 'national', sh = act === 'shiny' || act.startsWith('shiny_');
-    P().setTab(sh ? 'shiny_' + b.dataset.track : b.dataset.track);
+    const b = e.target.closest('.mtrackbtn, .goDockBtn'); if (!b || !P()) return;
+    const k = b.dataset.track;
+    if (k === 'shiny') {
+      /* GO Shiny tab = shiny national for the selected region */
+      if (P().setMissingView) P().setMissingView(false);
+      const fv = document.querySelector('#formView'); if (fv) { fv.value = 'base'; }
+      P().setTab('shiny_national');
+    } else if (k === 'national') {
+      if (P().setMissingView) P().setMissingView(false);
+      const fv = document.querySelector('#formView'); if (fv) { fv.value = 'base'; }
+      P().setTab('national');
+    } else {
+      if (P().setMissingView) P().setMissingView(false);
+      const fv = document.querySelector('#formView'); if (fv) { fv.value = 'all'; }
+      P().setTab(k);
+    }
     syncSegs();
   });
   const shBox = $('#mShinySeg');

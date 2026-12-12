@@ -280,3 +280,155 @@ body[data-skin] { background: var(--bg); }
 /* Support button: solid site colour, no glow */
 .donate, header .donate { background: var(--accent) !important; border-color: var(--accent) !important; color: #fff !important; box-shadow: none !important; text-shadow: none !important; }
 .donate:hover, header .donate:hover { background: color-mix(in srgb, var(--accent) 85%, #fff) !important; border-color: transparent !important; box-shadow: none !important; transform: none; filter: none; }
+
+
+/* ========== Control deck (revamp) ========== */
+.moretools {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px 18px;
+  margin: 0 0 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(127, 231, 255, 0.08);
+  background:
+    linear-gradient(180deg, rgba(18, 28, 42, 0.95), rgba(10, 16, 26, 0.92));
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255,255,255,0.04);
+}
+.moretools .mrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.mgroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.mlabel {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7f93a8;
+  font-weight: 700;
+}
+/* Version segment */
+.mseg {
+  display: inline-flex;
+  border: 1px solid rgba(127, 231, 255, 0.12);
+  border-radius: 999px;
+  overflow: hidden;
+  background: #070d16;
+  padding: 3px;
+  gap: 2px;
+}
+.mseg button {
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #8aa0b5;
+  padding: 8px 14px;
+  min-width: 0;
+  font-size: 13px;
+  cursor: pointer;
+  font-weight: 700;
+  font-family: inherit;
+  transition: background .15s, color .15s, box-shadow .15s;
+}
+.mseg button:hover { color: #e8f4ff; background: rgba(255,255,255,0.04); }
+.mseg button.on {
+  background: linear-gradient(135deg, #5b8cff, #3dd6ff);
+  color: #061018;
+  box-shadow: 0 4px 14px rgba(61, 214, 255, 0.25);
+}
+.minfo { color: #7f93a8; font-size: 12px; }
+
+/* Track: flowing chip grid with section labels */
+.mtrackgroup {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  width: 100%;
+}
+.mtracktabs {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+.mtrack-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mtrack-section-label {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #5e738a;
+  font-weight: 700;
+  padding-left: 2px;
+}
+.mtrack-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mtrackbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 9px 14px;
+  min-width: 0;
+  border-radius: 12px;
+  border: 1px solid rgba(127, 231, 255, 0.1);
+  background: rgba(12, 20, 32, 0.9);
+  color: #b6c7d8;
+  font-size: 13px;
+  font-weight: 650;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color .15s, background .15s, color .15s, transform .12s, box-shadow .15s;
+  white-space: nowrap;
+}
+.mtrackbtn .tico {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+.mtrackbtn .tico.emo {
+  width: auto;
+  height: auto;
+  font-size: 14px;
+  line-height: 1;
+}
+.mtrackbtn:hover {
+  border-color: rgba(127, 231, 255, 0.28);
+  color: #eef7ff;
+  background: rgba(20, 34, 52, 0.95);
+  transform: translateY(-1px);
+}
+.mtrackbtn.on {
+  border-color: transparent;
+  background: linear-gradient(135deg, #6b5cff, #3aa0ff);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(80, 120, 255, 0.35);
+}
+.mtrackbtn.on .tico { filter: brightness(1.1); }
+
+.mbtn, .moretools .mbtn {
+  border-radius: 12px;
+  border: 1px solid rgba(127, 231, 255, 0.12);
+  background: #0c1522;
+  color: #c5d6e8;
+  padding: 9px 14px;
+  font-weight: 650;
+  cursor: pointer;
+  font-family: inherit;
+}
+.mbtn:hover { border-color: rgba(127, 231, 255, 0.3); color: #fff; }
+

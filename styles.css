@@ -3389,26 +3389,25 @@ button.genReg,
   border-radius: 10px;
   pointer-events: none;
 }
-/* Live count sits on the blue bar: left edge of bar → right edge of bar area */
+/* Live count: dark text on light chip, sits on the blue bar without splitting the art */
 .genRegCount {
   position: absolute;
-  left: 4.5%;
-  right: 42%;
-  bottom: 11%;
+  left: 3.5%;
+  bottom: 9%;
   z-index: 2;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: clamp(8px, 1.1vw, 12px);
+  font-size: clamp(9px, 1.05vw, 12px);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  color: #f2fbff;
-  text-shadow: 0 1px 2px #000c;
-  background: transparent;
-  padding: 0;
-  line-height: 1;
+  color: #0a1628 !important;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(10, 22, 40, 0.12);
+  padding: 1px 6px;
+  border-radius: 5px;
+  line-height: 1.25;
   pointer-events: none;
   letter-spacing: 0.02em;
+  text-shadow: none;
+  box-shadow: 0 1px 2px rgba(0,0,0,.15);
 }
 .genRegMeta, .genRegBar { display: none !important; }
 @media (max-width: 640px) {
@@ -3417,6 +3416,411 @@ button.genReg,
 }
 
 
-.genRegCount .gcL { margin-right: auto; }
-.genRegCount .gcR { margin-left: auto; }
-.genRegCount { gap: 0; }
+
+
+
+
+/* ========== Site chrome revamp ========== */
+.panel.toolbar.dexonly {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(127, 231, 255, 0.08);
+  background: linear-gradient(180deg, rgba(14, 22, 34, 0.95), rgba(8, 14, 22, 0.92));
+  box-shadow: 0 8px 28px rgba(0,0,0,0.28);
+}
+.toolbar input#search {
+  flex: 1 1 220px;
+  min-width: 160px;
+  border-radius: 12px !important;
+  border: 1px solid rgba(127, 231, 255, 0.12) !important;
+  background: #070d16 !important;
+  padding: 11px 14px !important;
+}
+.toolbar select,
+.toolbar button {
+  border-radius: 12px !important;
+  border: 1px solid rgba(127, 231, 255, 0.1) !important;
+  background: #0c1522 !important;
+  color: #c5d6e8 !important;
+  padding: 10px 14px !important;
+  font-weight: 650;
+}
+.toolbar button:hover {
+  border-color: rgba(127, 231, 255, 0.3) !important;
+  color: #fff !important;
+}
+
+.stats.dexonly {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.stats .stat {
+  border-radius: 16px;
+  border: 1px solid rgba(127, 231, 255, 0.08);
+  background: linear-gradient(180deg, rgba(16, 24, 38, 0.95), rgba(8, 14, 22, 0.9));
+  padding: 14px 16px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+}
+.stats .stat small {
+  letter-spacing: 0.08em;
+  color: #7f93a8;
+  font-size: 10px;
+  font-weight: 700;
+}
+.stats .stat strong {
+  font-size: 22px;
+  font-weight: 800;
+  color: #eef7ff;
+}
+
+/* Region Pokédex strip — full width 2×5, premium selection */
+#generation[hidden] { display: none !important; }
+.genRegions {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: auto auto;
+  gap: 10px;
+  width: 100%;
+  max-width: none;
+  margin: 4px 0 16px;
+  padding: 0;
+  box-sizing: border-box;
+  overflow: visible;
+  background: transparent !important;
+  border: none !important;
+}
+button.genReg,
+.genReg {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  display: block;
+  width: 100%;
+  cursor: pointer;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 14px;
+  transition: transform .15s ease, filter .15s ease, box-shadow .15s ease;
+}
+.genReg:hover { transform: translateY(-2px) scale(1.015); filter: brightness(1.06); }
+.genReg:focus-visible { outline: 2px solid #7fe7ff; outline-offset: 3px; }
+.genReg.on {
+  transform: translateY(-2px) scale(1.02);
+  filter: brightness(1.08);
+  box-shadow:
+    0 0 0 2px #7fe7ff,
+    0 10px 28px rgba(0, 0, 0, 0.45),
+    0 0 24px rgba(127, 231, 255, 0.35) !important;
+}
+.genRegImg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 400 / 123;
+  object-fit: cover;
+  object-position: center;
+  background: #0a121c !important;
+  border: none !important;
+  border-radius: 14px;
+  pointer-events: none;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.35);
+}
+/* Hide baked-in GO progress text area with a soft mask + our chip */
+.genRegCount {
+  position: absolute;
+  left: 3.2%;
+  bottom: 10%;
+  z-index: 2;
+  font-size: clamp(10px, 1.05vw, 13px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #071018 !important;
+  background: linear-gradient(180deg, #ffffff, #d7f3ff);
+  border: none;
+  padding: 2px 8px;
+  border-radius: 6px;
+  line-height: 1.25;
+  pointer-events: none;
+  letter-spacing: 0.02em;
+  text-shadow: none;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+}
+.genRegMeta, .genRegBar { display: none !important; }
+
+.sectionhead.dexonly {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0 12px;
+  padding: 4px 2px;
+}
+.sectionhead .gencount {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(12, 22, 34, 0.9);
+  border: 1px solid rgba(127, 231, 255, 0.1);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+@media (max-width: 900px) {
+  .stats.dexonly { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .genRegions { gap: 6px; }
+  .genRegCount { font-size: 9px; bottom: 8%; padding: 1px 5px; }
+  .stats.dexonly { grid-template-columns: 1fr 1fr; gap: 8px; }
+}
+
+
+/* ========== Pokémon GO-style Pokédex layout ========== */
+.genRegions.goDexList,
+.genRegions {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  width: 100% !important;
+  max-width: 560px !important;
+  margin: 8px auto 18px !important;
+  padding: 0 8px !important;
+  grid-template-columns: none !important;
+  grid-template-rows: none !important;
+}
+button.genReg,
+.genReg {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  display: block;
+  width: 100%;
+  cursor: pointer;
+  border-radius: 16px;
+  transition: transform .12s ease, box-shadow .15s ease, filter .12s ease;
+}
+.genRegFrame {
+  position: relative;
+  display: block;
+  width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(0,0,0,.35);
+}
+.genRegImg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 400 / 123;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 16px;
+  pointer-events: none;
+  background: #0a1520;
+}
+.genReg:hover { transform: scale(1.012); filter: brightness(1.05); }
+.genReg.on {
+  transform: scale(1.01);
+  filter: brightness(1.06);
+}
+.genReg.on .genRegFrame {
+  box-shadow:
+    0 0 0 3px rgba(255,255,255,0.92),
+    0 0 0 5px rgba(180, 200, 220, 0.55),
+    0 10px 28px rgba(0,0,0,.45);
+}
+.genRegCount {
+  position: absolute;
+  left: 4%;
+  bottom: 12%;
+  z-index: 2;
+  font-size: clamp(12px, 2.2vw, 15px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #0a1628 !important;
+  background: rgba(255,255,255,0.92);
+  padding: 2px 9px;
+  border-radius: 7px;
+  line-height: 1.2;
+  pointer-events: none;
+  box-shadow: 0 2px 6px rgba(0,0,0,.2);
+}
+
+/* GO dock — primary filter tabs under the region list / above grid */
+.moretools {
+  padding: 10px 12px 12px !important;
+  margin: 0 0 12px !important;
+  border-radius: 18px !important;
+  border: 1px solid rgba(127,231,255,.08) !important;
+  background: linear-gradient(180deg, rgba(14,22,34,.96), rgba(8,14,22,.94)) !important;
+  box-shadow: 0 10px 32px rgba(0,0,0,.3) !important;
+}
+.moretools .mrow:has(#mShinySeg) {
+  /* keep Missing/Base as secondary — compact */
+  opacity: 0.95;
+}
+.goDockTabs,
+#mTrackTabs.goDockTabs {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  gap: 6px !important;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 6px 2px 4px;
+  scrollbar-width: thin;
+  width: 100%;
+}
+.mtrack-section, .mtrack-section-label, .mtrack-chips { display: contents !important; }
+.goDockBtn,
+#mTrackTabs .goDockBtn.mtrackbtn {
+  display: inline-flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  min-width: 72px !important;
+  padding: 10px 12px 8px !important;
+  border-radius: 14px !important;
+  border: 1px solid rgba(127,231,255,.1) !important;
+  background: rgba(10,18,28,.95) !important;
+  color: #9eb4c8 !important;
+  font-size: 11px !important;
+  font-weight: 750 !important;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  box-shadow: none !important;
+}
+.goDockBtn .goDockIco {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  font-size: 16px;
+}
+.goDockBtn .tico { width: 20px; height: 20px; }
+.goDockBtn .goDockLab { font-size: 11px; }
+.goDockBtn:hover {
+  color: #e8f4ff !important;
+  border-color: rgba(127,231,255,.28) !important;
+}
+.goDockBtn.on,
+#mTrackTabs .goDockBtn.on {
+  background: linear-gradient(180deg, #3aa0ff, #2b6dff) !important;
+  color: #fff !important;
+  border-color: transparent !important;
+  box-shadow: 0 6px 16px rgba(50,120,255,.35) !important;
+}
+
+/* Hide old multi-column track labels when dock is active */
+.mtrackgroup > .mlabel { display: none !important; }
+.mtrackgroup { width: 100% !important; }
+
+@media (min-width: 900px) {
+  .genRegions.goDexList, .genRegions {
+    max-width: 640px !important;
+  }
+}
+
+
+/* Force horizontal region strip (user preference) — keep GO selection + dock */
+.genRegions.goDexList,
+.genRegions {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  grid-template-rows: auto auto !important;
+  flex-direction: unset !important;
+  gap: 10px !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 6px 0 14px !important;
+  padding: 0 !important;
+}
+button.genReg,
+.genReg {
+  width: 100%;
+}
+.genRegFrame {
+  border-radius: 12px;
+}
+.genRegImg {
+  aspect-ratio: 400 / 123;
+  border-radius: 12px;
+}
+.genReg.on .genRegFrame {
+  box-shadow:
+    0 0 0 2px rgba(255,255,255,0.95),
+    0 0 0 4px rgba(127, 231, 255, 0.55),
+    0 8px 22px rgba(0,0,0,.4);
+}
+.genRegCount {
+  left: 3.5%;
+  bottom: 10%;
+  font-size: clamp(9px, 1.05vw, 12px);
+  padding: 1px 7px;
+}
+@media (max-width: 700px) {
+  .genRegions.goDexList,
+  .genRegions {
+    gap: 6px !important;
+  }
+}
+
+/* Region badges — counts baked into art; no floating overlay */
+.genRegCount { display: none !important; }
+.genRegions.goDexList,
+.genRegions {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 8px 0 16px !important;
+  padding: 0 !important;
+}
+.genRegFrame {
+  display: block;
+  border-radius: 14px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #0c1824, #152536);
+  box-shadow: 0 6px 18px rgba(0,0,0,.35);
+  transition: box-shadow .15s ease, transform .15s ease;
+}
+.genRegImg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 400 / 123;
+  object-fit: cover;
+  border-radius: 14px;
+}
+.genReg:hover .genRegFrame {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0,0,0,.4);
+}
+.genReg.on .genRegFrame {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px rgba(90, 200, 255, 0.7),
+    0 12px 28px rgba(0,0,0,.45);
+}
+.goDockTabs {
+  justify-content: flex-start;
+  padding: 8px 4px !important;
+  gap: 8px !important;
+}
+.goDockBtn {
+  min-width: 76px !important;
+  border-radius: 16px !important;
+}

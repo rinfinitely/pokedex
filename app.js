@@ -259,24 +259,95 @@ function regionCaughtTotal(gi){
   }
   return {n:n|0,tot:tot|0};
 }
+/* Bake live counts into region banner art (canvas) so they look part of the image, not a floating chip. */
+const _regionArt = new Map(); /* name -> HTMLImageElement */
+function loadRegionArt(src){
+  return new Promise(res=>{
+    if(_regionArt.has(src) && _regionArt.get(src).complete){ res(_regionArt.get(src)); return; }
+    const im=new Image();
+    im.decoding='async';
+    im.onload=()=>{ _regionArt.set(src, im); res(im); };
+    im.onerror=()=>res(null);
+    im.src=src;
+  });
+}
+function bakeRegionBanner(img, n, tot){
+  /* img is natural GO art ~400x123. Cover static progress text + redraw bar + count. */
+  const W=img.naturalWidth||400, H=img.naturalHeight||123;
+  const c=document.createElement('canvas');
+  c.width=W; c.height=H;
+  const ctx=c.getContext('2d');
+  ctx.drawImage(img,0,0,W,H);
+  /* Light banner fill used by GO art for the progress area (left ~42%) */
+  const barTop=H*0.52, barH=H*0.38;
+  const barLeft=W*0.045, barW=W*0.36;
+  /* Soft-cover the baked-in numbers / bar track */
+  ctx.fillStyle='rgb(220,244,249)';
+  ctx.fillRect(barLeft-2, barTop, barW+6, barH);
+  /* Progress track */
+  const trackY=barTop+H*0.08, trackH=Math.max(6, H*0.07);
+  const trackW=barW*0.92;
+  ctx.fillStyle='rgba(160,190,205,0.55)';
+  roundRect(ctx, barLeft, trackY, trackW, trackH, trackH/2);
+  ctx.fill();
+  /* Progress fill */
+  const pct=tot?Math.max(0,Math.min(1,n/tot)):0;
+  if(pct>0){
+    const grd=ctx.createLinearGradient(barLeft,0,barLeft+trackW*pct,0);
+    grd.addColorStop(0,'#3aa0ff');
+    grd.addColorStop(1,'#5ee7ff');
+    ctx.fillStyle=grd;
+    roundRect(ctx, barLeft, trackY, Math.max(trackH, trackW*pct), trackH, trackH/2);
+    ctx.fill();
+  }
+  /* Live count text — GO style, drawn into the art */
+  const label=`${n|0} / ${tot|0}`;
+  ctx.font=`800 ${Math.round(H*0.13)}px ui-sans-serif, system-ui, Segoe UI, sans-serif`;
+  ctx.textBaseline='middle';
+  ctx.fillStyle='#2a4a5c';
+  ctx.fillText(label, barLeft, barTop+barH*0.68);
+  return c.toDataURL('image/png');
+}
+function roundRect(ctx,x,y,w,h,r){
+  const rr=Math.min(r,w/2,h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+rr,y);
+  ctx.arcTo(x+w,y,x+w,y+h,rr);
+  ctx.arcTo(x+w,y+h,x,y+h,rr);
+  ctx.arcTo(x,y+h,x,y,rr);
+  ctx.arcTo(x,y,x+w,y,rr);
+  ctx.closePath();
+}
+async function paintRegionBadge(btn){
+  const id=btn.dataset.gen;
+  const imgEl=btn.querySelector('.genRegImg');
+  if(!imgEl || !imgEl.getAttribute('data-src')) return;
+  const src=imgEl.getAttribute('data-src');
+  const gi=+id; const {n,tot}=regionCaughtTotal(gi);
+  const art=await loadRegionArt(src);
+  if(!art){ imgEl.src=src; return; }
+  try{
+    imgEl.src=bakeRegionBanner(art, n, tot);
+  }catch{
+    imgEl.src=src;
+  }
+}
 function paintGenRegions(){
   const box=document.querySelector('#genRegions'); if(!box) return;
   const sel=document.querySelector('#generation');
-  /* Default to Kanto (no "All" / Unidentified badge) */
   if(sel && (!sel.value || sel.value==='all')){ sel.value='1'; }
   const cur=sel?sel.value:'1';
-  const fmt=(n,tot)=>`${n|0} / ${tot|0}`;
-  const fmtBar=(n,tot)=>`<span class="gcL">${n|0}</span><span class="gcR">${tot|0}</span>`;
   const paintOne=(btn,id)=>{
     const on=String(id)===String(cur);
     btn.classList.toggle('on', on);
     btn.setAttribute('aria-selected', on?'true':'false');
     const gi=+id; const {n,tot}=regionCaughtTotal(gi);
-    const c=btn.querySelector('.genRegCount'); if(c) c.innerHTML=fmtBar(n,tot);
     const label=(gens[gi-1]&&gens[gi-1][0])||('Gen '+id);
-    btn.title=`${label} Pokédex · ${fmt(n,tot)}`;
+    btn.title=`${label} · ${n|0} / ${tot|0}`;
+    /* Re-bake count into the art */
+    paintRegionBadge(btn);
   };
-  if(box.dataset.built==='1'){
+  if(box.dataset.built==='go3'){
     box.querySelectorAll('.genReg').forEach(btn=>paintOne(btn, btn.dataset.gen));
     return;
   }
@@ -287,38 +358,39 @@ function paintGenRegions(){
     const src=img?`/regions/${img}`:'';
     const {n,tot}=regionCaughtTotal(i+1);
     const eager=i<5;
-    html+=`<button type="button" class="genReg ${cur===id?'on':''}" data-gen="${id}" role="option" aria-selected="${cur===id}" title="${g[0]} Pokédex · ${fmt(n,tot)}">
-      ${src?`<img class="genRegImg" src="${src}" alt="${g[0]}" width="400" height="123" decoding="async" ${eager?'':'loading="lazy"'} draggable="false">`:`<span class="genRegImg">${g[0]}</span>`}
-      <span class="genRegCount" data-gc="${id}">${fmtBar(n,tot)}</span>
+    html+=`<button type="button" class="genReg ${cur===id?'on':''}" data-gen="${id}" role="option" aria-selected="${cur===id}" title="${g[0]} · ${n|0} / ${tot|0}">
+      <span class="genRegFrame">
+        ${src?`<img class="genRegImg" data-src="${src}" alt="${g[0]}" width="400" height="123" decoding="async" ${eager?'':'loading="lazy"'} draggable="false">`:`<span class="genRegImg genRegAll">${g[0]}</span>`}
+      </span>
     </button>`;
   });
   box.innerHTML=html;
-  box.dataset.built='1';
-  box.addEventListener('click',e=>{
-    const b=e.target.closest('.genReg'); if(!b) return;
-    const g=b.dataset.gen||'1';
-    const sel=document.querySelector('#generation');
-    if(sel){ sel.value=g; }
-    /* Each region = that region's own Pokédex (base forms, national-style list filtered to the range) */
-    try{
-      const fv=document.querySelector('#formView'); if(fv){ fv.value='base'; }
-      /* Region image = that region's Pokédex (base species in range) */
-      if(window.PDX && typeof PDX.setTab==='function') PDX.setTab('national');
-      else { active='national'; }
-      const baseBtn=document.querySelector('#mShinySeg [data-sh="base"]');
-      if(baseBtn){
-        document.querySelectorAll('#mShinySeg [data-sh]').forEach(x=>x.classList.toggle('on', x.dataset.sh==='base'));
-      }
-      try{ missingMode=false; document.body.classList.remove('missing-mode'); }catch{}
-    }catch{}
-    if(typeof render==='function') render();
-    else if(sel) sel.dispatchEvent(new Event('change',{bubbles:true}));
-    box.querySelectorAll('.genReg').forEach(x=>{
-      const on=x===b;
-      x.classList.toggle('on', on);
-      x.setAttribute('aria-selected', on?'true':'false');
+  box.dataset.built='go3';
+  box.classList.add('goDexList');
+  /* Bake every badge once art loads */
+  box.querySelectorAll('.genReg').forEach(btn=>paintRegionBadge(btn));
+  if(!box._goBound){
+    box._goBound=1;
+    box.addEventListener('click',e=>{
+      const b=e.target.closest('.genReg'); if(!b) return;
+      const g=b.dataset.gen||'1';
+      const sel=document.querySelector('#generation');
+      if(sel){ sel.value=g; }
+      try{
+        const fv=document.querySelector('#formView'); if(fv){ fv.value='base'; }
+        if(window.PDX && typeof PDX.setTab==='function') PDX.setTab('national');
+        else { active='national'; }
+        try{ missingMode=false; document.body.classList.remove('missing-mode'); }catch{}
+      }catch{}
+      if(typeof render==='function') render();
+      else if(sel) sel.dispatchEvent(new Event('change',{bubbles:true}));
+      box.querySelectorAll('.genReg').forEach(x=>{
+        const on=x===b;
+        x.classList.toggle('on', on);
+        x.setAttribute('aria-selected', on?'true':'false');
+      });
     });
-  });
+  }
 }
 
 
@@ -498,9 +570,21 @@ function bgItemsBuild(kind){const cfg=(sprites.backgrounds||{})[kind]||{},base=c
 /* Unreleased tabs: one card per sprite in the "Unreleased" block of pokemon_images.txt (the Shiny version shows the same list with shiny art).
    Ownership is saved per Pokémon under unrel_<stem> / unrel_s_<stem> (kept out of the registered / shiny / special counters). */
 function unrelItems(){const sh=isShiny(),out=[];
- for(const u of (IMG.unrel||[])){const p=pokemon[u.id-1];if(!p)continue;
-  out.push({p,form:null,stem:u.stem,unrel:true,entry:{key:'unrel_'+(sh?'s_':'')+u.stem,url:'',remote:'',label:u.label||'',form:'',event:'',stem:u.stem,sprite:[]}})}
- return out.sort((a,b)=>a.p.id-b.p.id||(a.entry.stem<b.entry.stem?-1:a.entry.stem>b.entry.stem?1:0))}
+ for(const u of (IMG.unrel||[])){
+  if(sh && !u.s) continue;
+  if(!sh && !u.n && !u.s) continue; /* need at least one art */
+  /* Prefer matching art; fall back so a normal-only entry still shows on shiny tab as placeholder skip */
+  if(sh && !u.s) continue;
+  const p=pokemon[(u.id||stemId(u.stem))-1]; if(!p) continue;
+  const stem=u.stem;
+  const url=spriteSrc(stem, sh && u.s);
+  const fb=spriteSrcFb(stem, sh && u.s);
+  out.push({
+    p, form:null, stem, unrel:true,
+    entry:{ key:'unrel_'+(sh?'s_':'')+stem, url, remote:fb[0]||'', label:u.label||p.name, form:'', event:'Unreleased', stem, sprite:[] }
+  });
+ }
+ return out.sort((a,b)=>a.p.id-b.p.id||(a.stem<b.stem?-1:a.stem>b.stem?1:0))}
 function expand(list){if(baseTab()==='costume')return costumeItems();if(baseTab()==='unreleased')return unrelItems();if(isBgTab())return bgItems(baseTab()).map((it,i)=>[it,i]).sort((a,b)=>((a[0].p?a[0].p.id:1e9)-(b[0].p?b[0].p.id:1e9))||a[1]-b[1]).map(x=>x[0]);if(baseTab()==='national'&&IMG.idx.size)return nationalItems(list);
 if(baseTab()==='regional'&&IMG.idx.size)return regionalItems(list);
 if(baseTab()==='form'&&IMG.idx.size)return formItems(list);
@@ -697,7 +781,7 @@ function render(){
     spriteInfo's normal fallback turn a missing shiny into a regular Pokémon card. */
  if(!availOk(it))return false;
  if(isShiny()&&!it.bgOnly&&!it.unrel){const stem=it.stem||(it.entry&&it.entry.stem)||baseStem(it.p.id);if(!IMG.idx.get(realStem(stem))?.s)return false}
- if(it.bgOnly){const own=bgOwn(it.entry.key),txt=(it.entry.label+' '+it.entry.sub+' '+it.entry.event).toLowerCase();return (!q||txt.includes(q))&&g==='all'&&t==='all'&&(s==='all'||(s==='caught'&&own)||(s==='missing'&&!own))}const {p,form}=it;let d=entry(p.id),own=!!d[ik(it,key,mk)];return inTab(p,d)&&(!q||p.name.toLowerCase().includes(q)||String(p.id)===q||String(p.id).padStart(3,'0')===q||(it.entry&&it.entry.label&&it.entry.label.toLowerCase().includes(q)))&&(g==='all'||String(genFor(p.id))===g)&&(t==='all'||p.types.includes(t))&&(s==='all'||(s==='caught'&&own)||(s==='missing'&&!own&&(it.unrel||!isUnreleased(p)))||(s==='shiny'&&shinyCount(d)>0)||(s==='special'&&(specialExtras(d)>0))||(s==='shadow'&&(it.vt?it.vt==='shadow'&&own:d.shadow))||(s==='purified'&&(it.vt?it.vt==='purified'&&own:d.purified))||(s==='lucky'&&(it.vt?it.vt==='lucky'&&own:d.lucky))||(s==='mega'&&(d.mega||Object.keys(d).some(k=>k.startsWith('mega_')&&d[k])))||(s==='dynamax'&&(d.dynamax||d.gigantamax))||(s==='hundo'&&d.perfect)||(s==='nundo'&&d.nundo)||(s==='costume'&&((d.costumes||[]).length>0||d.costumeOwned||Object.keys(d).some(k=>k.startsWith('cos_')&&d[k]))))});
+ if(it.bgOnly){const own=bgOwn(it.entry.key),txt=(it.entry.label+' '+it.entry.sub+' '+it.entry.event).toLowerCase();return (!q||txt.includes(q))&&g==='all'&&t==='all'&&(s==='all'||(s==='caught'&&own)||(s==='missing'&&!own))}const {p,form}=it;let d=entry(p.id),own=!!d[ik(it,key,mk)];return inTab(p,d)&&(!q||p.name.toLowerCase().includes(q)||String(p.id)===q||String(p.id).padStart(3,'0')===q||(it.entry&&it.entry.label&&it.entry.label.toLowerCase().includes(q)))&&(g==='all'||baseTab()==='unreleased'||String(genFor(p.id))===g)&&(t==='all'||p.types.includes(t))&&(s==='all'||(s==='caught'&&own)||(s==='missing'&&!own&&(it.unrel||!isUnreleased(p)))||(s==='shiny'&&shinyCount(d)>0)||(s==='special'&&(specialExtras(d)>0))||(s==='shadow'&&(it.vt?it.vt==='shadow'&&own:d.shadow))||(s==='purified'&&(it.vt?it.vt==='purified'&&own:d.purified))||(s==='lucky'&&(it.vt?it.vt==='lucky'&&own:d.lucky))||(s==='mega'&&(d.mega||Object.keys(d).some(k=>k.startsWith('mega_')&&d[k])))||(s==='dynamax'&&(d.dynamax||d.gigantamax))||(s==='hundo'&&d.perfect)||(s==='nundo'&&d.nundo)||(s==='costume'&&((d.costumes||[]).length>0||d.costumeOwned||Object.keys(d).some(k=>k.startsWith('cos_')&&d[k]))))});
  /* Form view + sort: "Forms only" / "Base only", then optionally order by form name or by registered / missing.
     Combine with the Status filter above (Registered / Not registered) to see which forms you have and which you don't. */
  const fv=(document.querySelector('#formView')||{}).value||'all',fsrt=(document.querySelector('#formSort')||{}).value||'dex';
