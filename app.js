@@ -449,12 +449,11 @@ function natKey(it,sh,cnt){const P=sh?'shiny_':'',c=stemCat(it);
 const VCARDS=[['shadow','Shadow'],['purified','Purified'],['lucky','Lucky']];
 const natItem=(p,it,key,label)=>({p,form:null,stem:it.stem,entry:{key,url:'',remote:'',label,form:'',event:'',stem:it.stem,sprite:[]}});
 function nationalItems(list){const sh=isShiny(),out=[];
- for(const p of list){const all=(IMG.byId.get(p.id)||[]).filter(it=>sh?it.s:it.n),std=standardStem(p,sh);
+ /* National Dex shows ONE card per species (base form only).
+    Shadow / Purified / Mega / Dynamax / Gigantamax / Costumes / alternate forms are tracked in the species detail sheet. */
+ for(const p of list){const std=standardStem(p,sh);
   out.push({p,form:null,stem:std,entry:{key:sh?'shiny':'caught',url:'',remote:'',label:'',form:'',event:'',stem:std,sprite:[]}});
-  if(!isUnreleased(p))for(const [v,n] of VCARDS)out.push({p,form:null,stem:std,vt:v,entry:{key:(sh?'shiny_':'')+v,url:'',remote:'',label:n,form:'',event:'',stem:std,sprite:[]}});
-  const cnt={mega:0,dmax:0,gmax:0};for(const it of all){const c=stemCat(it);if(cnt[c]!==undefined)cnt[c]++}
-  all.filter(it=>it.stem!==std).sort((a,b)=>(NAT_RANK[stemCat(a)]-NAT_RANK[stemCat(b)])||(a.stem<b.stem?-1:a.stem>b.stem?1:0))
-   .filter(it=>stemCat(it)!=='costume').forEach(it=>{const c=stemCat(it);out.push(natItem(p,it,natKey(it,sh,cnt),it.label||(c==='gmax'?'Gigantamax':c==='dmax'?'Dynamax':c==='mega'?'Mega':c==='costume'?'Costume':'Form')))})}
+ }
  return out}
 /* Regional tab: Alolan / Galarian / Hisuian / Paldean forms (same nd_<stem> keys as the National Dex). */
 function regionalItems(list){const sh=isShiny(),out=[];

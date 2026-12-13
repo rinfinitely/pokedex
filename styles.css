@@ -3937,3 +3937,115 @@ button.genReg,
 .species-var img { width: 64px; height: 64px; object-fit: contain; display: block; margin: 0 auto 4px; image-rendering: pixelated; }
 .species-var span { font-size: .68rem; color: #8b9bb4; word-break: break-word; line-height: 1.2; }
 .species-empty { text-align: center; color: #8b9bb4; padding: 24px; }
+
+
+/* Version segment — cleaner pill tabs */
+.mseg-version,
+#mShinySeg.mseg-version {
+  display: inline-flex !important;
+  gap: 4px !important;
+  padding: 4px !important;
+  border-radius: 999px !important;
+  background: rgba(8, 14, 24, .9) !important;
+  border: 1px solid rgba(127, 231, 255, .12) !important;
+}
+#mShinySeg.mseg-version button,
+#mShinySeg .ver-btn {
+  border: none !important;
+  border-radius: 999px !important;
+  padding: 8px 16px !important;
+  font-weight: 700 !important;
+  font-size: 12px !important;
+  letter-spacing: .02em !important;
+  color: #9eb4c8 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transition: background .15s, color .15s, transform .1s !important;
+}
+#mShinySeg.mseg-version button:hover {
+  color: #e8f4ff !important;
+  background: rgba(58, 160, 255, .12) !important;
+}
+#mShinySeg.mseg-version button.on,
+#mShinySeg .ver-btn.on {
+  background: linear-gradient(180deg, #3aa0ff, #2b6dff) !important;
+  color: #fff !important;
+}
+#mShinySeg .ver-shiny.on {
+  background: linear-gradient(180deg, #f5c542, #e0a820) !important;
+  color: #1a1200 !important;
+}
+#mShinySeg .ver-miss.on {
+  background: linear-gradient(180deg, #64748b, #475569) !important;
+  color: #fff !important;
+}
+
+/* Species sheet checkboxes */
+.species-var {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.species-var.owned {
+  border-color: #22c55e !important;
+  box-shadow: 0 0 0 1px rgba(34, 197, 94, .35);
+}
+.species-check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: rgba(0,0,0,.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+}
+.species-check input {
+  position: absolute;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+.species-check i {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1.5px solid #8b9bb4;
+  background: transparent;
+  display: block;
+  pointer-events: none;
+}
+.species-check input:checked + i {
+  background: #22c55e;
+  border-color: #22c55e;
+  box-shadow: inset 0 0 0 2px rgba(0,0,0,.15);
+}
+.species-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.species-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid #2d3a4f;
+  background: #243044;
+  cursor: pointer;
+  font-size: .85rem;
+  font-weight: 600;
+  color: inherit;
+}
+.species-status input { accent-color: #22c55e; width: 16px; height: 16px; }
+.species-status.owned { border-color: #22c55e; }
+.species-status-ico { font-size: 1rem; }
+.species-var-lab { font-size: .68rem; color: #8b9bb4; }

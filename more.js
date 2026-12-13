@@ -144,7 +144,7 @@ function buildPanel() {
     panel.innerHTML = `
     <div class="mrow">
       <div class="mgroup" title="Show the normal or the shiny version of every card on the tab you are on."><span class="mlabel">Version</span>
-        <span class="mseg" id="mShinySeg"><button type="button" data-sh="0">Normal</button><button type="button" data-sh="1">✨ Shiny</button><button type="button" data-sh="base">Base only</button><button type="button" data-sh="miss">Missing</button></span></div>
+        <span class="mseg mseg-version" id="mShinySeg"><button type="button" data-sh="0" class="ver-btn">Normal</button><button type="button" data-sh="1" class="ver-btn ver-shiny">✦ Shiny</button><button type="button" data-sh="miss" class="ver-btn ver-miss">Missing</button></span></div>
       <span class="minfo" id="mFilterInfo"></span>
     </div>
     <div class="mrow">
@@ -1137,41 +1137,106 @@ function openSpeciesSheet(id) {
   const p = (pdx.pokemon || []).find(x => +x.id === +id);
   if (!p) return;
   const sh = !!(pdx.active && (pdx.active === 'shiny' || String(pdx.active).startsWith('shiny_')));
+  const prefix = sh ? 'shiny_' : '';
+  const d = (pdx.entry && pdx.entry(+id)) || (pdx.data && pdx.data[id]) || {};
   const IMG = pdx.IMG;
   const all = (IMG && IMG.byId && IMG.byId.get(+id)) || [];
-  const base = [], forms = [], costumes = [], megas = [], other = [];
+
+  const base = [], forms = [], costumes = [];
   for (const it of all) {
     if (it.g2) continue;
     if (sh ? !it.s : !it.n) continue;
     const cat = stemCatLocal(it);
     const entry = { stem: it.stem, label: it.label || cat, cat, url: spriteUrlLocal(it.stem, sh, cat) };
     if (cat === 'base') base.push(entry);
-    else if (cat === 'costume') costumes.push(entry);
-    else if (cat === 'mega' || cat === 'gmax' || cat === 'dmax') megas.push(entry);
-    else if (cat === 'form') forms.push(entry);
-    else other.push(entry);
+    else if (cat === 'costume') {
+      entry.key = prefix + 'cos_' + it.stem.replace(/^(pm\d+)\.c/, '$1.f');
+      entry.owned = !!(d[entry.key]);
+      costumes.push(entry);
+    } else if (cat === 'mega' || cat === 'gmax' || cat === 'dmax' || cat === 'form') {
+      // ownership keys aligned with app.js natKey where possible
+      let key;
+      if (cat === 'mega') key = prefix + 'mega';
+      else if (cat === 'dmax') key = prefix + 'dynamax';
+      else if (cat === 'gmax') key = prefix + 'gigantamax';
+      else key = prefix + 'nd_' + it.stem;
+      entry.key = key;
+      entry.owned = !!(d[key]);
+      entry.label = cat === 'mega' ? (it.label || 'Mega') : cat === 'dmax' ? 'Dynamax' : cat === 'gmax' ? 'Gigantamax' : (it.label || 'Form');
+      forms.push(entry);
+    }
   }
+
+  // Status variants tracked only in this sheet (not National Dex cards)
+  const status = [
+    { key: prefix + 'shadow', label: 'Shadow', owned: !!(d[prefix + 'shadow'] || d.shadow && !sh), cat: 'status', emoji: '👻' },
+    { key: prefix + 'purified', label: 'Purified', owned: !!(d[prefix + 'purified'] || d.purified && !sh), cat: 'status', emoji: '💎' },
+  ];
+  // For non-shiny, also allow plain keys
+  if (!sh) {
+    status[0].owned = !!d.shadow;
+    status[0].key = 'shadow';
+    status[1].owned = !!d.purified;
+    status[1].key = 'purified';
+  }
+
   const ov = ensureSpeciesSheet();
   $('#speciesSheetTitle').innerHTML = `<span class="num">#${String(id).padStart(4,'0')}</span> ${esc(p.name)}${sh ? ' <span class="shi">★ Shiny</span>' : ''}`;
-  const main = base[0] || forms[0] || megas[0] || costumes[0];
+  const main = base[0] || forms[0] || costumes[0];
   const img = $('#speciesSheetImg');
   if (main) { img.src = main.url; img.alt = p.name; } else { img.removeAttribute('src'); }
-  const section = (title, list) => {
+
+  const varBtn = (e, active) => {
+    const own = !!e.owned;
+    const hasKey = !!e.key;
+    return `<div class="species-var${active ? ' on' : ''}${own ? ' owned' : ''}" data-stem="${esc(e.stem || e.key || '')}" data-url="${esc(e.url || '')}" data-label="${esc(e.label)}">
+      <img src="${esc(e.url || '')}" alt="" loading="lazy" onerror="this.style.opacity=.3">
+      <span class="species-var-lab">${esc(e.label)}</span>
+      ${hasKey ? `<label class="species-check" title="Mark owned"><input type="checkbox" data-own-key="${esc(e.key)}" ${own ? 'checked' : ''}><i></i></label>` : ''}
+    </div>`;
+  };
+  const statusBtn = (e) => `<label class="species-status${e.owned ? ' owned' : ''}"><input type="checkbox" data-own-key="${esc(e.key)}" ${e.owned ? 'checked' : ''}><span class="species-status-ico">${e.emoji || ''}</span><span>${esc(e.label)}</span></label>`;
+
+  const section = (title, list, isStatus) => {
     if (!list.length) return '';
+    if (isStatus) {
+      return `<div class="species-sec"><div class="species-sec-t">${esc(title)}</div><div class="species-status-row">${list.map(statusBtn).join('')}</div></div>`;
+    }
     return `<div class="species-sec"><div class="species-sec-t">${esc(title)} (${list.length})</div><div class="species-vars">${
-      list.map((e,i) => `<button type="button" class="species-var${main&&e.stem===main.stem&&i===0?' on':''}" data-stem="${esc(e.stem)}" data-url="${esc(e.url)}" data-label="${esc(e.label)}"><img src="${esc(e.url)}" alt="" loading="lazy" onerror="this.parentElement.style.opacity=.35"><span>${esc(e.label)}</span></button>`).join('')
+      list.map((e, i) => varBtn(e, main && e.stem === main.stem && i === 0)).join('')
     }</div></div>`;
   };
+
   let html = '';
+  html += section('Status', status, true);
   html += section('Base', base);
+  // Merge mega/dmax/gmax into Forms as requested
   html += section('Forms', forms);
-  html += section('Mega / Dynamax / Gigantamax', megas);
   html += section('Costumes', costumes);
-  if (!html) html = `<div class="species-empty">No ${sh ? 'shiny' : 'normal'} sprites listed for this Pokémon.</div>`;
+  if (!base.length && !forms.length && !costumes.length) {
+    html += `<div class="species-empty">No ${sh ? 'shiny' : 'normal'} sprites listed for this Pokémon.</div>`;
+  }
   $('#speciesSheetBody').innerHTML = html;
+
+  // Wire checkboxes → save into PDX data
+  $('#speciesSheetBody').querySelectorAll('input[data-own-key]').forEach(inp => {
+    inp.addEventListener('change', () => {
+      const key = inp.dataset.ownKey;
+      const data = pdx.data || {};
+      const ent = data[id] || (data[id] = { caught: false, shiny: false, shadow: false, purified: false, lucky: false, costumes: [] });
+      ent[key] = !!inp.checked;
+      if (pdx.setData) pdx.setData(data);
+      else { try { localStorage.setItem('pdx.data', JSON.stringify(data)); } catch {} }
+      const wrap = inp.closest('.species-var, .species-status');
+      if (wrap) wrap.classList.toggle('owned', inp.checked);
+    });
+  });
+
   ov.classList.add('open');
   document.body.style.overflow = 'hidden';
+  ov.dataset.speciesId = id;
 }
+
 function wireSpeciesSheet() {
   const grid = $('#grid'); if (!grid || grid._speciesSheet) return;
   grid._speciesSheet = 1;
