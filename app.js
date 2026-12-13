@@ -367,7 +367,7 @@ function specialExtras(d){if(!d)return 0;const base=['shadow','purified','lucky'
 function shinyCount(d){if(!d)return 0;let n=d.shiny?1:0;for(const k of Object.keys(d)){if(k.startsWith('shiny_')&&d[k]===true)n++}n+=(d.costumes||[]).filter(x=>x.shiny).length;return n}
 /* Cards generated on a tab (ignores search/generation/type/status filters): how many exist and how many are checked off.
    tabTotals() = current tab only; tabTotals(ALL_TABS) = every card on every tab (National Dex covers everything the old Standard / form / Mega / Costume tabs did) added together. */
-const TRACK_BASES=['national','regional','mega','dynamax','gigantamax','costume','shadow','purified','lucky','xxl','xxs','perfect','location','special'];
+const TRACK_BASES=['national','regional','lucky','xxl','xxs','perfect','nundo','location','special','unreleased'];
 const ALL_TABS=['caught','shiny',...TRACK_BASES,...TRACK_BASES.map(k=>'shiny_'+k)];
 /* Cards on these tabs are all also on the National Dex tab (same save keys), so they are left out of the overall total to avoid counting them twice. */
 const IN_NATIONAL=new Set(['caught','shiny','regional','mega','dynamax','gigantamax','costume','shadow','purified','lucky','perfect']);   // 'perfect' (Hundo) tab was removed
@@ -412,7 +412,7 @@ function inTab(p,d){
  if(b==='regional'){const sh=isShiny();return (IMG.byId.get(p.id)||[]).some(it=>(sh?it.s:it.n)&&isRegionalStem(it))}
  if(!['mega','dynamax','gigantamax','costume'].includes(b))return true;
  const h=sprites.has||{},n=dbName(p),ov=(sprites.overrides||{}),own=ov[n]||ov[p.id]||{};
- const inList=IMG.idx.size&&b==='dynamax'?(()=>{if(HAS_DMAX_IMG===null){HAS_DMAX_IMG=false;for(const k of IMG.idx.keys())if(/\.fDynamax$/i.test(k)){HAS_DMAX_IMG=true;break}}if(!HAS_DMAX_IMG)return !isUnreleased(p);const x=(IMG.byId.get(p.id)||[]).find(it=>stemCat(it)==='dmax');return !!x&&(isShiny()?x.s:x.n)})():IMG.idx.size&&b==='mega'?megaStems(p.id,isShiny()).length>0:IMG.idx.size&&b==='gigantamax'?(IMG.byId.get(p.id)||[]).some(x=>stemCat(x)==='gmax'&&(isShiny()?x.s:x.n)):IMG.idx.size&&b==='costume'?(IMG.byId.get(p.id)||[]).some(x=>stemCat(x)==='costume'):(h[b]||[]).includes(n);
+ const inList=IMG.idx.size&&b==='dynamax'?(()=>{if(HAS_DMAX_IMG===null){HAS_DMAX_IMG=false;for(const k of IMG.idx.keys())if(/\.fDynamax$/i.test(k)){HAS_DMAX_IMG=true;break}}if(!HAS_DMAX_IMG)return !isUnreleased(p);const x=(IMG.byId.get(p.id)||[]).find(it=>stemCat(it)==='dmax');return !!x&&(isShiny()?x.s:x.n)})():IMG.idx.size&&b==='mega'?megaStems(p.id,isShiny()).length>0:IMG.idx.size&&b==='gigantamax'?(IMG.byId.get(p.id)||[]).some(x=>stemCat(x)==='gmax'&&(isShiny()?x.s:x.n)):IMG.idx.size&&b==='costume'?(IMG.byId.get(p.id)||[]).some(x=>stemCat(x)==='costume'&&(isShiny()?x.s:x.n)):(h[b]||[]).includes(n);
  if(b==='costume')return true;
  return inList}
 function megaN(d){return Object.keys(d).filter(k=>k.startsWith('mega_')&&d[k]).length}
@@ -551,7 +551,7 @@ const NOT_COSTUME=/^(f|clone|alolan|galarian|hisuian|gigantamax.*|mega.*|paldean
 function goPick(p,form,b,sh,stemHint){
  let st=stemHint||baseStem(p.id);
  if(b==='gigantamax'){const g=(IMG.byId.get(p.id)||[]).find(x=>stemCat(x)==='gmax'&&(sh?x.s:x.n));if(g)st=g.stem}
- if(b==='dynamax'){const ds=(IMG.byId.get(p.id)||[]).find(x=>stemCat(x)==='dmax');if(ds)st=ds.stem;}
+ if(b==='dynamax'){const ds=(IMG.byId.get(p.id)||[]).find(x=>stemCat(x)==='dmax'&&(sh?x.s:x.n))||(IMG.byId.get(p.id)||[]).find(x=>stemCat(x)==='dmax');if(ds)st=ds.stem;}
  if(b==='mega'){const ms=megaStemFor(p.id,form,sh);if(ms)st=ms}
  else if(form&&!stemHint){const fs=formStemFor(p.id,form,sh);if(fs)st=fs}
  return [spriteSrc(st,sh),...spriteSrcFb(st,sh)]
@@ -560,7 +560,7 @@ function spriteInfo(p,form,stemHint){
  const sh=isShiny(),tab=baseTab(),v=variantOf[tab]||'normal',cfg=(sprites.variants||{})[v]||{};
  const urls=goPick(p,form,tab,sh||tab==='shiny',stemHint);
  if(cfg.url){const t=fill(cfg.url,p,form);if(t)urls.unshift(sh?toShinyPath(t):t)}
- urls.push(spriteSrc(baseStem(p.id),false));
+ urls.push(spriteSrc(baseStem(p.id),sh));  /* stay in the active mode: shiny never falls back to normal art */
  return {urls:[...new Set(urls.filter(Boolean))],bg:cfg.background||'',scale:cfg.scale||1}
 }
 let visible=[],visKey='caught',visMk='mega_',moreIO=null;

@@ -81,11 +81,6 @@ const GO_DOCK = [
   ['lucky', 'Lucky'],
   ['xxl', 'XXL'],
   ['xxs', 'XXS'],
-  ['shadow', 'Shadow'],
-  ['purified', 'Purified'],
-  ['mega', 'Mega'],
-  ['dynamax', 'Dynamax'],
-  ['costume', 'Costume'],
   ['unreleased', 'Unreleased']
 ];
 
@@ -94,16 +89,10 @@ const VARIANT_GROUPS = [
   { label: 'Collection', items: [
     ['national', 'All forms'],
     ['form', 'Forms'],
-    ['costume', 'Costumes'],
     ['unreleased', 'Unreleased']
   ]},
   { label: 'Variants', items: [
-    ['shadow', 'Shadow'],
-    ['purified', 'Purified'],
     ['lucky', 'Lucky'],
-    ['mega', 'Mega'],
-    ['dynamax', 'Dynamax'],
-    ['gigantamax', 'Gigantamax'],
     ['perfect', '100%'],
     ['nundo', '0%']
   ]},
