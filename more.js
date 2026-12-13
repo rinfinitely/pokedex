@@ -1143,74 +1143,120 @@ function openSpeciesSheet(id) {
   const all = (IMG && IMG.byId && IMG.byId.get(+id)) || [];
 
   const base = [], forms = [], costumes = [];
+  let baseUrl = '';
   for (const it of all) {
     if (it.g2) continue;
     if (sh ? !it.s : !it.n) continue;
     const cat = stemCatLocal(it);
     const entry = { stem: it.stem, label: it.label || cat, cat, url: spriteUrlLocal(it.stem, sh, cat) };
-    if (cat === 'base') base.push(entry);
-    else if (cat === 'costume') {
+    if (cat === 'base') {
+      base.push(entry);
+      if (!baseUrl) baseUrl = entry.url;
+    } else if (cat === 'costume') {
       entry.key = prefix + 'cos_' + it.stem.replace(/^(pm\d+)\.c/, '$1.f');
       entry.owned = !!(d[entry.key]);
       costumes.push(entry);
     } else if (cat === 'mega' || cat === 'gmax' || cat === 'dmax' || cat === 'form') {
-      // ownership keys aligned with app.js natKey where possible
       let key;
-      if (cat === 'mega') key = prefix + 'mega';
+      if (cat === 'mega') key = prefix + (sh ? 'mega' : 'mega'); // app uses mega / shiny_mega_ for forms; simple mega key for sheet
       else if (cat === 'dmax') key = prefix + 'dynamax';
       else if (cat === 'gmax') key = prefix + 'gigantamax';
       else key = prefix + 'nd_' + it.stem;
+      // prefer plain keys for non-shiny
+      if (!sh) {
+        if (cat === 'mega') key = 'mega';
+        if (cat === 'dmax') key = 'dynamax';
+        if (cat === 'gmax') key = 'gigantamax';
+      }
       entry.key = key;
-      entry.owned = !!(d[key]);
+      entry.owned = !!(d[key] || d[prefix + key.replace(/^shiny_/, '')]);
       entry.label = cat === 'mega' ? (it.label || 'Mega') : cat === 'dmax' ? 'Dynamax' : cat === 'gmax' ? 'Gigantamax' : (it.label || 'Form');
       forms.push(entry);
     }
   }
+  if (!baseUrl && base[0]) baseUrl = base[0].url;
 
-  // Status variants tracked only in this sheet (not National Dex cards)
-  const status = [
-    { key: prefix + 'shadow', label: 'Shadow', owned: !!(d[prefix + 'shadow'] || d.shadow && !sh), cat: 'status', emoji: '👻' },
-    { key: prefix + 'purified', label: 'Purified', owned: !!(d[prefix + 'purified'] || d.purified && !sh), cat: 'status', emoji: '💎' },
-  ];
-  // For non-shiny, also allow plain keys
-  if (!sh) {
-    status[0].owned = !!d.shadow;
-    status[0].key = 'shadow';
-    status[1].owned = !!d.purified;
-    status[1].key = 'purified';
-  }
+  // Shadow / Purified as form cards with aura (same art as base, special background treatment)
+  const shadowKey = sh ? 'shiny_shadow' : 'shadow';
+  const purifiedKey = sh ? 'shiny_purified' : 'purified';
+  forms.unshift(
+    {
+      stem: 'status-shadow',
+      label: 'Shadow',
+      cat: 'shadow',
+      url: baseUrl,
+      key: shadowKey,
+      owned: !!(d[shadowKey] || (!sh && d.shadow)),
+      aura: 'shadow'
+    },
+    {
+      stem: 'status-purified',
+      label: 'Purified',
+      cat: 'purified',
+      url: baseUrl,
+      key: purifiedKey,
+      owned: !!(d[purifiedKey] || (!sh && d.purified)),
+      aura: 'purified'
+    }
+  );
 
   const ov = ensureSpeciesSheet();
   $('#speciesSheetTitle').innerHTML = `<span class="num">#${String(id).padStart(4,'0')}</span> ${esc(p.name)}${sh ? ' <span class="shi">★ Shiny</span>' : ''}`;
-  const main = base[0] || forms[0] || costumes[0];
+  const main = base[0] || forms.find(f => f.url) || costumes[0];
   const img = $('#speciesSheetImg');
-  if (main) { img.src = main.url; img.alt = p.name; } else { img.removeAttribute('src'); }
+  const mainWrap = img && img.parentElement;
+  if (mainWrap) {
+    mainWrap.classList.remove('hasaura', 'aura-shadow', 'aura-purified');
+    mainWrap.querySelectorAll('.shadowaura,.purifiedaura,.luckyaura').forEach(n => n.remove());
+  }
+  if (main && main.url) {
+    img.src = main.url;
+    img.alt = p.name;
+  } else {
+    img.removeAttribute('src');
+  }
+
+  const setMainPreview = (e) => {
+    if (!img) return;
+    if (e.url) img.src = e.url;
+    if (mainWrap) {
+      mainWrap.classList.remove('hasaura', 'aura-shadow', 'aura-purified');
+      mainWrap.querySelectorAll('.shadowaura,.purifiedaura,.luckyaura').forEach(n => n.remove());
+      if (e.aura === 'shadow') {
+        mainWrap.classList.add('hasaura', 'aura-shadow');
+        const a = document.createElement('span');
+        a.className = 'shadowaura';
+        mainWrap.insertBefore(a, img);
+      } else if (e.aura === 'purified') {
+        mainWrap.classList.add('hasaura', 'aura-purified');
+        const a = document.createElement('span');
+        a.className = 'purifiedaura';
+        mainWrap.insertBefore(a, img);
+      }
+    }
+  };
 
   const varBtn = (e, active) => {
     const own = !!e.owned;
     const hasKey = !!e.key;
-    return `<div class="species-var${active ? ' on' : ''}${own ? ' owned' : ''}" data-stem="${esc(e.stem || e.key || '')}" data-url="${esc(e.url || '')}" data-label="${esc(e.label)}">
-      <img src="${esc(e.url || '')}" alt="" loading="lazy" onerror="this.style.opacity=.3">
+    const auraCls = e.aura === 'shadow' ? ' aura-shadow' : e.aura === 'purified' ? ' aura-purified' : '';
+    const auraHtml = e.aura === 'shadow' ? '<span class="shadowaura"></span>' : e.aura === 'purified' ? '<span class="purifiedaura"></span>' : '';
+    return `<div class="species-var${active ? ' on' : ''}${own ? ' owned' : ''}${auraCls}" data-stem="${esc(e.stem || e.key || '')}" data-url="${esc(e.url || '')}" data-label="${esc(e.label)}" data-aura="${esc(e.aura || '')}">
+      <div class="species-var-art">${auraHtml}<img src="${esc(e.url || '')}" alt="" loading="lazy" onerror="this.style.opacity=.3"></div>
       <span class="species-var-lab">${esc(e.label)}</span>
       ${hasKey ? `<label class="species-check" title="Mark owned"><input type="checkbox" data-own-key="${esc(e.key)}" ${own ? 'checked' : ''}><i></i></label>` : ''}
     </div>`;
   };
-  const statusBtn = (e) => `<label class="species-status${e.owned ? ' owned' : ''}"><input type="checkbox" data-own-key="${esc(e.key)}" ${e.owned ? 'checked' : ''}><span class="species-status-ico">${e.emoji || ''}</span><span>${esc(e.label)}</span></label>`;
 
-  const section = (title, list, isStatus) => {
+  const section = (title, list) => {
     if (!list.length) return '';
-    if (isStatus) {
-      return `<div class="species-sec"><div class="species-sec-t">${esc(title)}</div><div class="species-status-row">${list.map(statusBtn).join('')}</div></div>`;
-    }
     return `<div class="species-sec"><div class="species-sec-t">${esc(title)} (${list.length})</div><div class="species-vars">${
-      list.map((e, i) => varBtn(e, main && e.stem === main.stem && i === 0)).join('')
+      list.map((e, i) => varBtn(e, !!(main && ((e.stem && e.stem === main.stem) || (e.key && e.key === main.key)) && i === 0))).join('')
     }</div></div>`;
   };
 
   let html = '';
-  html += section('Status', status, true);
   html += section('Base', base);
-  // Merge mega/dmax/gmax into Forms as requested
   html += section('Forms', forms);
   html += section('Costumes', costumes);
   if (!base.length && !forms.length && !costumes.length) {
@@ -1218,16 +1264,31 @@ function openSpeciesSheet(id) {
   }
   $('#speciesSheetBody').innerHTML = html;
 
-  // Wire checkboxes → save into PDX data
+  // Click variant → update main preview (including aura)
+  $('#speciesSheetBody').querySelectorAll('.species-var').forEach(el => {
+    el.addEventListener('click', ev => {
+      if (ev.target.closest('.species-check')) return;
+      $('#speciesSheetBody').querySelectorAll('.species-var').forEach(x => x.classList.remove('on'));
+      el.classList.add('on');
+      setMainPreview({
+        url: el.dataset.url,
+        aura: el.dataset.aura || ''
+      });
+    });
+  });
+
+  // Wire checkboxes → PDX data
   $('#speciesSheetBody').querySelectorAll('input[data-own-key]').forEach(inp => {
-    inp.addEventListener('change', () => {
+    inp.addEventListener('change', ev => {
+      ev.stopPropagation();
       const key = inp.dataset.ownKey;
       const data = pdx.data || {};
       const ent = data[id] || (data[id] = { caught: false, shiny: false, shadow: false, purified: false, lucky: false, costumes: [] });
       ent[key] = !!inp.checked;
+      // keep plain keys in sync for non-shiny
+      if (!sh && (key === 'shadow' || key === 'purified')) ent[key] = !!inp.checked;
       if (pdx.setData) pdx.setData(data);
-      else { try { localStorage.setItem('pdx.data', JSON.stringify(data)); } catch {} }
-      const wrap = inp.closest('.species-var, .species-status');
+      const wrap = inp.closest('.species-var');
       if (wrap) wrap.classList.toggle('owned', inp.checked);
     });
   });

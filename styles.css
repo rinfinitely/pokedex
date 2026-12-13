@@ -4049,3 +4049,66 @@ button.genReg,
 .species-status.owned { border-color: #22c55e; }
 .species-status-ico { font-size: 1rem; }
 .species-var-lab { font-size: .68rem; color: #8b9bb4; }
+
+
+/* Shadow / Purified form cards in species sheet */
+.species-sheet-main {
+  position: relative;
+}
+.species-sheet-main.hasaura {
+  position: relative;
+}
+.species-sheet-main .shadowaura,
+.species-sheet-main .purifiedaura {
+  position: absolute;
+  inset: 8% 18%;
+  pointer-events: none;
+  z-index: 0;
+  background: var(--shadow-bg, url(/shadow-aura.png?v=2)) center/contain no-repeat;
+}
+.species-sheet-main .purifiedaura {
+  background: radial-gradient(circle at 50% 55%, rgba(120, 220, 255, .55), rgba(80, 180, 255, .15) 45%, transparent 70%);
+  filter: saturate(1.2);
+}
+.species-sheet-main.hasaura > img {
+  position: relative;
+  z-index: 1;
+}
+.species-var-art {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.species-var-art img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  position: relative;
+  z-index: 1;
+  image-rendering: pixelated;
+}
+.species-var-art .shadowaura,
+.species-var-art .purifiedaura {
+  position: absolute;
+  inset: -4%;
+  pointer-events: none;
+  z-index: 0;
+  background: var(--shadow-bg, url(/shadow-aura.png?v=2)) center/contain no-repeat;
+}
+.species-var-art .purifiedaura {
+  background: radial-gradient(circle at 50% 55%, rgba(120, 220, 255, .5), rgba(80, 180, 255, .12) 50%, transparent 72%);
+}
+.species-var.aura-shadow {
+  border-color: rgba(160, 100, 255, .45) !important;
+  background: linear-gradient(180deg, rgba(40, 20, 60, .9), #243044) !important;
+}
+.species-var.aura-purified {
+  border-color: rgba(98, 217, 239, .5) !important;
+  background: linear-gradient(180deg, rgba(20, 50, 70, .9), #243044) !important;
+}
+/* hide old status-only row if any leftover */
+.species-status-row { display: none !important; }
