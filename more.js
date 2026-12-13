@@ -77,7 +77,6 @@ const VARIANTS = [['mega', 'Mega'], ['dynamax', 'Dynamax'], ['gigantamax', 'Giga
 /* Pokémon GO-style dock tabs (primary collection filters) */
 const GO_DOCK = [
   ['national', 'Pokémon'],
-  ['shiny', 'Shiny'],
   ['lucky', 'Lucky'],
   ['xxl', 'XXL'],
   ['xxs', 'XXS'],
@@ -1062,4 +1061,130 @@ function init() {
   setInterval(() => autoSnapshot().catch(() => {}), 6 * 3600e3);
 }
 init();
+
+/* ================= species detail sheet (forms / costumes) ================= */
+const SPRITE_BASE_URL = 'https://raw.githubusercontent.com/rinfinitely/pokedex/main/sprites';
+const GEN_MAX_LOCAL = [151,251,386,493,649,721,809,905,1025];
+const genOfLocal = id => { id = +id; for (let i = 0; i < GEN_MAX_LOCAL.length; i++) if (id <= GEN_MAX_LOCAL[i]) return i + 1; return GEN_MAX_LOCAL.length; };
+function stemCatLocal(it) {
+  const f = (it && it.f) || [];
+  if (f.some(t => /^(MEGA|PRIMAL)/i.test(t))) return 'mega';
+  if (f.some(t => /^GIGANTAMAX$/i.test(t))) return 'gmax';
+  if (f.some(t => /^DYNAMAX$/i.test(t))) return 'dmax';
+  if (it.c || f.some(t => /HAT|COSTUME|CROWN|SHIRT|VISOR|GLASSES|FASHION|CLONE|LIBRE|BELLE|ROCK|POP|PHD|CAP|SCARF/i.test(t))) return 'costume';
+  if (f.length || it.g2) return 'form';
+  return 'base';
+}
+function spriteFileLocal(stem, sh) {
+  // shiny files keep .s. in the name on disk
+  if (sh) {
+    if (stem.endsWith('.s') || /\.s\./.test(stem)) return stem.replace(/\.s$/, '') + '.s.icon.png';
+    // stem is like pm1 or pm1.cParty_Hat — shiny is pm1.s.icon.png or pm1.cParty_Hat.s.icon.png
+    return stem + '.s.icon.png';
+  }
+  return stem + '.icon.png';
+}
+function spriteUrlLocal(stem, sh, cat) {
+  const id = +(/^pm(\d+)/.exec(stem) || [])[1] || 0;
+  const gen = genOfLocal(id);
+  let sub = '';
+  if (cat === 'costume') sub = 'costume/';
+  else if (cat === 'mega') sub = 'mega/';
+  else if (cat === 'gmax') sub = 'gigantamax/';
+  else if (cat === 'dmax') sub = 'dynamax/';
+  else if (cat === 'form') sub = ''; // regionals often in gen root or forms/
+  const mode = sh ? 'shiny' : 'normal';
+  const file = spriteFileLocal(stem, sh);
+  const base = `${SPRITE_BASE_URL}/${mode}/gen%20${gen}/`;
+  // try primary path; browser onerror can hide missing
+  return base + sub + encodeURIComponent(file);
+}
+function ensureSpeciesSheet() {
+  let ov = $('#speciesSheet');
+  if (ov) return ov;
+  ov = document.createElement('div');
+  ov.id = 'speciesSheet';
+  ov.className = 'species-sheet-overlay';
+  ov.innerHTML = `
+    <div class="species-sheet" role="dialog" aria-modal="true">
+      <div class="species-sheet-head">
+        <div class="species-sheet-title" id="speciesSheetTitle"></div>
+        <button type="button" class="species-sheet-x" id="speciesSheetClose" aria-label="Close">×</button>
+      </div>
+      <div class="species-sheet-main"><img id="speciesSheetImg" alt="" /></div>
+      <div class="species-sheet-body" id="speciesSheetBody"></div>
+    </div>`;
+  document.body.append(ov);
+  ov.addEventListener('click', e => { if (e.target === ov) closeSpeciesSheet(); });
+  $('#speciesSheetClose', ov).addEventListener('click', closeSpeciesSheet);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && ov.classList.contains('open')) closeSpeciesSheet(); });
+  ov.querySelector('.species-sheet-body').addEventListener('click', e => {
+    const v = e.target.closest('[data-stem]');
+    if (!v) return;
+    const img = $('#speciesSheetImg');
+    if (img) { img.src = v.dataset.url; img.alt = v.dataset.label || ''; }
+    ov.querySelectorAll('.species-var').forEach(x => x.classList.remove('on'));
+    v.classList.add('on');
+  });
+  return ov;
+}
+function closeSpeciesSheet() {
+  const ov = $('#speciesSheet');
+  if (ov) { ov.classList.remove('open'); document.body.style.overflow = ''; }
+}
+function openSpeciesSheet(id) {
+  const pdx = P(); if (!pdx) return;
+  const p = (pdx.pokemon || []).find(x => +x.id === +id);
+  if (!p) return;
+  const sh = !!(pdx.active && (pdx.active === 'shiny' || String(pdx.active).startsWith('shiny_')));
+  const IMG = pdx.IMG;
+  const all = (IMG && IMG.byId && IMG.byId.get(+id)) || [];
+  const base = [], forms = [], costumes = [], megas = [], other = [];
+  for (const it of all) {
+    if (it.g2) continue;
+    if (sh ? !it.s : !it.n) continue;
+    const cat = stemCatLocal(it);
+    const entry = { stem: it.stem, label: it.label || cat, cat, url: spriteUrlLocal(it.stem, sh, cat) };
+    if (cat === 'base') base.push(entry);
+    else if (cat === 'costume') costumes.push(entry);
+    else if (cat === 'mega' || cat === 'gmax' || cat === 'dmax') megas.push(entry);
+    else if (cat === 'form') forms.push(entry);
+    else other.push(entry);
+  }
+  const ov = ensureSpeciesSheet();
+  $('#speciesSheetTitle').innerHTML = `<span class="num">#${String(id).padStart(4,'0')}</span> ${esc(p.name)}${sh ? ' <span class="shi">★ Shiny</span>' : ''}`;
+  const main = base[0] || forms[0] || megas[0] || costumes[0];
+  const img = $('#speciesSheetImg');
+  if (main) { img.src = main.url; img.alt = p.name; } else { img.removeAttribute('src'); }
+  const section = (title, list) => {
+    if (!list.length) return '';
+    return `<div class="species-sec"><div class="species-sec-t">${esc(title)} (${list.length})</div><div class="species-vars">${
+      list.map((e,i) => `<button type="button" class="species-var${main&&e.stem===main.stem&&i===0?' on':''}" data-stem="${esc(e.stem)}" data-url="${esc(e.url)}" data-label="${esc(e.label)}"><img src="${esc(e.url)}" alt="" loading="lazy" onerror="this.parentElement.style.opacity=.35"><span>${esc(e.label)}</span></button>`).join('')
+    }</div></div>`;
+  };
+  let html = '';
+  html += section('Base', base);
+  html += section('Forms', forms);
+  html += section('Mega / Dynamax / Gigantamax', megas);
+  html += section('Costumes', costumes);
+  if (!html) html = `<div class="species-empty">No ${sh ? 'shiny' : 'normal'} sprites listed for this Pokémon.</div>`;
+  $('#speciesSheetBody').innerHTML = html;
+  ov.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function wireSpeciesSheet() {
+  const grid = $('#grid'); if (!grid || grid._speciesSheet) return;
+  grid._speciesSheet = 1;
+  grid.addEventListener('click', e => {
+    if (typeof bulk !== 'undefined' && bulk) return; // bulk select mode
+    if (e.target.closest('input,button,label,a,.szEdit,.chk')) return;
+    const card = e.target.closest('article.card, .card');
+    if (!card || !card.dataset.id) return;
+    // don't open for background-only cards without a species
+    if (card.classList.contains('bgcard') && !card.dataset.id) return;
+    openSpeciesSheet(card.dataset.id);
+  });
+}
+
+try { wireSpeciesSheet(); document.addEventListener('pdx:dex', wireSpeciesSheet); } catch (e) { console.warn(e); }
 })();

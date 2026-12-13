@@ -3886,3 +3886,54 @@ button.genReg,
   min-width: 70px !important;
   padding: 8px 10px !important;
 }
+
+
+/* Species detail sheet */
+.species-sheet-overlay {
+  position: fixed; inset: 0; z-index: 9999;
+  background: rgba(0,0,0,.65); backdrop-filter: blur(6px);
+  display: none; align-items: center; justify-content: center;
+  padding: 16px;
+}
+.species-sheet-overlay.open { display: flex; }
+.species-sheet {
+  background: var(--panel, #1a2332);
+  border: 1px solid var(--border, #2d3a4f);
+  border-radius: 16px;
+  max-width: 720px; width: 100%; max-height: 90vh;
+  overflow-y: auto; box-shadow: 0 12px 40px rgba(0,0,0,.45);
+  color: var(--text, #e8eef7);
+}
+.species-sheet-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 12px; padding: 16px 18px 10px;
+  border-bottom: 1px solid var(--border, #2d3a4f);
+  position: sticky; top: 0; background: inherit; z-index: 1;
+}
+.species-sheet-title { font-size: 1.25rem; font-weight: 700; }
+.species-sheet-title .num { color: #8b9bb4; font-weight: 500; margin-right: 6px; font-size: 1rem; }
+.species-sheet-title .shi { color: #fbbf24; font-size: .9rem; }
+.species-sheet-x {
+  width: 36px; height: 36px; border-radius: 10px; border: none;
+  background: #243044; color: inherit; font-size: 1.3rem; cursor: pointer;
+}
+.species-sheet-x:hover { background: #ef4444; }
+.species-sheet-main { display: flex; justify-content: center; padding: 18px; }
+.species-sheet-main img { width: 160px; height: 160px; object-fit: contain; image-rendering: pixelated; }
+.species-sheet-body { padding: 0 18px 22px; }
+.species-sec { margin-top: 14px; }
+.species-sec-t {
+  font-size: .75rem; text-transform: uppercase; letter-spacing: .06em;
+  color: #8b9bb4; font-weight: 600; margin-bottom: 8px;
+}
+.species-vars {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px;
+}
+.species-var {
+  background: #243044; border: 1px solid #2d3a4f; border-radius: 12px;
+  padding: 8px 6px; text-align: center; cursor: pointer; color: inherit;
+}
+.species-var:hover, .species-var.on { border-color: #3b82f6; }
+.species-var img { width: 64px; height: 64px; object-fit: contain; display: block; margin: 0 auto 4px; image-rendering: pixelated; }
+.species-var span { font-size: .68rem; color: #8b9bb4; word-break: break-word; line-height: 1.2; }
+.species-empty { text-align: center; color: #8b9bb4; padding: 24px; }

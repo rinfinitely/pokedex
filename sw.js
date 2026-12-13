@@ -11,7 +11,7 @@
 const VERSION = '20261212nof';
 const SHELL = 'pokedex-shell-' + VERSION;
 const DATA = 'pokedex-data-' + VERSION;
-const CACHE = 'pokedex-images-20261207a';       // images survive shell updates on purpose (big, rarely change)
+const CACHE = 'pokedex-images-20261213b';       // images survive shell updates on purpose (big, rarely change)
 const IMG_MAX = 16000;                          // entries; oldest are trimmed first
 const IMG_PATH = /^\/(rinfinitely\/pokedex\/main\/(sprites|backgrounds)|Normal|Shiny|Backgrounds|normal|shiny|backgrounds|icons?)\//i;
 const DATA_PATH = /^\/(pokemon_images\.txt|background\.json|sprites\.json|lang\/[a-z-]+\.json)$/i;

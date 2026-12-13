@@ -1490,5 +1490,5 @@ try{const hh=document.querySelector('header');if(hh&&window.ResizeObserver)new R
 
 init();
 // Image cache (needs the site to be served over http/https)
-if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js?v=20261207a',{updateViaCache:'none'}).catch(()=>{})});
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js?v=20261213b',{updateViaCache:'none'}).catch(()=>{})});
 })();
