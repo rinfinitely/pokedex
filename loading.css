@@ -1,0 +1,117 @@
+/* =====================================================================================================
+   loading.css — one calm motion language for the whole site.
+   · ease-out curve, 300-480 ms, short stagger on the first screen only
+   · plays on tab / view / filter changes and first load — NOT on checkbox ticks or search typing (no flashing)
+   · sprites ease in as they arrive (soft blur-to-sharp) over a quiet pulsing placeholder
+   · everything is switched off for people who prefer reduced motion
+   ===================================================================================================== */
+:root { --ease-out: cubic-bezier(.22, .8, .24, 1); --ease-soft: cubic-bezier(.4, 0, .2, 1); }
+
+/* ---------- first-load skeleton cards (static slots in index.html) ---------- */
+#grid > .skel {
+  position: relative; overflow: hidden; display: block; height: 212px; border-radius: 14px;
+  border: 1px solid var(--line, #1e2a3a); background: var(--panel, #0e1722);
+  opacity: 0; animation: ldFade .4s var(--ease-out) forwards; animation-delay: calc(var(--k, 0) * 14ms);
+}
+#grid > .skel::before {
+  content: ''; position: absolute; left: 50%; top: 26px; width: 84px; height: 84px; margin-left: -42px; border-radius: 50%;
+  background: rgba(255,255,255,.045);
+  box-shadow: 0 112px 0 -34px rgba(255,255,255,.05), 0 140px 0 -38px rgba(127,231,255,.06);
+}
+#grid > .skel::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(105deg, transparent 38%, rgba(127,231,255,.09) 50%, transparent 62%);
+  transform: translateX(-100%); animation: ldSweep 1.7s var(--ease-soft) infinite;
+}
+#grid > .skel:nth-child(6n+2)::after { animation-delay: .1s } #grid > .skel:nth-child(6n+3)::after { animation-delay: .2s }
+#grid > .skel:nth-child(6n+4)::after { animation-delay: .3s } #grid > .skel:nth-child(6n+5)::after { animation-delay: .4s }
+#grid > .skel:nth-child(6n)::after { animation-delay: .5s }
+
+/* ---------- cards rise in (grid gets .enter for ~1 s after a tab / view / filter change) ---------- */
+#grid.enter > .card:nth-child(-n+30) { animation: ldRise .46s var(--ease-out) both }
+#grid.enter > .card:nth-child(1) { animation-delay: 0ms }
+#grid.enter > .card:nth-child(2) { animation-delay: 16ms }
+#grid.enter > .card:nth-child(3) { animation-delay: 32ms }
+#grid.enter > .card:nth-child(4) { animation-delay: 48ms }
+#grid.enter > .card:nth-child(5) { animation-delay: 64ms }
+#grid.enter > .card:nth-child(6) { animation-delay: 80ms }
+#grid.enter > .card:nth-child(7) { animation-delay: 96ms }
+#grid.enter > .card:nth-child(8) { animation-delay: 112ms }
+#grid.enter > .card:nth-child(9) { animation-delay: 128ms }
+#grid.enter > .card:nth-child(10) { animation-delay: 144ms }
+#grid.enter > .card:nth-child(11) { animation-delay: 160ms }
+#grid.enter > .card:nth-child(12) { animation-delay: 176ms }
+#grid.enter > .card:nth-child(13) { animation-delay: 192ms }
+#grid.enter > .card:nth-child(14) { animation-delay: 208ms }
+#grid.enter > .card:nth-child(15) { animation-delay: 224ms }
+#grid.enter > .card:nth-child(16) { animation-delay: 240ms }
+#grid.enter > .card:nth-child(17) { animation-delay: 256ms }
+#grid.enter > .card:nth-child(18) { animation-delay: 272ms }
+#grid.enter > .card:nth-child(19) { animation-delay: 288ms }
+#grid.enter > .card:nth-child(20) { animation-delay: 304ms }
+#grid.enter > .card:nth-child(21) { animation-delay: 320ms }
+#grid.enter > .card:nth-child(22) { animation-delay: 336ms }
+#grid.enter > .card:nth-child(23) { animation-delay: 352ms }
+#grid.enter > .card:nth-child(24) { animation-delay: 368ms }
+#grid.enter > .card:nth-child(25) { animation-delay: 384ms }
+#grid.enter > .card:nth-child(26) { animation-delay: 400ms }
+#grid.enter > .card:nth-child(27) { animation-delay: 416ms }
+#grid.enter > .card:nth-child(28) { animation-delay: 432ms }
+#grid.enter > .card:nth-child(29) { animation-delay: 448ms }
+#grid.enter > .card:nth-child(30) { animation-delay: 464ms }
+
+/* ---------- sprites: ease in when the image arrives ---------- */
+#grid .sprite > img:not(.ld) {
+  opacity: 0; scale: .92; filter: blur(5px);
+  animation: ldFailsafe 0s linear 3.5s forwards;          /* never leave a sprite invisible if its load event is missed */
+}
+#grid .sprite > img { transition: opacity .42s var(--ease-out), scale .5s var(--ease-out), filter .5s var(--ease-out); }
+#grid .sprite > img.ld { opacity: 1; scale: 1; filter: none; }
+
+/* quiet pulsing disc where a sprite is still on its way */
+#grid .card .sprite:not(.withbg):has(> img:not(.ld))::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 56%; height: 56%; translate: -50% -50%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,.07), rgba(255,255,255,.02) 70%, transparent 71%);
+  animation: ldPulse 1.5s ease-in-out infinite; pointer-events: none;
+}
+/* background-art tiles: soft panel shimmer until the art lands */
+#grid .card .sprite.withbg:has(> img.bgimg:not(.ld)) {
+  background-image: linear-gradient(105deg, transparent 36%, rgba(127,231,255,.08) 50%, transparent 64%); background-size: 220% 100%;
+  background-repeat: no-repeat; animation: ldShim 1.6s var(--ease-soft) infinite;
+}
+
+/* ---------- views, panels, modals ---------- */
+body[data-view] #communityView, body[data-view] #codesView, body[data-view] #suggestionsView, body[data-view] #socialView,
+body[data-view] #adminView, body[data-view] #tradeView, body[data-view] #dashView { animation: ldRise .4s var(--ease-out) both }
+.species-sheet-overlay.open { animation: ldFade .22s ease-out both }
+.species-sheet-overlay.open .species-sheet { animation: ldPop .34s var(--ease-out) both }
+.species-sheet-overlay.open .species-var { animation: ldRise .4s var(--ease-out) both }
+.species-sheet-overlay.open .species-var:nth-child(-n+12) { animation-delay: calc(60ms + var(--n, 0) * 0ms) }
+.species-sheet-overlay.open .species-sec:nth-child(1) .species-var { animation-delay: .06s }
+.species-sheet-overlay.open .species-sec:nth-child(2) .species-var { animation-delay: .12s }
+.species-sheet-overlay.open .species-sec:nth-child(3) .species-var { animation-delay: .18s }
+.modal, .xmodal, [role=dialog]:not(.species-sheet) { animation: ldPop .28s var(--ease-out) both }
+.xtoast, .xtoastmsg { animation: ldRise .3s var(--ease-out) both }
+
+/* progress bars glide instead of jumping */
+.bar i, .progress i, .pbar i, [class*="progress"] > i, .xpBar i { transition: width .7s var(--ease-out) }
+
+/* checkbox ticks feel responsive */
+#grid .card .chk, .species-check { transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s var(--ease-out) }
+#grid .card .own input:active + .chk { transform: scale(.88) }
+#grid .card.caught { transition: border-color .25s ease, box-shadow .25s ease }
+
+@keyframes ldFade { to { opacity: 1 } }
+@keyframes ldRise { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
+@keyframes ldPop { from { opacity: 0; transform: translateY(8px) scale(.97) } to { opacity: 1; transform: none } }
+@keyframes ldSweep { to { transform: translateX(100%) } }
+@keyframes ldShim { from { background-position: 120% 0 } to { background-position: -120% 0 } }
+@keyframes ldPulse { 0%, 100% { opacity: .45; transform: scale(.94) } 50% { opacity: 1; transform: scale(1) } }
+@keyframes ldFailsafe { to { opacity: 1; scale: 1; filter: none } }
+
+@media (prefers-reduced-motion: reduce) {
+  #grid > .skel, #grid > .skel::after, #grid.enter > .card, .species-sheet-overlay.open, .species-sheet-overlay.open *,
+  #grid .card .sprite::before, #grid .card .sprite.withbg { animation: none !important }
+  #grid > .skel { opacity: 1 }
+  #grid .sprite > img { transition: none; filter: none !important; scale: 1 !important; opacity: 1 !important }
+}
