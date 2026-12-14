@@ -88,7 +88,7 @@ function bgSplit(file){const m=/^(Location|Special)\/(.+)$/.exec(file);
   return {kind:m[1].toLowerCase(),image:m[2],name:bgBase(m[2]).replace(/\.[a-z0-9]+$/i,''),path:m[2].replace(/\.[a-z0-9]+$/i,''),nested,legacy:false}}
  const name=String(file).replace(/\.[a-z0-9]+$/i,'');return {kind:SPECIAL_BG.test(name)?'special':'location',image:bgPng(file),name,legacy:true}}
 let IMG={byId:new Map(),idx:new Map(),unrel:[]}, BGJ={}, LOAD_ERR=[];
-const STEM_RE=/^pm(\d+)((?:\.[A-Za-z0-9_']+)*?)(\.s)?\.icon\.png$/;
+const STEM_RE=/^pm(\d+)((?:\.[A-Za-z0-9_'!?]+)*?)(\.s)?\.icon\.png$/;
 const titleCase=s=>String(s).split(/[_\-\s]+/).filter(Boolean).map(w=>{
   // Keep short acronyms / roman numerals as-is (TCG, GO, XXL, IV, XY, …)
   if(/^[A-Z0-9]{2,5}$/.test(w) && /[A-Z]/.test(w)) return w;
@@ -389,7 +389,7 @@ function stats(){
  for(let i=1;i<=nMax;i++){
   const p=pokemon&&pokemon[i-1];
   if(p&&typeof isUnreleased==='function'&&!isUnreleased(p))released++;
-  else if(p&&typeof isUnreleased!=='function')released++;
+  else if(p)released++;
   const d=data[i]||data[String(i)];
   if(!d)continue;
   if(d.caught)caught++;
@@ -400,7 +400,6 @@ function stats(){
  const tp=released?caught/released*100:0;
  const el=document.querySelector('#caughtCount');
  if(el)el.textContent=caught+' / '+released;
- {const box=el&&el.closest('.stat');if(box)box.title='Registered = species marked caught. Denominator = released species.';}
  const pct=document.querySelector('#percent');if(pct)pct.textContent=tp.toFixed(1)+'%';
  const sc=document.querySelector('#shinyCount');if(sc)sc.textContent=String(shinySpecies);
  const sp=document.querySelector('#specialCount');if(sp)sp.textContent=String(special);
@@ -523,7 +522,6 @@ function bgItemsBuild(kind){const cfg=(sprites.backgrounds||{})[kind]||{},base=c
 function unrelItems(){
  const sh=isShiny(), out=[], seen=new Set();
  const isFormy=st=>/\.(f|c)[A-Za-z]|fMega|fDynamax|fGigantamax|fPrimal|ALOLA|GALAR|HISUI|PALDEA/i.test(String(st||''));
- /* Build best stem per species from the Unreleased block — prefer a non-form base art. */
  const best=new Map();
  for(const u of (IMG.unrel||[])){
   if(sh && !u.s) continue;
@@ -531,26 +529,14 @@ function unrelItems(){
   const id=+(u.id||stemId(u.stem)||0); if(!id) continue;
   const prev=best.get(id);
   if(!prev){best.set(id,u);continue}
-  const prevFormy=isFormy(prev.stem), nextFormy=isFormy(u.stem);
-  if(prevFormy && !nextFormy) best.set(id,u); // upgrade to base-like
+  if(isFormy(prev.stem) && !isFormy(u.stem)) best.set(id,u);
  }
  for(const [id,u] of best){
-  if(seen.has(id)) continue;
-  const p=pokemon[id-1]; if(!p) continue;
+  const p=pokemon[id-1]; if(!p||seen.has(id)) continue;
   seen.add(id);
-  const stem=u.stem;
-  const useSh=!!(sh && u.s);
-  const url=spriteSrc(stem, useSh);
-  const fb=spriteSrcFb(stem, useSh);
-  out.push({
-    p, form:null, stem, unrel:true,
-    entry:{
-      key:'unrel_'+(sh?'s_':'')+('pm'+id),
-      url, remote:fb[0]||'',
-      label:p.name, /* never form/mega label on the grid */
-      form:'', event:'Unreleased', stem, sprite:[]
-    }
-  });
+  const stem=u.stem, useSh=!!(sh && u.s);
+  out.push({p, form:null, stem, unrel:true,
+    entry:{ key:'unrel_'+(sh?'s_':'')+('pm'+id), url:spriteSrc(stem,useSh), remote:(spriteSrcFb(stem,useSh)[0]||''), label:p.name, form:'', event:'Unreleased', stem, sprite:[] }});
  }
  return out.sort((a,b)=>a.p.id-b.p.id);
 }
@@ -1529,5 +1515,5 @@ try{const hh=document.querySelector('header');if(hh&&window.ResizeObserver)new R
 
 init();
 // Image cache (needs the site to be served over http/https)
-if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js?v=20261214fix',{updateViaCache:'none'}).catch(()=>{})});
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js?v=20261214u',{updateViaCache:'none'}).catch(()=>{})});
 })();
