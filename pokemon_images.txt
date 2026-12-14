@@ -1412,8 +1412,8 @@ pm200.icon.png
 pm200.s.icon.png
 
 //* Unown A *//
-pm201.fA.icon.png
-pm201.fA.s.icon.png
+pm201.icon.png
+pm201.s.icon.png
 pm201.fB.icon.png
 pm201.fB.s.icon.png
 pm201.fC.icon.png
@@ -1422,8 +1422,6 @@ pm201.fD.icon.png
 pm201.fD.s.icon.png
 pm201.fE.icon.png
 pm201.fE.s.icon.png
-pm201.fExclamation_Point.icon.png
-pm201.fExclamation_Point.s.icon.png
 pm201.fF.icon.png
 pm201.fF.s.icon.png
 pm201.fG.icon.png
@@ -1448,8 +1446,6 @@ pm201.fP.icon.png
 pm201.fP.s.icon.png
 pm201.fQ.icon.png
 pm201.fQ.s.icon.png
-pm201.fQuestion_Mark.icon.png
-pm201.fQuestion_Mark.s.icon.png
 pm201.fR.icon.png
 pm201.fR.s.icon.png
 pm201.fS.icon.png
@@ -1468,6 +1464,10 @@ pm201.fY.icon.png
 pm201.fY.s.icon.png
 pm201.fZ.icon.png
 pm201.fZ.s.icon.png
+pm201.f!.icon.png
+pm201.f!.s.icon.png
+pm201.f?.icon.png
+pm201.f?.s.icon.png
 
 //* Wobbuffet *//
 pm202.icon.png
