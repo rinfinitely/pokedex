@@ -234,6 +234,9 @@ function buildBackgrounds(j){const out={location:{base:BG_DIR.location,entries:[
 (()=>{try{if(SPRITE_BASE){const o=new URL(SPRITE_BASE).origin;[['preconnect',o],['dns-prefetch',o]].forEach(([rel,href])=>{const l=document.createElement('link');l.rel=rel;l.href=href;if(rel==='preconnect')l.crossOrigin='anonymous';document.head.append(l)})}}catch{}})();
 const TOTAL=3484, KEY='goPokedexTracker.v1';
 const gens=[['Kanto',1,151],['Johto',152,251],['Hoenn',252,386],['Sinnoh',387,493],['Unova',494,649],['Kalos',650,721],['Alola',722,809],['Galar',810,898],['Hisui',899,905],['Paldea',906,1025]];
+/* Region index 1..10 for Kanto..Paldea (Galar/Hisui split). */
+function genFor(id){id=+id;for(let i=0;i<gens.length;i++)if(id>=gens[i][1]&&id<=gens[i][2])return i+1;return gens.length}
+
 
 /* GO-style region badges (images in /regions/) — replace the generation dropdown */
 const REGION_IMG={
