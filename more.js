@@ -1066,6 +1066,8 @@ function stemCatLocal(it) {
   if (f.some(t => /^GIGANTAMAX$/i.test(t))) return 'gmax';
   if (f.some(t => /^DYNAMAX$/i.test(t))) return 'dmax';
   if (it.c || f.some(t => /HAT|COSTUME|CROWN|SHIRT|VISOR|GLASSES|FASHION|CLONE|LIBRE|BELLE|ROCK|POP|PHD|CAP|SCARF/i.test(t))) return 'costume';
+  /* Alolan / Galarian / Hisuian / Paldean → regional/ folder */
+  if (f.some(t => /(ALOLA|GALAR|HISUI|PALDEA)N?/i.test(t))) return 'regional';
   if (f.length || it.g2) return 'form';
   return 'base';
 }
@@ -1078,21 +1080,49 @@ function spriteFileLocal(stem, sh) {
   }
   return stem + '.icon.png';
 }
+function speciesImgErr(img) {
+  try {
+    const a = (img.dataset.fbs || '').split('|').filter(Boolean);
+    const n = +(img.dataset.fbi || 0);
+    if (n < a.length) { img.dataset.fbi = String(n + 1); img.src = a[n]; return; }
+  } catch (e) {}
+  img.style.opacity = '.3';
+}
 function spriteUrlLocal(stem, sh, cat) {
+  /* Prefer app.js path builder (forms/costume/mega/dynamax/gigantamax/regional/unreleased). */
+  try {
+    const pdx = P();
+    if (pdx && typeof pdx.spriteSrc === 'function') return pdx.spriteSrc(stem, !!sh);
+  } catch (e) {}
   const id = +(/^pm(\d+)/.exec(stem) || [])[1] || 0;
   const gen = genOfLocal(id);
+  const mode = sh ? 'shiny' : 'normal';
+  const root = SPRITE_BASE_URL + '/' + mode + '/gen%20' + gen + '/';
   let sub = '';
   if (cat === 'costume') sub = 'costume/';
   else if (cat === 'mega') sub = 'mega/';
   else if (cat === 'gmax') sub = 'gigantamax/';
   else if (cat === 'dmax') sub = 'dynamax/';
-  else if (cat === 'form') sub = ''; // regionals often in gen root or forms/
-  const mode = sh ? 'shiny' : 'normal';
-  const file = spriteFileLocal(stem, sh);
-  const base = `${SPRITE_BASE_URL}/${mode}/gen%20${gen}/`;
-  // try primary path; browser onerror can hide missing
-  return base + sub + encodeURIComponent(file);
+  else if (cat === 'form') sub = 'forms/';
+  else if (cat === 'regional') sub = 'regional/';
+  const file = encodeURIComponent(stem + (sh ? '.s' : '') + '.icon.png');
+  return root + sub + file;
 }
+function spriteUrlFallbacks(stem, sh, cat) {
+  try {
+    const pdx = P();
+    if (pdx && typeof pdx.spriteSrcFb === 'function') return pdx.spriteSrcFb(stem, !!sh);
+  } catch (e) {}
+  const id = +(/^pm(\d+)/.exec(stem) || [])[1] || 0;
+  const gen = genOfLocal(id);
+  const mode = sh ? 'shiny' : 'normal';
+  const root = SPRITE_BASE_URL + '/' + mode + '/gen%20' + gen + '/';
+  const file = encodeURIComponent(stem + (sh ? '.s' : '') + '.icon.png');
+  return ['forms/', 'costume/', 'regional/', 'mega/', 'dynamax/', 'gigantamax/', ''].map(function (s) {
+    return root + s + file;
+  }).concat([SPRITE_BASE_URL + '/unreleased/' + mode + '/' + file]);
+}
+
 function ensureSpeciesSheet() {
   let ov = $('#speciesSheet');
   if (ov) return ov;
@@ -1142,7 +1172,7 @@ function openSpeciesSheet(id) {
     if (it.g2) continue;
     if (sh ? !it.s : !it.n) continue;
     const cat = stemCatLocal(it);
-    const entry = { stem: it.stem, label: it.label || cat, cat, url: spriteUrlLocal(it.stem, sh, cat) };
+    const entry = { stem: it.stem, label: it.label || cat, cat, url: spriteUrlLocal(it.stem, sh, cat), fbs: spriteUrlFallbacks(it.stem, sh, cat) };
     if (cat === 'base') {
       base.push(entry);
       if (!baseUrl) baseUrl = entry.url;
@@ -1150,7 +1180,7 @@ function openSpeciesSheet(id) {
       entry.key = prefix + 'cos_' + it.stem.replace(/^(pm\d+)\.c/, '$1.f');
       entry.owned = !!(d[entry.key]);
       costumes.push(entry);
-    } else if (cat === 'mega' || cat === 'gmax' || cat === 'dmax' || cat === 'form') {
+    } else if (cat === 'mega' || cat === 'gmax' || cat === 'dmax' || cat === 'form' || cat === 'regional') {
       let key;
       if (cat === 'mega') key = prefix + (sh ? 'mega' : 'mega'); // app uses mega / shiny_mega_ for forms; simple mega key for sheet
       else if (cat === 'dmax') key = prefix + 'dynamax';
@@ -1243,7 +1273,7 @@ function openSpeciesSheet(id) {
     const auraCls = e.aura === 'shadow' ? ' aura-shadow' : e.aura === 'purified' ? ' aura-purified' : '';
     const auraHtml = e.aura === 'shadow' ? '<span class="shadowaura"></span>' : e.aura === 'purified' ? '<span class="purifiedaura"></span>' : '';
     return `<div class="species-var${active ? ' on' : ''}${own ? ' owned' : ''}${auraCls}" data-stem="${esc(e.stem || e.key || '')}" data-url="${esc(e.url || '')}" data-label="${esc(e.label)}" data-aura="${esc(e.aura || '')}">
-      <div class="species-var-art">${auraHtml}<img src="${esc(e.url || '')}" alt="" loading="lazy" onerror="this.style.opacity=.3"></div>
+      <div class="species-var-art">${auraHtml}<img src="${esc(e.url || '')}" data-fbs="${esc((e.fbs || []).join('|'))}" data-fbi="0" alt="" loading="lazy" onerror="speciesImgErr(this)"></div>
       <span class="species-var-lab">${esc(e.label)}</span>
       ${hasKey ? `<label class="species-check${own ? ' on' : ''}" title="Mark owned"><input type="checkbox" data-own-key="${esc(e.key)}" ${own ? 'checked' : ''}><span class="species-check-mark">✓</span></label>` : ''}
     </div>`;

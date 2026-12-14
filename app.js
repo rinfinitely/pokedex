@@ -1249,7 +1249,7 @@ window.PDX={
  setMissingView(on){missingMode=!!on;try{document.body.classList.toggle('missing-mode',missingMode)}catch{};render()}, get missingMode(){return missingMode},
  setPokemonHeight(id,tab,metres){const d=entry(id);const k=tab==='xxl'?'xxlH':'xxsH';if(!(+metres>0)){delete d[k]}else{d[k]=Math.max(0.01,Math.min(30,+metres))}save();render()},
 
- get IMG(){return IMG},
+ get IMG(){return IMG}, spriteSrc, spriteSrcFb, stemCat, spriteDirs,
  /* Every sprite + background URL (for the offline download in offline.js). {all:true} also includes forms / costumes / megas. */
  offlineUrls(o){o=o||{};const out=new Set();
   try{for(const [,arr] of IMG.byId)for(const it of arr){if(it.g2)continue;if(!o.all&&stemCat(it)!=='base')continue;if(it.n)out.add(spriteSrc(it.stem,false));if(it.s)out.add(spriteSrc(it.stem,true))}
