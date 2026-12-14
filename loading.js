@@ -33,4 +33,13 @@
     if (s !== sig) { sig = s; enter(); }
   }).observe(grid, { childList: true });
   sweep(grid);
+
+  // tick feedback: ripple only on a real click (never when the grid re-renders)
+  grid.addEventListener('change', e => {
+    const inp = e.target; if (!inp || inp.type !== 'checkbox') return;
+    const chk = inp.parentElement && inp.parentElement.querySelector('.chk'); if (!chk) return;
+    chk.classList.remove('popping', 'off'); void chk.offsetWidth;
+    chk.classList.add('popping'); if (!inp.checked) chk.classList.add('off');
+    setTimeout(() => chk.classList.remove('popping', 'off'), 700);
+  });
 })();
