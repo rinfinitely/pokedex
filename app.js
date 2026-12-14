@@ -520,25 +520,40 @@ function bgItemsBuild(kind){const cfg=(sprites.backgrounds||{})[kind]||{},base=c
   return {p,form:null,entry:{key:(isShiny()?'shiny_':'')+'bg_'+kind+'_'+slug,url,img,remote,label:e.label||'',form:e.form||'',event:e.event||'',stem:e.stem||'',sprite:Array.isArray(e.sprite)?e.sprite:[]}}}).filter(Boolean)}
 /* Unreleased tabs: one card per sprite in the "Unreleased" block of pokemon_images.txt (the Shiny version shows the same list with shiny art).
    Ownership is saved per Pokémon under unrel_<stem> / unrel_s_<stem> (kept out of the registered / shiny / special counters). */
-function unrelItems(){const sh=isShiny(),out=[],seen=new Set();
+function unrelItems(){
+ const sh=isShiny(), out=[], seen=new Set();
+ const isFormy=st=>/\.(f|c)[A-Za-z]|fMega|fDynamax|fGigantamax|fPrimal|ALOLA|GALAR|HISUI|PALDEA/i.test(String(st||''));
+ /* Build best stem per species from the Unreleased block — prefer a non-form base art. */
+ const best=new Map();
  for(const u of (IMG.unrel||[])){
   if(sh && !u.s) continue;
   if(!sh && !u.n && !u.s) continue;
-  const id=u.id||stemId(u.stem); if(!id||seen.has(id)) continue;
+  const id=+(u.id||stemId(u.stem)||0); if(!id) continue;
+  const prev=best.get(id);
+  if(!prev){best.set(id,u);continue}
+  const prevFormy=isFormy(prev.stem), nextFormy=isFormy(u.stem);
+  if(prevFormy && !nextFormy) best.set(id,u); // upgrade to base-like
+ }
+ for(const [id,u] of best){
+  if(seen.has(id)) continue;
   const p=pokemon[id-1]; if(!p) continue;
   seen.add(id);
-  const allFor=(IMG.unrel||[]).filter(x=>(x.id||stemId(x.stem))===id && (sh?x.s:x.n||x.s));
-  const base=allFor.find(x=>!/\.(f|c)[A-Za-z]/.test(x.stem))||allFor[0]||u;
-  const stem=base.stem;
-  const useSh=sh && base.s;
+  const stem=u.stem;
+  const useSh=!!(sh && u.s);
   const url=spriteSrc(stem, useSh);
   const fb=spriteSrcFb(stem, useSh);
   out.push({
     p, form:null, stem, unrel:true,
-    entry:{ key:'unrel_'+(sh?'s_':'')+('pm'+id), url, remote:fb[0]||'', label:p.name, form:'', event:'Unreleased', stem, sprite:[] }
+    entry:{
+      key:'unrel_'+(sh?'s_':'')+('pm'+id),
+      url, remote:fb[0]||'',
+      label:p.name, /* never form/mega label on the grid */
+      form:'', event:'Unreleased', stem, sprite:[]
+    }
   });
  }
- return out.sort((a,b)=>a.p.id-b.p.id)}
+ return out.sort((a,b)=>a.p.id-b.p.id);
+}
 
 function expand(list){if(baseTab()==='costume')return costumeItems();if(baseTab()==='unreleased')return unrelItems();if(isBgTab())return bgItems(baseTab()).map((it,i)=>[it,i]).sort((a,b)=>((a[0].p?a[0].p.id:1e9)-(b[0].p?b[0].p.id:1e9))||a[1]-b[1]).map(x=>x[0]);if(baseTab()==='national'&&IMG.idx.size)return nationalItems(list);
 if(baseTab()==='regional'&&IMG.idx.size)return regionalItems(list);
