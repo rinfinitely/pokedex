@@ -4112,3 +4112,149 @@ button.genReg,
 }
 /* hide old status-only row if any leftover */
 .species-status-row { display: none !important; }
+
+
+/* Dock: single icon, no double-stack */
+.goDockBtn .goDockIco { display: flex; align-items: center; justify-content: center; height: 22px; }
+.goDockBtn .goDockIco .tico,
+.goDockBtn .goDockIco .tico.emo { width: 20px; height: 20px; font-size: 18px; line-height: 1; }
+.goDockBtn .goDockIco .tico + .tico { display: none !important; }
+.goDockBtn .goDockLab { font-size: 11px; line-height: 1.1; }
+#mTrackTabs .goDockBtn.mtrackbtn { gap: 4px !important; }
+
+/* Hide recent search chips */
+#recentSearches, .recentSearches { display: none !important; }
+
+/* Species sheet: larger, smooth sprites (not pixelated) */
+.species-sheet-main img {
+  width: 220px !important;
+  height: 220px !important;
+  object-fit: contain !important;
+  image-rendering: auto !important;
+  image-rendering: high-quality !important;
+  -ms-interpolation-mode: bicubic;
+  transition: opacity .18s ease, transform .18s ease, filter .18s ease;
+}
+.species-sheet-main img.species-img-out {
+  opacity: 0;
+  transform: scale(.92);
+  filter: blur(2px);
+}
+.species-sheet-main img.species-img-in {
+  opacity: 1;
+  transform: scale(1);
+  filter: none;
+}
+.species-var-art {
+  width: 96px !important;
+  height: 96px !important;
+}
+.species-var-art img {
+  width: 88px !important;
+  height: 88px !important;
+  object-fit: contain !important;
+  image-rendering: auto !important;
+  image-rendering: high-quality !important;
+}
+.species-vars {
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)) !important;
+  gap: 12px !important;
+}
+.species-var {
+  padding: 12px 8px 10px !important;
+  border-radius: 14px !important;
+}
+
+/* Owned checkbox = green circular check (match grid cards) */
+.species-check {
+  position: absolute !important;
+  top: 8px !important;
+  right: 8px !important;
+  width: 26px !important;
+  height: 26px !important;
+  border-radius: 999px !important;
+  background: rgba(15, 23, 35, .55) !important;
+  border: 2px solid rgba(255,255,255,.22) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  z-index: 3 !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,.25);
+}
+.species-check input {
+  position: absolute !important;
+  inset: 0 !important;
+  opacity: 0 !important;
+  margin: 0 !important;
+  cursor: pointer !important;
+}
+.species-check-mark {
+  font-size: 14px;
+  font-weight: 800;
+  color: transparent;
+  line-height: 1;
+  pointer-events: none;
+}
+.species-check.on,
+.species-check:has(input:checked) {
+  background: #22c55e !important;
+  border-color: #16a34a !important;
+}
+.species-check.on .species-check-mark,
+.species-check:has(input:checked) .species-check-mark {
+  color: #fff !important;
+}
+.species-check i { display: none !important; }
+
+/* Region progress counts — black text for readability on light banners */
+.gen-region .count,
+.gen-region .gen-count,
+.region-card .count,
+.regionCard .nums,
+.gencard .count,
+[data-region] .count,
+.paint-gen .n,
+.genRegions .count,
+.region-progress,
+.region-progress span,
+.gen-region-count,
+.regionTile .meta,
+.regionTile b,
+.region-strip .nums,
+.region-strip .count,
+.regionBanner .count {
+  color: #000 !important;
+}
+/* common patterns in this codebase */
+.genRegions b, .genRegions strong,
+.region-card b, .region-card strong {
+  color: #000 !important;
+}
+
+/* Force region count numbers black */
+.genRegCount,
+span.genRegCount,
+.genReg .genRegCount,
+.genRegFrame .genRegCount {
+  color: #000 !important;
+  -webkit-text-fill-color: #000 !important;
+  text-shadow: none !important;
+  display: block !important;
+  font-weight: 800 !important;
+}
+
+/* Region banner counts — always black */
+#genRegions .genRegCount,
+.genRegFrame > .genRegCount,
+button.genReg .genRegCount {
+  color: #000 !important;
+  -webkit-text-fill-color: #000 !important;
+  mix-blend-mode: normal !important;
+  opacity: 1 !important;
+  background: rgba(255,255,255,.72) !important;
+  border-radius: 6px !important;
+  padding: 2px 6px !important;
+  font-weight: 800 !important;
+  text-shadow: none !important;
+}

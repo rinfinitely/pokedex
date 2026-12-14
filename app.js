@@ -383,96 +383,36 @@ function tabTotals(tabs){let tot=0,own=0;const per={};const keep=active;try{if(p
   let all=_ttLists.get(t);
   if(!all){all=expand(pokemon).filter(it=>{if(it.bgOnly||it.unrel)return true;if(isUnreleased(it.p)||!inTab(it.p,entry(it.p.id)))return false;if(isShiny()){const stem=it.stem||(it.entry&&it.entry.stem)||baseStem(it.p.id);if(!IMG.idx.get(realStem(stem))?.s)return false}if(fv==='forms')return!!it.form;if(fv==='base')return (()=>{if(it.vt||it.form)return false;const k=String((it.entry&&it.entry.key)||'');if(k&&k!=='caught'&&k!=='shiny')return false;const st=(it.stem||(it.entry&&it.entry.stem)||'');if(/\.(f|c)[A-Za-z]|fMega|fDynamax|fGigantamax|fPrimal|ALOLA|GALAR|HISUI|PALDEA/i.test(st))return false;return true})();return true});_ttLists.set(t,all)}
   const o=all.filter(it=>getOwn(it,key,mk)).length;per[t]={tot:all.length,own:o};tot+=all.length;own+=o}}}catch{}finally{active=keep}return {tot,own,per}}
-function stats(){let caught=0,shiny=0,special=0;for(let i=1;i<=1025;i++){const d=data[i]||data[String(i)];if(!d)continue;if(d.caught)caught++;shiny+=shinyCount(d);const extras=specialExtras(d);special+=extras;caught+=extras}
-{const vb=validBgKeys();for(const k in (data.bgs||{}))if(data.bgs[k]&&(!vb||vb.has(k.replace(/^shiny_/,'')))){special++;caught++;if(k.startsWith('shiny_'))shiny++}}
-const tt=tabTotals(TOT_TABS),tp=tt.tot?tt.own/tt.tot*100:0;
-document.querySelector('#caughtCount').textContent=`${tt.own} / ${tt.tot}`;
-{const nm=t=>{const sh=t.startsWith('shiny');const b=sh?t.slice(6):t;const base=b===''?'Standard':b==='caught'?'Standard':b==='location'?'Location Background':b==='special'?'Special Background':(VARIANT_NAMES[b]||b);return (sh?'Shiny ':'')+base};const el=document.querySelector('#caughtCount'),box=el&&el.closest('.stat');if(box&&tt.per)box.title='Max = every card on every Track tab (released only):\n'+Object.keys(tt.per).map(t=>nm(t)+': '+tt.per[t].own+' / '+tt.per[t].tot).join('\n')}document.querySelector('#percent').textContent=tp.toFixed(1)+'%';document.querySelector('#shinyCount').textContent=shiny;document.querySelector('#specialCount').textContent=special;
-document.querySelector('#caughtBar').style.width=tp+'%';document.querySelector('#percentBar').style.width=tp+'%';document.querySelector('#shinyBar').style.width=(shiny/TOTAL*100)+'%';document.querySelector('#specialBar').style.width=Math.min(100,special/(TOTAL*3)*100)+'%'}
-function slug(s){return s.toLowerCase().replace(/♀/g,'-f').replace(/♂/g,'-m').replace(/[.'’:]/g,'').replace(/[^a-z0-9-]+/g,'-').replace(/^-|-$/g,'')}
-function genFor(id){id=+id;const i=gens.findIndex(g=>id>=g[1]&&id<=g[2]);return i<0?gens.length:i+1}
-const DB_FORMS=['deoxys','wormadam','giratina','shaymin','basculin','darmanitan','tornadus','thundurus','landorus','enamorus','keldeo','meloetta','meowstic','aegislash','pumpkaboo','gourgeist','zygarde','oricorio','lycanroc','wishiwashi','minior','mimikyu','toxtricity','eiscue','indeedee','morpeko','urshifu','maushold','squawkabilly','palafin','tatsugiri','dudunsparce','oinkologne','basculegion'];
-function dbName(p){let n=p.name.toLowerCase();for(const f of DB_FORMS)if(n.startsWith(f+'-'))return f;return n}
-const DEFAULT_SPRITES={"_help":"Image names come from pokemon_images.txt and backgrounds from background.json (both next to index.html); the images live in the GitHub repo (sprites/normal, sprites/shiny, backgrounds/location, backgrounds/special). This file only keeps the Mega/Costume lists and variant settings.","variants":{"normal":{"url":""},"shiny":{"url":""},"costume":{"url":""},"mega":{"url":""},"gigantamax":{"url":""},"lucky":{"url":"","background":"https://files.catbox.moe/d4baso.png"},"xxl":{"url":""},"xxs":{"url":""}},"fallbacks":[],"overrides":{},"has":{"mega":["venusaur","charizard","blastoise","beedrill","pidgeot","raichu","alakazam","slowbro","gengar","kangaskhan","pinsir","gyarados","aerodactyl","mewtwo","ampharos","steelix","scizor","heracross","skarmory","houndoom","tyranitar","sceptile","blaziken","swampert","gardevoir","sableye","mawile","aggron","medicham","manectric","sharpedo","camerupt","altaria","banette","absol","glalie","salamence","metagross","latias","latios","rayquaza","lopunny","garchomp","lucario","abomasnow","gallade","audino","diancie","victreebel","dragonite","malamar","falinks","starmie","chesnaught","delphox","greninja","staraptor","chandelure"],"gigantamax":["venusaur","charizard","blastoise","butterfree","meowth","machamp","gengar","kingler","lapras","snorlax","garbodor","rillaboom","cinderace","inteleon","toxtricity","grimmsnarl","pikachu"],"costume":["abomasnow","absol","aegislash","aerodactyl","aggron","alakazam","altaria","ampharos","arcanine","arceus","articuno","audino","avalugg","banette","basculin","beartic","beedrill","bewear","blastoise","blaziken","blissey","blitzle","braviary","bulbasaur","buneary","burmy","butterfree","camerupt","castform","chansey","charizard","charjabug","charmander","charmeleon","cherrim","chimchar","cinccino","cinderace","corsola","cottonee","croagunk","cubchoo","cubone","darmanitan","dartrix","darumaka","decidueye","dedenne","deerling","delibird","deoxys","dialga","diancie","diglett","ditto","dragonite","drifblim","dubwool","dudunsparce","dugtrio","dusclops","dusknoir","duskull","eevee","electabuzz","electivire","electrode","elekid","enamorus","espeon","eternatus","exeggutor","falinks","farfetchd","flabebe","flareon","floette","floragato","florges","flygon","froakie","frogadier","furfrou","gallade","garbodor","garchomp","gardevoir","gastrodon","genesect","gengar","geodude","gimmighoul","giratina","glaceon","glalie","golduck","golem","goodra","gourgeist","graveler","greninja","grimer","groudon","growlithe","gyarados","happiny","heracross","ho-oh","hoopa","hoothoot","houndoom","indeedee","inteleon","ivysaur","jigglypuff","jolteon","kangaskhan","keldeo","kingler","kirlia","kyogre","kyurem","landorus","lapras","latias","latios","leafeon","lilligant","linoone","lopunny","lucario","lugia","lycanroc","machamp","malamar","manectric","marowak","maushold","mawile","medicham","meloetta","meowstic","meowth","metagross","mewtwo","mimikyu","minccino","moltres","morpeko","mr-mime","muk","necrozma","nidoking","nidoqueen","nidorino","ninetales","noctowl","oinkologne","oricorio","palkia","persian","pichu","pidgeot","pikachu","pinsir","piplup","ponyta","psyduck","pumpkaboo","pyroar","quagsire","qwilfish","raichu","rapidash","raticate","rattata","rayquaza","rillaboom","rockruff","rotom","rowlet","sableye","salamence","samurott","sandshrew","sandslash","sawsbuck","sceptile","scizor","sharpedo","shaymin","shellos","shinx","slaking","slakoth","sliggoo","slowbro","slowking","slowpoke","smoochum","sneasel","snorlax","spheal","spinda","squirtle","stantler","steelix","stunfisk","sudowoodo","swampert","sylveon","tatsugiri","tauros","thundurus","togekiss","togepi","togetic","tornadus","toxicroak","toxtricity","turtwig","typhlosion","tyranitar","umbreon","unown","urshifu","vaporeon","venusaur","victreebel","vigoroth","vikavolt","vivillon","voltorb","vulpix","wartortle","weezing","whimsicott","wigglytuff","wishiwashi","wobbuffet","wooloo","wooper","wormadam","wurmple","yamask","zacian","zamazenta","zapdos","zigzagoon","zoroark","zorua","zygarde"]},"megaForms":{"charizard":["mega-x","mega-y"],"mewtwo":["mega-x","mega-y"],"raichu":["mega-x","mega-y"],"garchomp":["mega","mega-z"],"lucario":["mega","mega-z"],"absol":["mega","mega-z"]}};
-let sprites=DEFAULT_SPRITES;
-const variantOf={shiny:'shiny',lucky:'lucky',mega:'mega',dynamax:'dynamax',gigantamax:'gigantamax',xxl:'xxl',xxs:'xxs',costume:'costume'};
-let spChanged=false;
-function useEmbedded(){const E=window.__GO_DATA||{};try{if(E.images){const m=parseImages(E.images);if(m.idx.size)IMG=m}if(E.background!=null)BGJ=typeof E.background==='string'?JSON.parse(E.background):E.background;sprites.backgrounds=buildBackgrounds(BGJ);goIdx=null;_cat=null}catch{}}
-async function loadSprites(){sprites=cloneSprites(DEFAULT_SPRITES);for(const v of Object.values(sprites.variants||{}))if(v&&v.url)v.url='';
- try{const r=await fetch('/sprites.json',{cache:'force-cache'});if(r.ok){const j=await r.json();if(j){if(j.has)sprites.has=j.has;if(j.megaForms)sprites.megaForms=j.megaForms}}}catch{}
- LOAD_ERR=[];
- const EMB=window.__GO_DATA||{};
- const grab=async(f,fn,emb)=>{let why='';try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);let r;try{r=await fetch(f,{cache:'no-cache',signal:ac.signal})}finally{clearTimeout(tm)}if(r.ok){await fn(await r.text());return}why='HTTP '+r.status}catch(e){why=String(e.message||e)}
-  if(emb!=null){try{await fn(emb);return}catch{}}LOAD_ERR.push(f+' ('+why+')')};
- await Promise.all([grab('/pokemon_images.txt',async s=>{const m=parseImages(s);if(!m.idx.size)throw Error('empty');if(String(s).trim()!==String(EMB.images||'').trim()){IMG=m;HAS_DMAX_IMG=null;spChanged=true}},EMB.images),grab('/background.json',async s=>{const j=JSON.parse(s);if(JSON.stringify(j)!==JSON.stringify(EMB.background)){BGJ=j;spChanged=true}},EMB.background==null?null:JSON.stringify(EMB.background))]);
- if(spChanged){sprites.backgrounds=buildBackgrounds(BGJ);goIdx=null;_cat=null}return spChanged}
-let HAS_DMAX_IMG=null;
-function inTab(p,d){
- const b=baseTab();if(b==='national')return true;
- if(b==='regional'){const sh=isShiny();return (IMG.byId.get(p.id)||[]).some(it=>(sh?it.s:it.n)&&isRegionalStem(it))}
- if(!['mega','dynamax','gigantamax','costume'].includes(b))return true;
- const h=sprites.has||{},n=dbName(p),ov=(sprites.overrides||{}),own=ov[n]||ov[p.id]||{};
- const inList=IMG.idx.size&&b==='dynamax'?(()=>{if(HAS_DMAX_IMG===null){HAS_DMAX_IMG=false;for(const k of IMG.idx.keys())if(/\.fDynamax$/i.test(k)){HAS_DMAX_IMG=true;break}}if(!HAS_DMAX_IMG)return !isUnreleased(p);const x=(IMG.byId.get(p.id)||[]).find(it=>stemCat(it)==='dmax');return !!x&&(isShiny()?x.s:x.n)})():IMG.idx.size&&b==='mega'?megaStems(p.id,isShiny()).length>0:IMG.idx.size&&b==='gigantamax'?(IMG.byId.get(p.id)||[]).some(x=>stemCat(x)==='gmax'&&(isShiny()?x.s:x.n)):IMG.idx.size&&b==='costume'?(IMG.byId.get(p.id)||[]).some(x=>stemCat(x)==='costume'&&(isShiny()?x.s:x.n)):(h[b]||[]).includes(n);
- if(b==='costume')return true;
- return inList}
-function megaN(d){return Object.keys(d).filter(k=>k.startsWith('mega_')&&d[k]).length}
-const isBgTab=()=>baseTab()==='location'||baseTab()==='special';
-const isListTab=()=>isBgTab()||['costume','national','regional','unreleased','form'].includes(baseTab());
-/* Costumes tab: one card per costume image in pokemon_images.txt (same idea as the background tabs: every entry has its own checkbox).
-   Normal tab = costumes with a normal image, Shiny tab = costumes with a shiny image. Ownership is stored per Pokémon under cos_<stem> / shiny_cos_<stem>.
-   Pokémon that already have a hand-made costume checklist (or the old single 'owned' tick) keep their old card too, so no saved data is hidden. */
-function costumeItems(){const sh=isShiny(),out=[];
- for(const it of IMG.idx.values()){if(stemCat(it)!=='costume'||(sh?!it.s:!it.n))continue;const p=pokemon[it.id-1];if(!p)continue;
-  out.push({p,form:null,entry:{key:(sh?'shiny_':'')+'cos_'+it.stem.replace(/^(pm\d+)\.c/,'$1.f'),url:'',remote:'',label:it.label||'Costume',form:'',event:'',stem:it.stem,sprite:[]}})}
- const lk=(sh?'shiny_':'')+'costumeOwned';
- for(const p of pokemon){const d=data[p.id];if(d&&((d.costumes||[]).length||d[lk]))out.push({p,form:null})}
- return out.sort((a,b)=>a.p.id-b.p.id||(a.entry?1:0)-(b.entry?1:0)||(a.entry&&b.entry?(a.entry.stem<b.entry.stem?-1:a.entry.stem>b.entry.stem?1:0):0))}
-/* National Dex tab: ONE card for EVERY image in pokemon_images.txt - base, regional/alternate forms, female variants, Megas/Primals, Dynamax, Gigantamax and every costume. It replaces the old Standard / Mega / Dynamax / Gigantamax / Costume / Shadow / Purified / Lucky / Regional tabs.
-   The first card of each species is the same card the Standard tab shows (same 'caught'/'shiny' key). Megas, Dynamax/Gigantamax and costumes reuse the keys of their old
-   tabs, so ticking a card here ticks it there too. Every other form gets its own nd_<stem> key (shared with the Regional tab). */
-const NAT_RANK={base:0,form:1,mega:2,dmax:3,gmax:4,costume:5};
-const REG_TOKEN=/(ALOLA|GALAR|HISUI|PALDEA)N?/i;
-const isRegionalStem=it=>stemCat(it)==='form'&&(it.f||[]).some(t=>REG_TOKEN.test(t));
-function standardStem(p,sh){const all=IMG.byId.get(p.id)||[];
- const baseIt=all.find(it=>stemCat(it)==='base'&&!it.g2&&(sh?it.s:it.n))||all.find(it=>stemCat(it)==='base'&&(sh?it.s:it.n));
- if(baseIt)return baseIt.stem;
- const def=formStems(p.id,sh).find(it=>(it.f||[]).some(t=>DEFAULT_FORM_RE.test(String(t).replace(/^F/,'')))||DEFAULT_FORM_RE.test(String(it.label||'').replace(/ /g,'_')));
- return def?def.stem:baseStem(p.id)}
-function natKey(it,sh,cnt){const P=sh?'shiny_':'',c=stemCat(it);
- if(c==='mega')return cnt.mega===1?P+'mega':P+'mega_'+megaFormOf(it);
- if(c==='dmax'&&cnt.dmax===1)return P+'dynamax';
- if(c==='gmax'&&cnt.gmax===1)return P+'gigantamax';
- if(c==='costume')return P+'cos_'+it.stem.replace(/^(pm\d+)\.c/,'$1.f');
- return P+'nd_'+it.stem}
-/* Shadow / Purified / Lucky: separate cards right after each species' main card (same sprite, with the aura / badge the old tabs used).
-   They keep the old per-species shadow / purified / lucky save keys, so nothing you ticked before is lost. */
-const VCARDS=[['shadow','Shadow'],['purified','Purified'],['lucky','Lucky']];
-const natItem=(p,it,key,label)=>({p,form:null,stem:it.stem,entry:{key,url:'',remote:'',label,form:'',event:'',stem:it.stem,sprite:[]}});
-function nationalItems(list){const sh=isShiny(),out=[];
- /* National Dex shows ONE card per species (base form only).
-    Shadow / Purified / Mega / Dynamax / Gigantamax / Costumes / alternate forms are tracked in the species detail sheet. */
- for(const p of list){const std=standardStem(p,sh);
-  out.push({p,form:null,stem:std,entry:{key:sh?'shiny':'caught',url:'',remote:'',label:'',form:'',event:'',stem:std,sprite:[]}});
+function stats(){
+ /* Species-level counts for the header (not every form/costume card on every tab). */
+ let caught=0,shinySpecies=0,special=0,released=0,shinyTot=0;
+ const nMax=(pokemon&&pokemon.length)?pokemon.length:1025;
+ for(let i=1;i<=nMax;i++){
+  const p=pokemon&&pokemon[i-1];
+  if(p&&!isUnreleased(p))released++;
+  else if(!p)continue;
+  else if(p&&isUnreleased(p)){/* skip unreleased from denominator */}
+  const d=data[i]||data[String(i)];
+  if(!d)continue;
+  if(d.caught)caught++;
+  if(d.shiny||shinyCount(d)>0)shinySpecies++;
+  shinyTot+=shinyCount(d);
+  special+=specialExtras(d);
  }
- return out}
-/* Regional tab: Alolan / Galarian / Hisuian / Paldean forms (same nd_<stem> keys as the National Dex). */
-function regionalItems(list){const sh=isShiny(),out=[];
- for(const p of list)for(const it of (IMG.byId.get(p.id)||[]).filter(x=>(sh?x.s:x.n)&&isRegionalStem(x)).sort((a,b)=>a.stem<b.stem?-1:a.stem>b.stem?1:0))out.push(natItem(p,it,(sh?'shiny_':'')+'nd_'+it.stem,it.label||'Regional'));
- return out}
-/* Forms tab: every alternate form in the GO assets (Unown letters, Oricorio styles, Deoxys, …), nd_<stem> keys like the National Dex. */
-function formItems(list){const sh=isShiny(),out=[];
- for(const p of list)for(const it of formStems(p.id,sh))out.push(natItem(p,it,(sh?'shiny_':'')+'nd_'+it.stem,it.label||'Form'));
- return out}
-function ik(it,key,mk){
- if(it.entry)return it.entry.key;
- if(!it.form)return key;
- /* Mega tab: historical mega_ / shiny_mega_ keys. Standard/Shiny form cards: form_ / shiny_form_. */
- if(baseTab()==='mega')return mk+it.form;
- if(active==='shiny'||active==='caught'){
-  const prefix=active==='shiny'||isShiny()?'shiny_form_':'form_';
-  return prefix+String(it.form).toLowerCase().replace(/[^a-z0-9]+/g,'_');
- }
- return key;  // variant tabs should not carry form keys
+ /* Fallback if isUnreleased not ready yet */
+ if(!released)released=nMax;
+ const tp=released?caught/released*100:0;
+ const el=document.querySelector('#caughtCount');
+ if(el)el.textContent=caught+' / '+released;
+ {const box=el&&el.closest('.stat');
+  if(box)box.title='Registered species = base form checked as caught.\nReleased species in GO (denominator).\nShiny registered = species with at least one shiny mark.\nSpecial = shadow/purified/mega/costumes/etc. marks.';}
+ const pct=document.querySelector('#percent'); if(pct)pct.textContent=tp.toFixed(1)+'%';
+ const sc=document.querySelector('#shinyCount'); if(sc)sc.textContent=String(shinySpecies);
+ const sp=document.querySelector('#specialCount'); if(sp)sp.textContent=String(special);
+ const cb=document.querySelector('#caughtBar'); if(cb)cb.style.width=tp+'%';
+ const pb=document.querySelector('#percentBar'); if(pb)pb.style.width=tp+'%';
+ const sb=document.querySelector('#shinyBar'); if(sb)sb.style.width=(released?Math.min(100,shinySpecies/released*100):0)+'%';
+ const xb=document.querySelector('#specialBar'); if(xb)xb.style.width=Math.min(100,special/Math.max(1,released*3)*100)+'%';
 }
 function bgOwn(k){return !!(data.bgs&&data.bgs[k])}
 function setBgOwn(k,v){(data.bgs=data.bgs||{})[k]=v}
@@ -499,22 +439,28 @@ function bgItemsBuild(kind){const cfg=(sprites.backgrounds||{})[kind]||{},base=c
   return {p,form:null,entry:{key:(isShiny()?'shiny_':'')+'bg_'+kind+'_'+slug,url,img,remote,label:e.label||'',form:e.form||'',event:e.event||'',stem:e.stem||'',sprite:Array.isArray(e.sprite)?e.sprite:[]}}}).filter(Boolean)}
 /* Unreleased tabs: one card per sprite in the "Unreleased" block of pokemon_images.txt (the Shiny version shows the same list with shiny art).
    Ownership is saved per Pokémon under unrel_<stem> / unrel_s_<stem> (kept out of the registered / shiny / special counters). */
-function unrelItems(){const sh=isShiny(),out=[];
+function unrelItems(){const sh=isShiny(),out=[],seen=new Set();
+ /* One card per species on Unreleased — forms/megas/costumes are tracked in the species sheet, not as separate locked grid cards. */
  for(const u of (IMG.unrel||[])){
   if(sh && !u.s) continue;
-  if(!sh && !u.n && !u.s) continue; /* need at least one art */
-  /* Prefer matching art; fall back so a normal-only entry still shows on shiny tab as placeholder skip */
+  if(!sh && !u.n && !u.s) continue;
   if(sh && !u.s) continue;
-  const p=pokemon[(u.id||stemId(u.stem))-1]; if(!p) continue;
-  const stem=u.stem;
-  const url=spriteSrc(stem, sh && u.s);
-  const fb=spriteSrcFb(stem, sh && u.s);
+  const id=u.id||stemId(u.stem); if(!id||seen.has(id)) continue;
+  const p=pokemon[id-1]; if(!p) continue;
+  seen.add(id);
+  /* Prefer a base stem for this species if present in the unrel list */
+  const allFor= (IMG.unrel||[]).filter(x=>(x.id||stemId(x.stem))===id && (sh?x.s:x.n||x.s));
+  const base=allFor.find(x=>!/\.(f|c)[A-Za-z]/.test(x.stem))||allFor[0]||u;
+  const stem=base.stem;
+  const useSh=sh && base.s;
+  const url=spriteSrc(stem, useSh);
+  const fb=spriteSrcFb(stem, useSh);
   out.push({
     p, form:null, stem, unrel:true,
-    entry:{ key:'unrel_'+(sh?'s_':'')+stem, url, remote:fb[0]||'', label:u.label||p.name, form:'', event:'Unreleased', stem, sprite:[] }
+    entry:{ key:'unrel_'+(sh?'s_':'')+('pm'+id), url, remote:fb[0]||'', label:p.name, form:'', event:'Unreleased', stem, sprite:[] }
   });
  }
- return out.sort((a,b)=>a.p.id-b.p.id||(a.stem<b.stem?-1:a.stem>b.stem?1:0))}
+ return out.sort((a,b)=>a.p.id-b.p.id)}
 function expand(list){if(baseTab()==='costume')return costumeItems();if(baseTab()==='unreleased')return unrelItems();if(isBgTab())return bgItems(baseTab()).map((it,i)=>[it,i]).sort((a,b)=>((a[0].p?a[0].p.id:1e9)-(b[0].p?b[0].p.id:1e9))||a[1]-b[1]).map(x=>x[0]);if(baseTab()==='national'&&IMG.idx.size)return nationalItems(list);
 if(baseTab()==='regional'&&IMG.idx.size)return regionalItems(list);
 if(baseTab()==='form'&&IMG.idx.size)return formItems(list);

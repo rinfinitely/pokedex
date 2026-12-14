@@ -128,8 +128,9 @@ function rebuildTrackTabs() {
   box.className = 'goDockTabs';
   box.setAttribute('role', 'tablist');
   box.setAttribute('aria-label', 'Pokédex filters');
+  /* One icon + one text label only (avoid double icons from stacked icon spans). */
   box.innerHTML = GO_DOCK.map(([k, n]) =>
-    `<button type="button" role="tab" data-track="${k}" class="goDockBtn mtrackbtn"><span class="goDockIco">${trackIco(k === 'shiny' ? '' : k, k === 'shiny')}</span><span class="goDockLab">${esc(n)}</span></button>`
+    `<button type="button" role="tab" data-track="${k}" class="goDockBtn mtrackbtn" title="${esc(n)}"><span class="goDockIco" aria-hidden="true">${trackIco(k === 'shiny' ? '' : k, false)}</span><span class="goDockLab">${esc(n)}</span></button>`
   ).join('');
 }
 
@@ -159,15 +160,8 @@ function buildPanel() {
     </div>`;
     bar.append(panel);
   } else {
-    // Refresh icons on the static shell once TAB_ICO is available
-    try {
-      $$('#mTrackTabs .mtrackbtn').forEach(b => {
-        const k = b.dataset.track;
-        const span = b.querySelector('span:not(.tico)');
-        const label = span ? span.textContent : k;
-        b.innerHTML = trackIco(k, false) + '<span>' + esc(label) + '</span>';
-      });
-    } catch {}
+    // Keep single-icon dock from rebuildTrackTabs — do not re-wrap icons.
+    try { rebuildTrackTabs(); } catch {}
   }
   const vb = $('#viewbar');
   if (vb && !$('#mCountdown')) { const c = document.createElement('div'); c.id = 'mCountdown'; c.hidden = true; vb.after(c); }
@@ -1218,22 +1212,29 @@ function openSpeciesSheet(id) {
 
   const setMainPreview = (e) => {
     if (!img) return;
-    if (e.url) img.src = e.url;
-    if (mainWrap) {
-      mainWrap.classList.remove('hasaura', 'aura-shadow', 'aura-purified');
-      mainWrap.querySelectorAll('.shadowaura,.purifiedaura,.luckyaura').forEach(n => n.remove());
-      if (e.aura === 'shadow') {
-        mainWrap.classList.add('hasaura', 'aura-shadow');
-        const a = document.createElement('span');
-        a.className = 'shadowaura';
-        mainWrap.insertBefore(a, img);
-      } else if (e.aura === 'purified') {
-        mainWrap.classList.add('hasaura', 'aura-purified');
-        const a = document.createElement('span');
-        a.className = 'purifiedaura';
-        mainWrap.insertBefore(a, img);
+    const apply = () => {
+      if (e.url) img.src = e.url;
+      if (mainWrap) {
+        mainWrap.classList.remove('hasaura', 'aura-shadow', 'aura-purified');
+        mainWrap.querySelectorAll('.shadowaura,.purifiedaura,.luckyaura').forEach(n => n.remove());
+        if (e.aura === 'shadow') {
+          mainWrap.classList.add('hasaura', 'aura-shadow');
+          const a = document.createElement('span');
+          a.className = 'shadowaura';
+          mainWrap.insertBefore(a, img);
+        } else if (e.aura === 'purified') {
+          mainWrap.classList.add('hasaura', 'aura-purified');
+          const a = document.createElement('span');
+          a.className = 'purifiedaura';
+          mainWrap.insertBefore(a, img);
+        }
       }
-    }
+      img.classList.remove('species-img-out');
+      img.classList.add('species-img-in');
+    };
+    img.classList.remove('species-img-in');
+    img.classList.add('species-img-out');
+    setTimeout(apply, 140);
   };
 
   const varBtn = (e, active) => {
@@ -1244,7 +1245,7 @@ function openSpeciesSheet(id) {
     return `<div class="species-var${active ? ' on' : ''}${own ? ' owned' : ''}${auraCls}" data-stem="${esc(e.stem || e.key || '')}" data-url="${esc(e.url || '')}" data-label="${esc(e.label)}" data-aura="${esc(e.aura || '')}">
       <div class="species-var-art">${auraHtml}<img src="${esc(e.url || '')}" alt="" loading="lazy" onerror="this.style.opacity=.3"></div>
       <span class="species-var-lab">${esc(e.label)}</span>
-      ${hasKey ? `<label class="species-check" title="Mark owned"><input type="checkbox" data-own-key="${esc(e.key)}" ${own ? 'checked' : ''}><i></i></label>` : ''}
+      ${hasKey ? `<label class="species-check${own ? ' on' : ''}" title="Mark owned"><input type="checkbox" data-own-key="${esc(e.key)}" ${own ? 'checked' : ''}><span class="species-check-mark">✓</span></label>` : ''}
     </div>`;
   };
 
@@ -1290,6 +1291,8 @@ function openSpeciesSheet(id) {
       if (pdx.setData) pdx.setData(data);
       const wrap = inp.closest('.species-var');
       if (wrap) wrap.classList.toggle('owned', inp.checked);
+      const lab = inp.closest('.species-check');
+      if (lab) lab.classList.toggle('on', inp.checked);
     });
   });
 

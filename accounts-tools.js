@@ -13,47 +13,20 @@ const store = {
   save(k, v) { store.set(k, JSON.stringify(v)); }
 };
 
-/* ========== Recent searches ========== */
-function recentSearches() { return store.json(SEARCH_KEY, []); }
-function pushSearch(q) {
-  q = String(q || '').trim();
-  if (q.length < 2) return;
-  let r = recentSearches().filter(x => x.toLowerCase() !== q.toLowerCase());
-  r.unshift(q);
-  store.save(SEARCH_KEY, r.slice(0, 12));
-  paintRecent();
-}
+/* ========== Recent searches (disabled) ========== */
+function recentSearches() { return []; }
+function pushSearch() {}
 function paintRecent() {
-  const search = $('#search');
-  if (!search) return;
-  let bar = $('#recentSearches');
-  if (!bar) {
-    bar = document.createElement('div');
-    bar.id = 'recentSearches';
-    bar.className = 'recentSearches';
-    search.parentNode && search.parentNode.appendChild(bar);
-  }
-  const r = recentSearches();
-  bar.innerHTML = r.length
-    ? r.map(q => `<button type="button" class="qfChip" data-q="${esc(q)}">${esc(q)}</button>`).join('')
-    : '';
-  bar.onclick = e => {
-    const b = e.target.closest('[data-q]');
-    if (!b) return;
-    search.value = b.dataset.q;
-    search.dispatchEvent(new Event('input', { bubbles: true }));
-  };
+  try {
+    localStorage.removeItem(SEARCH_KEY);
+    const bar = document.getElementById('recentSearches');
+    if (bar) bar.remove();
+    document.querySelectorAll('.qfChip,.recentSearches').forEach(n => n.remove());
+  } catch {}
 }
 function bindSearch() {
-  const search = $('#search');
-  if (!search || search.dataset.recentBound) return;
-  search.dataset.recentBound = '1';
-  let t = 0;
-  search.addEventListener('change', () => pushSearch(search.value));
-  search.addEventListener('keydown', e => {
-    if (e.key === 'Enter') pushSearch(search.value);
-  });
   paintRecent();
+  // do not bind pushSearch — recent search chips removed
 }
 
 /* ========== Compact chat ========== */
@@ -95,4 +68,15 @@ const mo = new MutationObserver(() => {
   ensureCompactBtn();
 });
 mo.observe(document.documentElement, { childList: true, subtree: true });
+})();
+
+
+/* recent search chips disabled */
+(function(){
+  try {
+    const kill = () => { const b = document.getElementById('recentSearches'); if (b) b.remove(); };
+    kill();
+    document.addEventListener('DOMContentLoaded', kill);
+    setInterval(kill, 2000);
+  } catch {}
 })();
