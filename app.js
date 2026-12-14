@@ -464,6 +464,52 @@ function unrelItems(){const sh=isShiny(),out=[],seen=new Set();
   });
  }
  return out.sort((a,b)=>a.p.id-b.p.id)}
+
+function inTab(p,d){
+ const b=baseTab();if(b==='national')return true;
+ if(b==='regional'){const sh=isShiny();return (IMG.byId.get(p.id)||[]).some(it=>(sh?it.s:it.n)&&isRegionalStem(it))}
+ if(!['mega','dynamax','gigantamax','costume'].includes(b))return true;
+ const h=sprites.has||{},n=dbName(p),ov=(sprites.overrides||{}),own=ov[n]||ov[p.id]||{};
+ const inList=IMG.idx.size&&b==='dynamax'?(()=>{if(typeof HAS_DMAX_IMG!=='undefined'&&HAS_DMAX_IMG===null){HAS_DMAX_IMG=false;for(const k of IMG.idx.keys())if(/\.fDynamax$/i.test(k)){HAS_DMAX_IMG=true;break}}if(typeof HAS_DMAX_IMG!=='undefined'&&!HAS_DMAX_IMG)return !isUnreleased(p);const x=(IMG.byId.get(p.id)||[]).find(it=>stemCat(it)==='dmax');return !!x&&(isShiny()?x.s:x.n)})():IMG.idx.size&&b==='mega'?megaStems(p.id,isShiny()).length>0:IMG.idx.size&&b==='gigantamax'?(IMG.byId.get(p.id)||[]).some(x=>stemCat(x)==='gmax'&&(isShiny()?x.s:x.n)):IMG.idx.size&&b==='costume'?(IMG.byId.get(p.id)||[]).some(x=>stemCat(x)==='costume'&&(isShiny()?x.s:x.n)):(h[b]||[]).includes(n);
+ if(b==='costume')return true;
+ return inList}
+function megaN(d){return Object.keys(d).filter(k=>k.startsWith('mega_')&&d[k]).length}
+const isBgTab=()=>baseTab()==='location'||baseTab()==='special';
+const isListTab=()=>isBgTab()||['costume','national','regional','unreleased','form'].includes(baseTab());
+
+function standardStem(p,sh){const all=IMG.byId.get(p.id)||[];
+ const baseIt=all.find(it=>stemCat(it)==='base'&&!it.g2&&(sh?it.s:it.n))||all.find(it=>stemCat(it)==='base'&&(sh?it.s:it.n));
+ if(baseIt)return baseIt.stem;
+ const def=formStems(p.id,sh).find(it=>(it.f||[]).some(t=>DEFAULT_FORM_RE.test(String(t).replace(/^F/,'')))||DEFAULT_FORM_RE.test(String(it.label||'').replace(/ /g,'_')));
+ return def?def.stem:baseStem(p.id)}
+function regionalItems(list){const sh=isShiny(),out=[];
+ for(const p of list)for(const it of (IMG.byId.get(p.id)||[]).filter(x=>(sh?x.s:x.n)&&isRegionalStem(x)).sort((a,b)=>a.stem<b.stem?-1:a.stem>b.stem?1:0))out.push(natItem(p,it,(sh?'shiny_':'')+'nd_'+it.stem,it.label||'Regional'));
+ return out}
+function formItems(list){const sh=isShiny(),out=[];
+ for(const p of list)for(const it of formStems(p.id,sh))out.push(natItem(p,it,(sh?'shiny_':'')+'nd_'+it.stem,it.label||'Form'));
+ return out}
+function costumeItems(){const sh=isShiny(),out=[];
+ for(const it of IMG.idx.values()){if(stemCat(it)!=='costume'||(sh?!it.s:!it.n))continue;const p=pokemon[it.id-1];if(!p)continue;
+  out.push({p,form:null,entry:{key:(sh?'shiny_':'')+'cos_'+it.stem.replace(/^(pm\d+)\.c/,'$1.f'),url:'',remote:'',label:it.label||'Costume',form:'',event:'',stem:it.stem,sprite:[]}})}
+ const lk=(sh?'shiny_':'')+'costumeOwned';
+ for(const p of pokemon){const d=data[p.id];if(d&&((d.costumes||[]).length||d[lk]))out.push({p,form:null})}
+ return out.sort((a,b)=>a.p.id-b.p.id||(a.entry?1:0)-(b.entry?1:0)||(a.entry&&b.entry?(a.entry.stem<b.entry.stem?-1:a.entry.stem>b.entry.stem?1:0):0))}
+function natKey(it,sh,cnt){const P=sh?'shiny_':'',c=stemCat(it);
+ if(c==='mega')return cnt.mega===1?P+'mega':P+'mega_'+megaFormOf(it);
+ if(c==='dmax'&&cnt.dmax===1)return P+'dynamax';
+ if(c==='gmax'&&cnt.gmax===1)return P+'gigantamax';
+ if(c==='costume')return P+'cos_'+it.stem.replace(/^(pm\d+)\.c/,'$1.f');
+ return P+'nd_'+it.stem}
+function nationalItems(list){const sh=isShiny(),out=[];
+ /* National Dex shows ONE card per species (base form only). */
+ for(const p of list){const std=(typeof standardStem==='function')?standardStem(p,sh):(typeof baseStem==='function'?baseStem(p.id):('pm'+p.id));
+  out.push({p,form:null,stem:std,entry:{key:sh?'shiny':'caught',url:'',remote:'',label:'',form:'',event:'',stem:std,sprite:[]}});
+ }
+ return out}
+
+const REG_TOKEN=/(ALOLA|GALAR|HISUI|PALDEA)N?/i;
+const isRegionalStem=it=>stemCat(it)==='form'&&(it.f||[]).some(t=>REG_TOKEN.test(t));
+const NAT_RANK={base:0,form:1,mega:2,dmax:3,gmax:4,costume:5};
 function expand(list){if(baseTab()==='costume')return costumeItems();if(baseTab()==='unreleased')return unrelItems();if(isBgTab())return bgItems(baseTab()).map((it,i)=>[it,i]).sort((a,b)=>((a[0].p?a[0].p.id:1e9)-(b[0].p?b[0].p.id:1e9))||a[1]-b[1]).map(x=>x[0]);if(baseTab()==='national'&&IMG.idx.size)return nationalItems(list);
 if(baseTab()==='regional'&&IMG.idx.size)return regionalItems(list);
 if(baseTab()==='form'&&IMG.idx.size)return formItems(list);
