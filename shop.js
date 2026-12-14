@@ -89,11 +89,25 @@ async function load() {
   if (uid) { fxCache.set(uid, equipped.name_effect || null); store.set('pdx.equipped', JSON.stringify(equipped)); applyMine(equipped); }
 }
 
-/* ---------- modal ---------- */
-function close() {
-  if (back) { back.remove(); back = null; }
-  if (previewing) { previewing = null; applyMine(equipped); }
-}
+/* ---------- shop page (its own tab) ---------- */
+/* Shown when the database can't be reached (shop backend not switched on): same items, preview only. */
+const FALLBACK = [
+  ['name_effect', 'fx_ember', 'Ember', 'A warm, glowing orange name.'],
+  ['name_effect', 'fx_aurora', 'Aurora', 'Green-and-violet northern-lights glow.'],
+  ['name_effect', 'fx_shimmer', 'Gold shimmer', 'A shiny gold sweep across your name.'],
+  ['name_effect', 'fx_rainbow', 'Rainbow', 'An animated rainbow name.'],
+  ['frame', 'fr_gold', 'Golden frame', 'A gold border around your Pokédex cards.'],
+  ['frame', 'fr_holo', 'Holo frame', 'Shifting holographic card borders.'],
+  ['frame', 'fr_sakura', 'Sakura frame', 'Soft cherry-blossom pink borders.'],
+  ['skin', 'sk_oled', 'OLED black', 'True black for OLED screens.'],
+  ['skin', 'sk_sunset', 'Sunset', 'Warm dusk colours across the whole site.'],
+  ['skin', 'sk_forest', 'Forest', 'Deep greens, easy on the eyes.'],
+  ['skin', 'sk_ice', 'Glacier', 'Cool icy blues.'],
+].map(([kind, id, name, description], i) => ({ kind, id, name, description, price_cents: null, currency: 'usd', sort: i }));
+let offline = false, wired = false;
+
+function endPreview() { if (previewing) { previewing = null; applyMine(equipped); } }
+function close() { endPreview(); }
 function previewHtml(it) {
   if (it.kind === 'name_effect') return `<div class="shPrev"><span class="shName ${esc(it.id)}">Trainer</span></div>`;
   if (it.kind === 'frame') return `<div class="shPrev"><div class="shCard pframe-${esc(it.id)}"></div></div>`;
@@ -101,23 +115,32 @@ function previewHtml(it) {
   return `<div class="shPrev"><div class="shSwatch" style="background:linear-gradient(135deg,${a},${b})"></div></div>`;
 }
 function render() {
+  const host = $('#shBody'); if (!host) return;
   const signed = !!(me() && sb());
   const items = catalog.filter(i => i.kind === tab);
-  $('#shBody', back).innerHTML = `
-    <div class="shTabs">${KINDS.map(([k, l]) => `<button type="button" class="xbtn ${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>
-    ${signed ? '' : `<div class="muted shNote">${T('Sign in to buy or equip cosmetics.')}</div>`}
+  const eqNames = KINDS.map(([k, l]) => {
+    const id = equipped[SLOT_TO_COL[k]]; const it = id && catalog.find(x => x.id === id);
+    return it ? `<span class="shTag on" style="position:static">${esc(it.name)}</span>` : '';
+  }).join('');
+  host.innerHTML = `
+    <div class="shTabs">${KINDS.map(([k, l]) => `<button type="button" class="xbtn ${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}
+      ${previewing ? `<button type="button" class="xbtn" data-a="endprev" style="margin-inline-start:auto">${T('Stop previewing')}</button>` : ''}</div>
+    ${offline ? `<div class="shNote shBanner">${T('Checkout isn’t switched on yet — you can still try everything on. Items will be buyable as soon as the shop opens.')}</div>`
+      : !signed ? `<div class="shNote shBanner">${T('Sign in to buy or equip cosmetics.')}</div>` : (eqNames ? `<div class="shNote muted">${T('Equipped')}: ${eqNames}</div>` : '')}
     <div class="shGrid">${items.map(it => {
-      const has = owned.has(it.id) || it.price_cents === 0;
-      const on = equipped[SLOT_TO_COL[it.kind]] === it.id;
-      return `<div class="shItem ${on ? 'on' : ''}" data-id="${esc(it.id)}" data-kind="${esc(it.kind)}">
+      const has = !offline && (owned.has(it.id) || it.price_cents === 0);
+      const on = !offline && equipped[SLOT_TO_COL[it.kind]] === it.id;
+      const trying = previewing && previewing.id === it.id;
+      const actions = offline
+        ? `<button class="xbtn" disabled>${T('Coming soon')}</button>`
+        : !signed ? ''
+        : has ? (on ? `<button class="xbtn on" data-a="unequip">${T('Unequip')}</button>` : `<button class="xbtn primary" data-a="equip">${T('Equip')}</button>`)
+            + (owned.has(it.id) ? `<span class="shTag">${T('Owned')}</span>` : '')
+        : `<button class="xbtn primary" data-a="buy">${T('Buy')} · ${money(it.price_cents, it.currency)}</button><button class="xbtn" data-a="gift" title="${esc(T('Gift to a friend'))}">🎁</button>`;
+      return `<div class="shItem ${on ? 'on' : ''} ${trying ? 'trying' : ''}" data-id="${esc(it.id)}" data-kind="${esc(it.kind)}">
         ${previewHtml(it)}
         <b>${esc(it.name)}</b><small class="muted">${esc(it.description)}</small>
-        <div class="shAct">${
-          !signed ? ''
-          : has ? (on ? `<button class="xbtn on" data-a="unequip">${T('Unequip')}</button>` : `<button class="xbtn primary" data-a="equip">${T('Equip')}</button>`)
-              + (owned.has(it.id) ? `<span class="shTag">${T('Owned')}</span>` : '')
-          : `<button class="xbtn primary" data-a="buy">${T('Buy')} · ${money(it.price_cents, it.currency)}</button><button class="xbtn" data-a="gift" title="${esc(T('Gift to a friend'))}">🎁</button>`
-        }${it.kind !== 'name_effect' ? `<button class="xbtn" data-a="try">👁</button>` : ''}</div>
+        <div class="shAct">${actions}<button class="xbtn" data-a="try" title="${esc(T('Try it on'))}">👁 ${T('Try')}</button></div>
         ${on ? `<span class="shTag on">${T('Equipped')}</span>` : ''}
       </div>`;
     }).join('') || '<div class="empty small">—</div>'}</div>
@@ -125,18 +148,21 @@ function render() {
   if (window.PDX_I18N) window.PDX_I18N.set(window.PDX_I18N.lang, { silent: true });
 }
 
-async function open() {
-  close();
-  back = document.createElement('div');
-  back.className = 'cmpModal';
-  back.innerHTML = `<div class="cmpSheet panel shSheet" role="dialog" aria-modal="true"><div class="xhead"><div><b>🛍️ Cosmetics shop</b></div>
-    <button type="button" class="xbtn" data-close>Close</button></div><div id="shBody"><div class="empty small">Loading…</div></div></div>`;
-  document.body.appendChild(back);
-  back.addEventListener('click', onClick);
-  try { await load(); render(); }
-  catch (e) {
-    $('#shBody', back).innerHTML = `<div class="empty small">${T('The shop isn’t switched on yet.')}</div>`;
+async function mount() {
+  const v = $('#shopView'); if (!v) return;
+  if (!$('#shBody', v)) {
+    v.innerHTML = `<div class="panel shPage"><div class="xhead"><div><b class="shTitle">🛍️ ${T('Shop')}</b>
+      <div class="muted">${T('Name effects, card frames and site skins to make your tracker yours.')}</div></div></div><div id="shBody"><div class="empty small">${T('Loading…')}</div></div></div>`;
   }
+  if (!wired) { wired = true; v.addEventListener('click', onClick); }
+  try { await load(); offline = false; }
+  catch { offline = true; catalog = FALLBACK; owned = new Set(); equipped = {}; }
+  render();
+}
+
+function open() {
+  const b = document.querySelector('#viewbar [data-view="shop"]');
+  if (b) b.click(); else { document.body.dataset.view = 'shop'; mount(); }
 }
 
 async function call(fn, body) {
@@ -150,10 +176,10 @@ async function call(fn, body) {
 }
 
 async function onClick(e) {
-  if (e.target === back || e.target.closest('[data-close]')) return close();
   const tb = e.target.closest('[data-tab]');
   if (tb) { tab = tb.dataset.tab; if (previewing) { previewing = null; applyMine(equipped); } return render(); }
   const btn = e.target.closest('[data-a]'); if (!btn) return;
+  if (btn.dataset.a === 'endprev') { endPreview(); return render(); }
   const card = btn.closest('.shItem'), id = card.dataset.id, kind = card.dataset.kind, a = btn.dataset.a;
   try {
     if (a === 'equip' || a === 'unequip') {
@@ -164,7 +190,7 @@ async function onClick(e) {
       previewing = { id, kind };
       const mock = Object.assign({}, equipped, { [SLOT_TO_COL[kind]]: id });
       applyMine(mock);
-      toast('👁 ' + (catalog.find(i => i.id === id) || {}).name);
+      toast('👁 ' + (catalog.find(i => i.id === id) || {}).name); render();
     } else if (a === 'buy' || a === 'gift') {
       let gift = null;
       if (a === 'gift') {
@@ -195,15 +221,6 @@ async function afterCheckout() {
 }
 
 /* ---------- boot ---------- */
-function ensureNav() {
-  if ($('#shopNavBtn')) return;
-  const tools = document.querySelector('#viewbar .viewtools') || $('#viewbar');
-  if (!tools) return;
-  const b = document.createElement('button');
-  b.type = 'button'; b.id = 'shopNavBtn'; b.className = 'viewbtn'; b.title = 'Cosmetics shop'; b.textContent = '🛍️';
-  b.onclick = open;
-  tools.insertBefore(b, tools.firstChild);
-}
 window.PDX_SHOP = { open, paintNames };
 
 /* instant look from the last saved loadout, then confirm with the database once signed in */
@@ -217,8 +234,12 @@ const wait = setInterval(async () => {
     afterCheckout();
   } else if (waitN > 40) { clearInterval(wait); if (!me()) { store.del('pdx.equipped'); applyMine(null); } }
 }, 500);
-let t0; new MutationObserver(() => { clearTimeout(t0); t0 = setTimeout(() => { ensureNav(); paintNames(); }, 250); })
+let t0; new MutationObserver(() => { clearTimeout(t0); t0 = setTimeout(() => { paintNames(); }, 250); })
   .observe(document.documentElement, { childList: true, subtree: true });
-document.addEventListener('DOMContentLoaded', ensureNav);
-setTimeout(ensureNav, 1200);
+let lastV = null;
+new MutationObserver(() => {
+  const v = document.body.dataset.view; if (v === lastV) return; const was = lastV; lastV = v;
+  if (v === 'shop') mount(); else if (was === 'shop') endPreview();
+}).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
+if (document.body.dataset.view === 'shop') setTimeout(mount, 300);
 })();

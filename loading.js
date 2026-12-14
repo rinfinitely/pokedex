@@ -34,6 +34,21 @@
   }).observe(grid, { childList: true });
   sweep(grid);
 
+  // slim progress line: sweeps on tab / view changes, creeps during first load until the page is ready
+  const bar = document.createElement('div'); bar.id = 'ldBar'; document.body.appendChild(bar);
+  const setBar = c => { bar.className = c; };
+  const sweepBar = () => { setBar(''); void bar.offsetWidth; setBar('run'); };
+  if (document.readyState !== 'complete') {
+    setBar('hold');
+    const fin = () => { setBar('done'); };
+    window.addEventListener('load', () => setTimeout(fin, 250), { once: true });
+    setTimeout(fin, 9000);
+  }
+  document.addEventListener('pdx:tab', () => { if (!bar.classList.contains('hold')) sweepBar(); });
+  let lastView = document.body.dataset.view;
+  new MutationObserver(() => { const v = document.body.dataset.view; if (v !== lastView) { lastView = v; if (!bar.classList.contains('hold')) sweepBar(); } })
+    .observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
+
   // tick feedback: ripple only on a real click (never when the grid re-renders)
   grid.addEventListener('change', e => {
     const inp = e.target; if (!inp || inp.type !== 'checkbox') return;

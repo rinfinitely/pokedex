@@ -1264,9 +1264,9 @@ window.PDX={
  tMatch, tName, tText, esc, setView, tile:mTile, bindTileErrors,
  summary(){const q=s=>(document.querySelector(s)||{}).textContent||'';const m=/^(\d+)\s*\/\s*(\d+)/.exec(q('#caughtCount'))||[];return {caught:+m[1]||0,total:+m[2]||TOTAL,pct:parseFloat(q('#percent'))||0,shiny:+q('#shinyCount')||0,special:+q('#specialCount')||0}}
 };
-const VIEW_PATH={dex:'/dex',dashboard:'/dashboard',matches:'/matches',list:'/list-generator',community:'/community',codes:'/codes',suggestions:'/suggestions',social:'/social',badges:'/badges',insights:'/insights',admin:'/admin'};
-const PATH_VIEW={'/':'dex','/dex':'dex','/pokedex':'dex','/trade':'dashboard','/dashboard':'dashboard','/matches':'matches','/list':'list','/list-generator':'list','/community':'community','/codes':'codes','/suggestions':'suggestions','/social':'social','/badges':'badges','/insights':'insights','/admin':'admin'};
-const VIEW_TITLE={dex:'Pokédex',dashboard:'Dashboard',matches:'Matches',list:'List Generator',community:'Community',codes:'Friend codes',suggestions:'Suggestions',social:'Social',badges:'Badges',insights:'Insights',admin:'Admin'};
+const VIEW_PATH={dex:'/dex',dashboard:'/dashboard',matches:'/matches',list:'/list-generator',community:'/community',codes:'/codes',suggestions:'/suggestions',social:'/social',badges:'/badges',shop:'/shop',insights:'/insights',admin:'/admin'};
+const PATH_VIEW={'/':'dex','/dex':'dex','/pokedex':'dex','/trade':'dashboard','/dashboard':'dashboard','/matches':'matches','/list':'list','/list-generator':'list','/community':'community','/codes':'codes','/suggestions':'suggestions','/social':'social','/badges':'badges','/shop':'shop','/insights':'insights','/admin':'admin'};
+const VIEW_TITLE={dex:'Pokédex',dashboard:'Dashboard',matches:'Matches',list:'List Generator',community:'Community',codes:'Friend codes',suggestions:'Suggestions',social:'Social',badges:'Badges',shop:'Shop',insights:'Insights',admin:'Admin'};
 const curPath=()=>(location.pathname||'/').replace(/\/+$/,'')||'/';
 /* mode: undefined = push a history entry, 'replace' = replace it, 'pop'/'keep' = leave the URL alone */
 function setView(v,mode){if(v==='trade')v='dashboard';if(v==='admin'&&window.PDX_AUTH_READY&&!(window.PDX_USER&&(window.PDX_USER.is_admin||window.PDX_USER.is_mod)))v='dex';view=v;if(v==='dex')fadeNext=false;document.body.dataset.view=v;document.querySelectorAll('#viewbar [data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));

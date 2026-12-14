@@ -34,6 +34,13 @@
 .shTag{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
 .shTag.on{position:absolute;top:10px;right:10px;color:var(--cyan);border-color:var(--cyan)}
 .shFoot{font-size:12px;margin-top:16px}
+body[data-view=shop] #shopView{display:block}
+body[data-view=shop] .dexonly{display:none!important}
+.shTitle{font-size:20px}
+.shBanner{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel2,#182434);color:var(--muted)}
+.shItem{transition:transform .2s cubic-bezier(.22,.8,.24,1),border-color .2s ease,box-shadow .2s ease}
+.shItem:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.3)}
+.shItem.trying{border-color:var(--gold,#fbbf24)}
 
 /* name effects (applied to chat names + profile names; ids come from public.cosmetics) */
 .fx_ember{color:#ffb25a!important;text-shadow:0 0 8px #ff6a0099,0 0 18px #ff4d0055}
