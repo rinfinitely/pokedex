@@ -1154,7 +1154,10 @@ function ensureSpeciesSheet() {
 }
 function closeSpeciesSheet() {
   const ov = $('#speciesSheet');
-  if (ov) { ov.classList.remove('open'); document.body.style.overflow = ''; }
+  if (ov) {
+    ov.classList.remove('open'); document.body.style.overflow = '';
+    if (ov._dirty) { ov._dirty = false; const pdx = P(); if (pdx && pdx.renderNow) requestAnimationFrame(() => pdx.renderNow()); }
+  }
 }
 function openSpeciesSheet(id) {
   const pdx = P(); if (!pdx) return;
@@ -1318,7 +1321,9 @@ function openSpeciesSheet(id) {
       ent[key] = !!inp.checked;
       // keep plain keys in sync for non-shiny
       if (!sh && (key === 'shadow' || key === 'purified')) ent[key] = !!inp.checked;
-      if (pdx.setData) pdx.setData(data);
+      /* quiet save: persist + recount, but don't rebuild the grid behind the open sheet (that made the cards flash) */
+      if (pdx.setData) pdx.setData(data, true);
+      ov._dirty = true;
       const wrap = inp.closest('.species-var');
       if (wrap) wrap.classList.toggle('owned', inp.checked);
       const lab = inp.closest('.species-check');

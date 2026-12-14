@@ -19,8 +19,8 @@ const regionGenOf=it=>{for(const t of [...((it&&it.f)||[]),...(it&&it.c?[it.c]:[
    names (pm25.cEthans_Hat, pm25.cLyra_S_Hat). realStem() matches the two, ignoring case and punctuation (exact c/f type first, then either).
    It is ONLY used to find the picture and to check a shiny image exists; the card's saved-checkmark key keeps the original name, so nobody loses progress. */
 let _rsFor=null,_rsStrict=null,_rsLoose=null;
-function rsKey(stem,loose){const m=/^pm(\d+)((?:\.[A-Za-z0-9_'-]+)*)$/.exec(String(stem));if(!m)return null;const toks=m[2].split('.').filter(Boolean),g2=toks.includes('g2');
- return m[1]+'|'+toks.filter(t=>t!=='g2').map(t=>(loose?'':t[0].toLowerCase())+t.slice(1).toLowerCase().replace(/[^a-z0-9]/g,'')).join('.')+(g2?'|g2':'')}
+function rsKey(stem,loose){const m=/^pm(\d+)((?:\.[A-Za-z0-9_'!?-]+)*)$/.exec(String(stem));if(!m)return null;const toks=m[2].split('.').filter(Boolean),g2=toks.includes('g2');
+ return m[1]+'|'+toks.filter(t=>t!=='g2').map(t=>(loose?'':t[0].toLowerCase())+t.slice(1).toLowerCase().replace(/!/g,'excl').replace(/\?/g,'ques').replace(/[^a-z0-9]/g,'')).join('.')+(g2?'|g2':'')}
 function realStem(stem){
  if(!stem||IMG.idx.has(stem))return stem;
  if(_rsFor!==IMG.idx){_rsFor=IMG.idx;_rsStrict=new Map();_rsLoose=new Map();const dS=new Set(),dL=new Set();
@@ -144,7 +144,7 @@ function bgLabel(name,kind){
  if(cut<0||!rest.length||BG_SMALL.has(rest[0].toLowerCase())||rest.every(x=>/^\d+$/.test(x)))return join(w);   // "Festival of Colors" is one name, no comma
  return join(w.slice(0,cut+1))+', '+rest.map((x,i)=>cap(x,i+1)).join(' ');
 }
-function parseStem(stem){const m=/^pm(\d+)((?:\.[A-Za-z0-9_']+)*)$/.exec(stem)||[0,0,''];const it={id:+m[1],stem,f:[],c:'',g2:false,n:false,s:false};for(const t of m[2].split('.').filter(Boolean)){if(t==='g2')it.g2=true;else if(t[0]==='f')it.f.push(t.slice(1));else if(t[0]==='c')it.c=t.slice(1)}it.label=[...it.f.map(x=>titleCase(x.replace(/_?NOEVOLVE/,''))),it.c?titleCase(it.c.replace(/_?NOEVOLVE/,'')):'',it.g2?'Female':''].filter(Boolean).join(' ');return it}
+function parseStem(stem){const m=/^pm(\d+)((?:\.[A-Za-z0-9_'!?]+)*)$/.exec(stem)||[0,0,''];const it={id:+m[1],stem,f:[],c:'',g2:false,n:false,s:false};for(const t of m[2].split('.').filter(Boolean)){if(t==='g2')it.g2=true;else if(t[0]==='f')it.f.push(t.slice(1));else if(t[0]==='c')it.c=t.slice(1)}it.label=[...it.f.map(x=>titleCase(x.replace(/_?NOEVOLVE/,''))),it.c?titleCase(it.c.replace(/_?NOEVOLVE/,'')):'',it.g2?'Female':''].filter(Boolean).join(' ');return it}
 function parseImages(txt){const byId=new Map(),idx=new Map(),unrel=[];let inUnrel=false;
  for(const raw of String(txt).split(/\r?\n/)){const line=raw.trim(),hd=/^\/\/\*\s*(.+?)\s*\*\/\/$/.exec(line);if(hd){inUnrel=/^unreleased$/i.test(hd[1]);continue}
   const m=STEM_RE.exec(line);if(!m)continue;const stem='pm'+m[1]+m[2];
@@ -1258,7 +1258,8 @@ window.PDX={
  setTab(t){{const sh=t==='shiny'||t.startsWith('shiny_'),b=t==='shiny'?'caught':sh?t.slice(6):t;if(!['national','xxl','xxs','location','special','unreleased','lucky','dynamax','gigantamax','mega','shadow','purified','perfect','nundo','costume','form'].includes(b))t=(sh?'shiny_':'')+'national'}
   active=t;selBg=null;fadeNext=false;{const bb=baseTab();document.body.classList.toggle('size-tab',bb==='xxl'||bb==='xxs')}render();document.dispatchEvent(new Event('pdx:tab'))},
  get data(){return data}, get trade(){return trade}, get pokemon(){return pokemon}, TOTAL,
- setData(d){data=(d&&typeof d==='object')?d:{};try{localStorage.setItem(KEY,JSON.stringify(data))}catch{}stats();render()},
+ setData(d,quiet){data=(d&&typeof d==='object')?d:{};try{localStorage.setItem(KEY,JSON.stringify(data))}catch{}stats();if(!quiet)render()},
+ renderNow(){render()},
  setTrade(t){trade={want:cleanItems(t&&t.want),offer:cleanItems(t&&t.offer,true)};try{localStorage.setItem(TKEY,JSON.stringify(trade))}catch{}renderTrade()},
  tMatch, tName, tText, esc, setView, tile:mTile, bindTileErrors,
  summary(){const q=s=>(document.querySelector(s)||{}).textContent||'';const m=/^(\d+)\s*\/\s*(\d+)/.exec(q('#caughtCount'))||[];return {caught:+m[1]||0,total:+m[2]||TOTAL,pct:parseFloat(q('#percent'))||0,shiny:+q('#shinyCount')||0,special:+q('#specialCount')||0}}
