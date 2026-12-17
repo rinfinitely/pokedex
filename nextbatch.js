@@ -134,6 +134,7 @@ function entryData(id) {
   const p = P(); if (!p) return null;
   return p.data[id] || p.data[String(id)] || null;
 }
+function shAv(id) { const p = window.PDX; return !p || !p.shadowAvail || p.shadowAvail(+id); }
 function cardMatchesFilter(card, mode) {
   if (!mode) return true;
   const id = card.dataset.id || card.dataset.num || card.getAttribute('data-dex');
@@ -146,10 +147,10 @@ function cardMatchesFilter(card, mode) {
   const lucky = !!(d && d.lucky);
   switch (mode) {
     case 'missing_shiny': return caught && !shiny;
-    case 'missing_shadow': return shiny && !shadow;
+    case 'missing_shadow': return shiny && !shadow && shAv(id);
     case 'shadow_not_purified': return shadow && !purified;
     case 'not_lucky': return caught && !lucky;
-    case 'needed_shadow': return !shadow;
+    case 'needed_shadow': return !shadow && shAv(id);
     case 'forms': return /form|alolan|galarian|hisuian|paldean|\(/i.test(name);
     case 'costumes': return /hat|costume|outfit|style|fashion|cap/i.test(name) || !!(d && (d.costumeOwned || (d.costumes || []).length));
     case 'backgrounds': return card.classList.contains('bgd') || card.classList.contains('bgtile') || card.classList.contains('bgcard');

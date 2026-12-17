@@ -1305,12 +1305,14 @@ function setView(v,mode){if(v==='trade')v='dashboard';if(v==='admin'&&window.PDX
  render()}
 window.addEventListener('popstate',()=>{const p=curPath();if(/^\/u\//.test(p)||/^\/clan\//.test(p))return;const v=PATH_VIEW[p];if(v&&v!==view)setView(v,'pop')});
 (()=>{
- const fillSel=(sel,any)=>{sel.innerHTML=(any?[['any','Any version']]:[]).concat(tVariants).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')};
+ const fillSel=(sel,any,noShadow)=>{const cur=sel.value;sel.innerHTML=(any?[['any','Any version']]:[]).concat(tVariants).filter(([k])=>!(noShadow&&(k==='shadow'||k==='purified'))).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');if(cur&&[...sel.options].some(o=>o.value===cur))sel.value=cur};
  document.querySelectorAll('.tadd').forEach(f=>{fillSel(f.querySelector('.tvar'),f.dataset.list==='want');
-  f.addEventListener('input',e=>{if(e.target.classList.contains('tpoke'))e.target.setCustomValidity('')});
+  const syncVar=()=>{const p=findPoke(f.querySelector('.tpoke').value);fillSel(f.querySelector('.tvar'),f.dataset.list==='want',!!(p&&!shadowAvail(p.id)))};
+  f.addEventListener('change',e=>{if(e.target.classList.contains('tpoke'))syncVar()});
+  f.addEventListener('input',e=>{if(e.target.classList.contains('tpoke')){e.target.setCustomValidity('');syncVar()}});
   f.addEventListener('submit',e=>{e.preventDefault();const k=f.dataset.list,inp=f.querySelector('.tpoke'),p=findPoke(inp.value);
    if(!p){inp.setCustomValidity(pokemon.length?'Pick a Pokémon from the list (name or Pokédex number).':'The Pokédex is still loading.');inp.reportValidity();return}
-   const v=f.querySelector('.tvar').value,note=f.querySelector('.tnote').value.trim().slice(0,200),qty=k==='offer'?Math.max(1,Math.min(999,+f.querySelector('.tqty input').value||1)):1;
+   const v=f.querySelector('.tvar').value;if((v==='shadow'||v==='purified')&&!shadowAvail(p.id)){inp.setCustomValidity(p.name+' has no Shadow form in Pokémon GO yet.');inp.reportValidity();return}const note=f.querySelector('.tnote').value.trim().slice(0,200),qty=k==='offer'?Math.max(1,Math.min(999,+f.querySelector('.tqty input').value||1)):1;
    const ex=trade[k].find(x=>x.id===p.id&&x.v===v&&!x.k);if(ex){if(k==='offer')ex.qty=Math.min(999,ex.qty+qty);if(note)ex.note=note}else trade[k].push({id:p.id,v,note,qty});
    saveTrade();tFlash={k,id:p.id,v};renderTrade();tFlash=null;inp.value='';f.querySelector('.tnote').value='';{const qi=f.querySelector('.tqty input');if(qi)qi.value=1}inp.focus()})});
  const root=document.querySelector('#tradeView');

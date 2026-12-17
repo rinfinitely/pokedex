@@ -57,7 +57,7 @@ function missingIds(mode) {
   for (let id = 1; id <= 1025; id++) {
     const d = p.data[id] || p.data[String(id)] || {};
     if (mode === 'shiny') { if (!d.shiny) out.push(id); }
-    else if (mode === 'shadow') { if (!d.shadow) out.push(id); }
+    else if (mode === 'shadow') { if (!d.shadow && (!p.shadowAvail || p.shadowAvail(id))) out.push(id); }
     else if (mode === 'caught') { if (!d.caught) out.push(id); }
     else if (mode === 'lucky') { if (d.caught && !d.lucky) out.push(id); }
   }
