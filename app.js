@@ -419,6 +419,7 @@ const variantOf={shiny:'shiny',lucky:'lucky',mega:'mega',dynamax:'dynamax',gigan
 let spChanged=false;
 function useEmbedded(){const E=window.__GO_DATA||{};try{if(E.images){const m=parseImages(E.images);if(m.idx.size)IMG=m}if(E.background!=null)BGJ=typeof E.background==='string'?JSON.parse(E.background):E.background;sprites.backgrounds=buildBackgrounds(BGJ);goIdx=null;_cat=null}catch{}}
 async function loadSprites(){sprites=cloneSprites(DEFAULT_SPRITES);for(const v of Object.values(sprites.variants||{}))if(v&&v.url)v.url='';
+ try{const r=await fetch('/shadow.json',{cache:'no-cache'});if(r.ok){const j=await r.json();if(j&&j.available)SHADOW_AV=j.available}}catch{}
  try{const r=await fetch('/sprites.json',{cache:'force-cache'});if(r.ok){const j=await r.json();if(j){if(j.has)sprites.has=j.has;if(j.megaForms)sprites.megaForms=j.megaForms}}}catch{}
  LOAD_ERR=[];
  const EMB=window.__GO_DATA||{};
@@ -588,6 +589,9 @@ function goPick(p,form,b,sh,stemHint){
 /* Cosmetic-form species show a different form each time the site loads (Deerling, Sawsbuck, Unown, Vivillon…).
    Species with forms but no base image are picked up automatically; species that also have a base sprite are listed here. */
 const FACE_EXTRA=new Set([201,412,421,422,423,550,664,665,666,669,670,671,676,710,711,741,774,869,931]);
+/* Which species have a Shadow form you can actually get right now (from shadow.json; unknown/not loaded = treat everything as available) */
+let SHADOW_AV=null;
+const shadowAvail=id=>SHADOW_AV?!!SHADOW_AV[id]:true;
 const FACE=new Map();
 function faceStem(id){
  if(FACE.has(id))return FACE.get(id);
@@ -1271,7 +1275,7 @@ window.PDX={
  setMissingView(on){missingMode=!!on;try{document.body.classList.toggle('missing-mode',missingMode)}catch{};render()}, get missingMode(){return missingMode},
  setPokemonHeight(id,tab,metres){const d=entry(id);const k=tab==='xxl'?'xxlH':'xxsH';if(!(+metres>0)){delete d[k]}else{d[k]=Math.max(0.01,Math.min(30,+metres))}save();render()},
 
- get IMG(){return IMG}, spriteSrc, spriteSrcFb, stemCat, spriteDirs, faceStem,
+ get IMG(){return IMG}, spriteSrc, spriteSrcFb, stemCat, spriteDirs, faceStem, shadowAvail,
  /* Every sprite + background URL (for the offline download in offline.js). {all:true} also includes forms / costumes / megas. */
  offlineUrls(o){o=o||{};const out=new Set();
   try{for(const [,arr] of IMG.byId)for(const it of arr){if(it.g2)continue;if(!o.all&&stemCat(it)!=='base')continue;if(it.n)out.add(spriteSrc(it.stem,false));if(it.s)out.add(spriteSrc(it.stem,true))}

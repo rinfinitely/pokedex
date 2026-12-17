@@ -1207,7 +1207,10 @@ function openSpeciesSheet(id) {
   // Shadow / Purified as form cards with aura (same art as base, special background treatment)
   const shadowKey = sh ? 'shiny_shadow' : 'shadow';
   const purifiedKey = sh ? 'shiny_purified' : 'purified';
-  forms.unshift(
+  // Only offer Shadow / Purified where a Shadow form is currently obtainable (list from shadow.json); keep it if already ticked.
+  const shOwned = !!(d.shadow || d.purified || d.shiny_shadow || d.shiny_purified);
+  const shadowOk = shOwned || !pdx.shadowAvail || pdx.shadowAvail(+id);
+  if (shadowOk) forms.unshift(
     {
       stem: 'status-shadow',
       label: 'Shadow',
