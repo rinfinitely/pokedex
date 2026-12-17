@@ -1088,6 +1088,7 @@ function speciesImgErr(img) {
   } catch (e) {}
   img.style.opacity = '.3';
 }
+window.speciesImgErr = speciesImgErr;   // inline onerror handlers in the sheet need it global
 function spriteUrlLocal(stem, sh, cat) {
   /* Prefer app.js path builder (forms/costume/mega/dynamax/gigantamax/regional/unreleased). */
   try {
@@ -1229,7 +1230,9 @@ function openSpeciesSheet(id) {
 
   const ov = ensureSpeciesSheet();
   $('#speciesSheetTitle').innerHTML = `<span class="num">#${String(id).padStart(4,'0')}</span> ${esc(p.name)}${sh ? ' <span class="shi">★ Shiny</span>' : ''}`;
-  const main = base[0] || forms.find(f => f.url) || costumes[0];
+  const faceSt = pdx.faceStem && pdx.faceStem(+id);   // same random form the grid card is showing
+  const faceEnt = faceSt && base.concat(forms).find(f => f.stem === faceSt && f.url);
+  const main = faceEnt || base[0] || forms.find(f => f.url) || costumes[0];
   const img = $('#speciesSheetImg');
   const mainWrap = img && img.parentElement;
   if (mainWrap) {

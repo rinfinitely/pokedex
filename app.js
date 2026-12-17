@@ -381,7 +381,7 @@ function tabTotals(tabs){let tot=0,own=0;const per={};const keep=active;try{if(p
  for(const t of (tabs||[keep])){active=t;
   const key=isShiny()?'shiny_'+(tabKey[baseTab()]||'caught'):(tabKey[active]||'caught'),mk=isShiny()?'shiny_mega_':'mega_';
   let all=_ttLists.get(t);
-  if(!all){all=expand(pokemon).filter(it=>{if(it.bgOnly||it.unrel)return true;if(isUnreleased(it.p)||!inTab(it.p,entry(it.p.id)))return false;if(isShiny()){const stem=it.stem||(it.entry&&it.entry.stem)||baseStem(it.p.id);if(!IMG.idx.get(realStem(stem))?.s)return false}if(fv==='forms')return!!it.form;if(fv==='base')return (()=>{if(it.vt||it.form)return false;const k=String((it.entry&&it.entry.key)||'');if(k&&!it.unrel&&k!=='caught'&&k!=='shiny')return false;const st=(it.stem||(it.entry&&it.entry.stem)||'');if(/\.(f|c)[A-Za-z]|fMega|fDynamax|fGigantamax|fPrimal|ALOLA|GALAR|HISUI|PALDEA/i.test(st))return false;return true})();return true});_ttLists.set(t,all)}
+  if(!all){all=expand(pokemon).filter(it=>{if(it.bgOnly||it.unrel)return true;if(isUnreleased(it.p)||!inTab(it.p,entry(it.p.id)))return false;if(isShiny()){const stem=it.stem||(it.entry&&it.entry.stem)||baseStem(it.p.id);if(!IMG.idx.get(realStem(stem))?.s)return false}if(fv==='forms')return!!it.form;if(fv==='base')return (()=>{if(it.vt||it.form)return false;const k=String((it.entry&&it.entry.key)||'');if(k&&!it.unrel&&k!=='caught'&&k!=='shiny')return false;const st=(it.stem||(it.entry&&it.entry.stem)||'');if(!it.face&&/\.(f|c)[A-Za-z]|fMega|fDynamax|fGigantamax|fPrimal|ALOLA|GALAR|HISUI|PALDEA/i.test(st))return false;return true})();return true});_ttLists.set(t,all)}
   const o=all.filter(it=>getOwn(it,key,mk)).length;per[t]={tot:all.length,own:o};tot+=all.length;own+=o}}}catch{}finally{active=keep}return {tot,own,per}}
 function stats(){
  let caught=0,shinySpecies=0,special=0,released=0;
@@ -470,8 +470,10 @@ const VCARDS=[['shadow','Shadow'],['purified','Purified'],['lucky','Lucky']];
 const natItem=(p,it,key,label)=>({p,form:null,stem:it.stem,entry:{key,url:'',remote:'',label,form:'',event:'',stem:it.stem,sprite:[]}});
 function nationalItems(list){const sh=isShiny(),out=[];
  /* One card per species — forms/shadow/mega/costumes tracked in the species detail sheet. */
- for(const p of list){const std=standardStem(p,sh);
-  out.push({p,form:null,stem:std,entry:{key:sh?'shiny':'caught',url:'',remote:'',label:'',form:'',event:'',stem:std,sprite:[]}});
+ for(const p of list){let std=standardStem(p,sh),face=!IMG.idx.has('pm'+p.id)&&IMG.byId.has(p.id);
+  /* cosmetic-form species (Deerling, Sawsbuck, Unown, Vivillon…): a different form each page load */
+  {const fs=faceStem(p.id);if(fs&&(!sh||IMG.idx.get(fs)?.s)){std=fs;face=true}}
+  out.push({p,form:null,stem:std,face,entry:{key:sh?'shiny':'caught',url:'',remote:'',label:'',form:'',event:'',stem:std,sprite:[]}});
  }
  return out}
 
@@ -552,14 +554,16 @@ if(baseTab()==='mega'&&IMG.idx.size)return list.flatMap(p=>{const l=megaStems(p.
  if(livingTabs.has(active)){
   return list.map(p=>{
    const sh=active==='shiny'||isShiny();
+   /* cosmetic-form species: a different form each page load (see faceStem) */
+   {const fs=faceStem(p.id);if(fs&&(!sh||IMG.idx.get(fs)?.s))return {p,form:null,stem:fs,face:true}}
    const baseIt=(IMG.byId.get(p.id)||[]).find(it=>stemCat(it)==='base'&&!it.g2&&(sh?it.s:it.n))
     ||(IMG.byId.get(p.id)||[]).find(it=>stemCat(it)==='base'&&(sh?it.s:it.n));
    if(baseIt) return {p,form:null,stem:baseIt.stem};
    /* Species whose only GO assets are named default forms (e.g. Zacian Hero) still get a card */
    const forms=formStems(p.id,sh);
    const def=forms.find(it=>(it.f||[]).some(t=>DEFAULT_FORM_RE.test(String(t).replace(/^F/,'')))||DEFAULT_FORM_RE.test(String(it.label||'').replace(/ /g,'_')));
-   if(def) return {p,form:null,stem:def.stem};
-   return {p,form:null,stem:baseStem(p.id)};
+   if(def) return {p,form:null,stem:def.stem,face:true};
+   {const bs=baseStem(p.id);return {p,form:null,stem:bs,face:!IMG.idx.has('pm'+p.id)&&IMG.byId.has(p.id)}}
   });
  }
  return list.flatMap(p=>{const f=baseTab()==='mega'?(sprites.megaForms||{})[dbName(p)]:null;return Array.isArray(f)&&f.length>1?f.map(x=>({p,form:x})):[{p,form:null}]})}
@@ -581,8 +585,26 @@ function goPick(p,form,b,sh,stemHint){
  else if(form&&!stemHint){const fs=formStemFor(p.id,form,sh);if(fs)st=fs}
  return [spriteSrc(st,sh),...spriteSrcFb(st,sh)]
 }
+/* Cosmetic-form species show a different form each time the site loads (Deerling, Sawsbuck, Unown, Vivillon…).
+   Species with forms but no base image are picked up automatically; species that also have a base sprite are listed here. */
+const FACE_EXTRA=new Set([201,412,421,422,423,550,664,665,666,669,670,671,676,710,711,741,774,869,931]);
+const FACE=new Map();
+function faceStem(id){
+ if(FACE.has(id))return FACE.get(id);
+ let pick=null;
+ try{
+  const list=IMG.byId.get(id)||[],hasBase=IMG.idx.has('pm'+id);
+  if(!hasBase||FACE_EXTRA.has(id)){
+   const c=list.filter(x=>stemCat(x)==='form'&&x.n&&x.s).map(x=>x.stem);
+   if(hasBase&&IMG.idx.get('pm'+id).s)c.push('pm'+id);
+   if(c.length>1||(!hasBase&&c.length))pick=c[Math.floor(Math.random()*c.length)];
+  }
+ }catch{}
+ FACE.set(id,pick);return pick
+}
 function spriteInfo(p,form,stemHint){
  const sh=isShiny(),tab=baseTab(),v=variantOf[tab]||'normal',cfg=(sprites.variants||{})[v]||{};
+ if(!stemHint&&!form){const fs=faceStem(p.id);if(fs)stemHint=fs}
  const urls=goPick(p,form,tab,sh||tab==='shiny',stemHint);
  if(cfg.url){const t=fill(cfg.url,p,form);if(t)urls.unshift(sh?toShinyPath(t):t)}
  urls.push(spriteSrc(baseStem(p.id),sh));
@@ -631,7 +653,7 @@ function updateGenCount(g,key,mk){
     });
     /* Apply Base / Forms version filter when visible isn't ready yet */
     const fv=(document.querySelector('#formView')||{}).value||'all';
-    if(fv==='base')all=all.filter(it=>{if(it.vt||it.form)return false;const k=String((it.entry&&it.entry.key)||'');if(k&&!it.unrel&&k!=='caught'&&k!=='shiny')return false;const st=(it.stem||(it.entry&&it.entry.stem)||'');return !/\.(f|c)[A-Za-z]|fMega|fDynamax|fGigantamax|fPrimal|ALOLA|GALAR|HISUI|PALDEA/i.test(st)});
+    if(fv==='base')all=all.filter(it=>{if(it.vt||it.form)return false;const k=String((it.entry&&it.entry.key)||'');if(k&&!it.unrel&&k!=='caught'&&k!=='shiny')return false;const st=(it.stem||(it.entry&&it.entry.stem)||'');return it.face||!/\.(f|c)[A-Za-z]|fMega|fDynamax|fGigantamax|fPrimal|ALOLA|GALAR|HISUI|PALDEA/i.test(st)});
     else if(fv==='forms')all=all.filter(it=>!!it.form);
     if(missingMode)all=all.filter(it=>!getOwn(it,key,mk));
   }
@@ -742,7 +764,7 @@ function render(){
     Combine with the Status filter above (Registered / Not registered) to see which forms you have and which you don't. */
  const fv=(document.querySelector('#formView')||{}).value||'all',fsrt=(document.querySelector('#formSort')||{}).value||'dex';
  let formInfo='';
- if(fv!=='all')list=list.filter(it=>{if(it.bgOnly||it.bgGroup)return false;if(fv==='forms')return!!it.form;/* base: only the standard species card */return (()=>{if(it.vt||it.form)return false;const k=String((it.entry&&it.entry.key)||'');if(k&&!it.unrel&&k!=='caught'&&k!=='shiny')return false;const st=(it.stem||(it.entry&&it.entry.stem)||'');if(/\.(f|c)[A-Za-z]|fMega|fDynamax|fGigantamax|fPrimal|ALOLA|GALAR|HISUI|PALDEA/i.test(st))return false;return true})()});
+ if(fv!=='all')list=list.filter(it=>{if(it.bgOnly||it.bgGroup)return false;if(fv==='forms')return!!it.form;/* base: only the standard species card */return (()=>{if(it.vt||it.form)return false;const k=String((it.entry&&it.entry.key)||'');if(k&&!it.unrel&&k!=='caught'&&k!=='shiny')return false;const st=(it.stem||(it.entry&&it.entry.stem)||'');if(!it.face&&/\.(f|c)[A-Za-z]|fMega|fDynamax|fGigantamax|fPrimal|ALOLA|GALAR|HISUI|PALDEA/i.test(st))return false;return true})()});
  {const own=it=>it.bgOnly?!!bgOwn(it.entry.key):!!entry(it.p.id)[ik(it,key,mk)];
   if(fsrt!=='dex'){
    const idx=new Map(list.map((it,i)=>[it,i])),nm=it=>String(it.form||'').toLowerCase();
@@ -1249,7 +1271,7 @@ window.PDX={
  setMissingView(on){missingMode=!!on;try{document.body.classList.toggle('missing-mode',missingMode)}catch{};render()}, get missingMode(){return missingMode},
  setPokemonHeight(id,tab,metres){const d=entry(id);const k=tab==='xxl'?'xxlH':'xxsH';if(!(+metres>0)){delete d[k]}else{d[k]=Math.max(0.01,Math.min(30,+metres))}save();render()},
 
- get IMG(){return IMG}, spriteSrc, spriteSrcFb, stemCat, spriteDirs,
+ get IMG(){return IMG}, spriteSrc, spriteSrcFb, stemCat, spriteDirs, faceStem,
  /* Every sprite + background URL (for the offline download in offline.js). {all:true} also includes forms / costumes / megas. */
  offlineUrls(o){o=o||{};const out=new Set();
   try{for(const [,arr] of IMG.byId)for(const it of arr){if(it.g2)continue;if(!o.all&&stemCat(it)!=='base')continue;if(it.n)out.add(spriteSrc(it.stem,false));if(it.s)out.add(spriteSrc(it.stem,true))}
