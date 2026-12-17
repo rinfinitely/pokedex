@@ -473,7 +473,7 @@ function nationalItems(list){const sh=isShiny(),out=[];
  for(const p of list){let std=standardStem(p,sh),face=!IMG.idx.has('pm'+p.id)&&IMG.byId.has(p.id);
   /* cosmetic-form species (Deerling, Sawsbuck, Unown, Vivillon…): a different form each page load */
   {const fs=faceStem(p.id);if(fs&&(!sh||IMG.idx.get(fs)?.s)){std=fs;face=true}}
-  out.push({p,form:null,stem:std,face,entry:{key:sh?'shiny':'caught',url:'',remote:'',label:'',form:'',event:'',stem:std,sprite:[]}});
+  out.push({p,form:null,stem:std,face:true,entry:{key:sh?'shiny':'caught',url:'',remote:'',label:'',form:'',event:'',stem:std,sprite:[]}});
  }
  return out}
 
@@ -672,7 +672,7 @@ function updateGenCount(g,key,mk){
   }
   /* Version tag so Base / Missing are obvious in the label */
   const fv=(document.querySelector('#formView')||{}).value||'all';
-  const ver=missingMode?' · Missing':fv==='base'?' · Base':fv==='forms'?' · Forms':isShiny()?'':'';
+  const ver=missingMode?' · Missing':fv==='base'?'':fv==='forms'?' · Forms':isShiny()?'':'';
   box.hidden=false;
   document.querySelector('#genCountText').textContent=`${nm}${ver}: ${n} / ${tot} checked`;
   document.querySelector('#genCountBar').style.width=(tot?Math.min(100,n/tot*100):0)+'%';
