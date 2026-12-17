@@ -1146,6 +1146,7 @@ function ensureSpeciesSheet() {
   ov.querySelector('.species-sheet-body').addEventListener('click', e => {
     const v = e.target.closest('[data-stem]');
     if (!v) return;
+    if (!e.target.closest('.species-check') && /^pm\d+/.test(v.dataset.stem || '') && ov._id) { const pdx = P(); if (pdx && pdx.setFace) { pdx.setFace(ov._id, v.dataset.stem); ov._dirty = true; } }
     const img = $('#speciesSheetImg');
     if (img) { img.src = v.dataset.url; img.alt = v.dataset.label || ''; }
     ov.querySelectorAll('.species-var').forEach(x => x.classList.remove('on'));
@@ -1232,6 +1233,7 @@ function openSpeciesSheet(id) {
   );
 
   const ov = ensureSpeciesSheet();
+  ov._id = +id;
   $('#speciesSheetTitle').innerHTML = `<span class="num">#${String(id).padStart(4,'0')}</span> ${esc(p.name)}${sh ? ' <span class="shi">★ Shiny</span>' : ''}`;
   const faceSt = pdx.faceStem && pdx.faceStem(+id);   // same random form the grid card is showing
   const faceEnt = faceSt && base.concat(forms).find(f => f.stem === faceSt && f.url);
@@ -1276,6 +1278,7 @@ function openSpeciesSheet(id) {
     setTimeout(apply, 140);
   };
 
+  const genderIco = st => { const g = /\.fMale(\.|$)/i.test(st || '') ? 'male' : /\.fFemale(\.|$)/i.test(st || '') ? 'female' : ''; return g ? `<img class="gico" src="/gender-${g}.png" alt="${g}"> ` : ''; };
   const varBtn = (e, active) => {
     const own = !!e.owned;
     const hasKey = !!e.key;
@@ -1283,7 +1286,7 @@ function openSpeciesSheet(id) {
     const auraHtml = e.aura === 'shadow' ? '<span class="shadowaura"></span>' : e.aura === 'purified' ? '<span class="purifiedaura"></span>' : '';
     return `<div class="species-var${active ? ' on' : ''}${own ? ' owned' : ''}${auraCls}" data-stem="${esc(e.stem || e.key || '')}" data-url="${esc(e.url || '')}" data-label="${esc(e.label)}" data-aura="${esc(e.aura || '')}">
       <div class="species-var-art">${auraHtml}<img src="${esc(e.url || '')}" data-fbs="${esc((e.fbs || []).join('|'))}" data-fbi="0" alt="" loading="lazy" onerror="speciesImgErr(this)"></div>
-      <span class="species-var-lab">${esc(e.label)}</span>
+      <span class="species-var-lab">${genderIco(e.stem)}${esc(e.label)}</span>
       ${hasKey ? `<label class="species-check${own ? ' on' : ''}" title="Mark owned"><input type="checkbox" data-own-key="${esc(e.key)}" ${own ? 'checked' : ''}><span class="species-check-mark">✓</span></label>` : ''}
     </div>`;
   };

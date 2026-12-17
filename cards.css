@@ -281,3 +281,6 @@
 #grid .card .own input:checked + .chk, #grid .card.bgtile .own input:checked + .chk {
   background: #22c55e; border-color: #16a34a; color: #fff;
 }
+
+.gbadge{width:18px;height:18px;vertical-align:middle;margin-left:4px}
+.species-var-lab .gico{width:14px;height:14px;vertical-align:-2px}

@@ -568,6 +568,7 @@ if(baseTab()==='mega'&&IMG.idx.size)return list.flatMap(p=>{const l=megaStems(p.
   });
  }
  return list.flatMap(p=>{const f=baseTab()==='mega'?(sprites.megaForms||{})[dbName(p)]:null;return Array.isArray(f)&&f.length>1?f.map(x=>({p,form:x})):[{p,form:null}]})}
+const genderBadge=st=>{const m=/\.fMale(\.|$)/i.test(st)?'male':/\.fFemale(\.|$)/i.test(st)?'female':'';return m?`<img class="gbadge" src="/gender-${m}.png" alt="${m}" title="${m}">`:''};
 function formLabel(f){return f.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ')}
 function fill(t,p,form){return t.replace(/\{name\}/g,dbName(p)).replace(/\{id\}/g,p.id).replace(/\{form\}/g,form||'mega')}
 let goIdx=null;
@@ -593,7 +594,11 @@ const FACE_EXTRA=new Set([201,412,421,422,423,550,664,665,666,669,670,671,676,71
 let SHADOW_AV=null;
 const shadowAvail=id=>SHADOW_AV?!!SHADOW_AV[id]:true;
 const FACE=new Map();
+/* The form you last clicked in a species' menu sheet stays on its card (saved in this browser) until you click another. */
+const FACE_PICK=(()=>{try{return JSON.parse(localStorage.getItem('pdx.face')||'{}')||{}}catch{return {}}})();
+function setFace(id,stem){if(stem&&/^pm\d+/.test(stem))FACE_PICK[id]=stem;else delete FACE_PICK[id];FACE.delete(id);try{localStorage.setItem('pdx.face',JSON.stringify(FACE_PICK))}catch{}}
 function faceStem(id){
+ {const fp=FACE_PICK[id];if(fp&&IMG.idx.has(fp)&&IMG.idx.get(fp).n)return fp}
  if(FACE.has(id))return FACE.get(id);
  let pick=null;
  try{
@@ -829,7 +834,7 @@ document.querySelector('#listTitle').textContent=[...categories,...shinyCats].fi
   const imgHtml=`<img loading="eager" decoding="async" referrerpolicy="no-referrer" ${LZ(si.urls[0],hi)} data-fallbacks="${si.urls.slice(1).join('|')}" alt="${esc(p.name+(fname?' '+fname:''))}"${hi?' fetchpriority="high"':''}${si.scale!==1?` style="transform:scale(${si.scale})"`:''}>`;
   const custom=(baseTab()==='costume'&&!un&&!it.entry)?(()=>{const lk='costumes';return `<div class="customs"><div style="color:#8fa2b8;font-size:11px">Costumes</div><div class="checkgrid" style="margin-top:5px">${(d[lk]||[]).map((x,i)=>`<label class="check"><input type="checkbox" data-list="${lk}" data-index="${i}" data-prop="${prop}" ${x[prop]?'checked':''}><span>${x.name}</span></label>`).join('')||'<span style="font-size:10px;color:#71869b">No entries yet.</span>'}</div><button class="detailbtn" data-add="${lk}">＋ Costume</button></div>`})():'';
   const bgd=!!(it.entry&&it.entry.url&&!it.unrel);
-  card.innerHTML=`<div class="cardtop"><span class="poke-dex">#${p.id}</span><div class="gencol">${isSoftUnrel?'<span class="unrel">🔒 Unreleased</span>':`<label class="own"><input type="checkbox" data-key="${kk}" ${own?'checked':''}><i class="chk" aria-hidden="true">✓</i></label>`}</div></div><div class="sprite${si.bg?' withbg':''}${it.entry&&it.entry.url&&!it.unrel?' bgfill':''}${(V==='shadow'||V==='lucky')&&!si.bg?' hasaura':''}${V==='xxl'?' size-xxl':''}${V==='xxs'?' size-xxs':''}${VT_LABEL[V]&&(!it.entry||it.vt)?' vt vt-'+V:''}"${_szStyle||''}>${showLock?'<div class="lock" aria-hidden="true"><svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><path fill="currentColor" d="M12 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm6-7h-1V7a5 5 0 0 0-10 0v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zM9 7a3 3 0 0 1 6 0v3H9V7z"/></svg></div>':''}${VT_LABEL[V]&&(!it.entry||it.vt)?vtBadge(V):''}${V==='shadow'&&!si.bg?'<span class="shadowaura"></span>':''}${V==='lucky'&&!si.bg?'<span class="luckyaura"></span>':''}${si.bg?`<img class="bgimg" loading="eager" decoding="async" referrerpolicy="no-referrer" alt="" data-fallbacks="${esc((it.entry&&it.entry.remote)||'')}" ${LZ(esc(si.bg),hi)}${hi?' fetchpriority="high"':''}>`:''}${imgHtml}</div><div class="pname" title="${esc(cardName(p,it,fname)+(it.entry&&it.entry.event?' · '+it.entry.event:''))}"><span>${esc(cardName(p,it,fname))}</span></div>${_szTag||''}${bgd&&it.entry.label?`<div class="bgname">${esc(it.entry.label)}</div>`:''}${custom}`;
+  card.innerHTML=`<div class="cardtop"><span class="poke-dex">#${p.id}</span>${genderBadge(it.stem||(it.entry&&it.entry.stem)||si.stem||'')}<div class="gencol">${isSoftUnrel?'<span class="unrel">🔒 Unreleased</span>':`<label class="own"><input type="checkbox" data-key="${kk}" ${own?'checked':''}><i class="chk" aria-hidden="true">✓</i></label>`}</div></div><div class="sprite${si.bg?' withbg':''}${it.entry&&it.entry.url&&!it.unrel?' bgfill':''}${(V==='shadow'||V==='lucky')&&!si.bg?' hasaura':''}${V==='xxl'?' size-xxl':''}${V==='xxs'?' size-xxs':''}${VT_LABEL[V]&&(!it.entry||it.vt)?' vt vt-'+V:''}"${_szStyle||''}>${showLock?'<div class="lock" aria-hidden="true"><svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><path fill="currentColor" d="M12 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm6-7h-1V7a5 5 0 0 0-10 0v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zM9 7a3 3 0 0 1 6 0v3H9V7z"/></svg></div>':''}${VT_LABEL[V]&&(!it.entry||it.vt)?vtBadge(V):''}${V==='shadow'&&!si.bg?'<span class="shadowaura"></span>':''}${V==='lucky'&&!si.bg?'<span class="luckyaura"></span>':''}${si.bg?`<img class="bgimg" loading="eager" decoding="async" referrerpolicy="no-referrer" alt="" data-fallbacks="${esc((it.entry&&it.entry.remote)||'')}" ${LZ(esc(si.bg),hi)}${hi?' fetchpriority="high"':''}>`:''}${imgHtml}</div><div class="pname" title="${esc(cardName(p,it,fname)+(it.entry&&it.entry.event?' · '+it.entry.event:''))}"><span>${esc(cardName(p,it,fname))}</span></div>${_szTag||''}${bgd&&it.entry.label?`<div class="bgname">${esc(it.entry.label)}</div>`:''}${custom}`;
   const onErr=e=>{let im=e.currentTarget,list=(im.dataset.fallbacks||'').split('|').filter(Boolean),i=+(im.dataset.fb||0);if(i<list.length){im.dataset.fb=i+1;im.src=list[i]}else{im.style.opacity='.15'}};
   card.querySelectorAll('.sprite img').forEach(im=>im.addEventListener('error',onErr));
   card.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>openCustom(p.id,b.dataset.add)));
@@ -1275,7 +1280,7 @@ window.PDX={
  setMissingView(on){missingMode=!!on;try{document.body.classList.toggle('missing-mode',missingMode)}catch{};render()}, get missingMode(){return missingMode},
  setPokemonHeight(id,tab,metres){const d=entry(id);const k=tab==='xxl'?'xxlH':'xxsH';if(!(+metres>0)){delete d[k]}else{d[k]=Math.max(0.01,Math.min(30,+metres))}save();render()},
 
- get IMG(){return IMG}, spriteSrc, spriteSrcFb, stemCat, spriteDirs, faceStem, shadowAvail,
+ get IMG(){return IMG}, spriteSrc, spriteSrcFb, stemCat, spriteDirs, faceStem, setFace, shadowAvail,
  /* Every sprite + background URL (for the offline download in offline.js). {all:true} also includes forms / costumes / megas. */
  offlineUrls(o){o=o||{};const out=new Set();
   try{for(const [,arr] of IMG.byId)for(const it of arr){if(it.g2)continue;if(!o.all&&stemCat(it)!=='base')continue;if(it.n)out.add(spriteSrc(it.stem,false));if(it.s)out.add(spriteSrc(it.stem,true))}
