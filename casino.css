@@ -1,48 +1,116 @@
-/* casino.css — PokéCoin casino tab */
+/* casino.css — PokéCoin arcade casino */
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
 #casinoView{display:none}
 body[data-view=casino] #casinoView{display:block}
 body[data-view=casino] .dexonly{display:none!important}
-#casinoView .cz{max-width:880px;margin:0 auto;padding:4px 0 40px}
-.czHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-.czHead h2{margin:0;font-size:22px}
-.czBal{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--panel2,#182434);border:1px solid var(--line);font-weight:800;font-variant-numeric:tabular-nums}
-.czBal .coin,.czCoin{display:inline-block;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a8,#f5b82e 55%,#b67a0c);box-shadow:inset 0 0 0 2px #8a5a06;position:relative;vertical-align:-4px}
-.czBal.up{animation:czUp .6s ease}.czBal.down{animation:czDown .6s ease}
-@keyframes czUp{50%{box-shadow:0 0 0 6px rgba(70,220,120,.35)}}
-@keyframes czDown{50%{box-shadow:0 0 0 6px rgba(255,90,90,.35)}}
-.czNav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-.czNav button{border:1px solid var(--line);background:var(--panel);color:inherit;border-radius:10px;padding:9px 13px;font-weight:700;cursor:pointer;transition:transform .15s,border-color .15s}
-.czNav button:hover{transform:translateY(-1px);border-color:var(--cyan,#4cc9f0)}
-.czNav button.on{border-color:var(--cyan,#4cc9f0);color:var(--cyan,#4cc9f0)}
-.czCard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
-.czLobby{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
-.czGame{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel2,#182434);cursor:pointer;text-align:left;color:inherit;transition:transform .2s,box-shadow .2s,border-color .2s}
-.czGame:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.3);border-color:var(--cyan,#4cc9f0)}
-.czGame b{display:block;font-size:16px;margin:6px 0 2px}.czGame span.e{font-size:30px}.czGame small{color:var(--muted)}
-.czNote{font-size:12px;color:var(--muted);margin-top:14px}
+#casinoView{--cz-px:'Press Start 2P',ui-monospace,monospace;--cz-mono:'VT323',ui-monospace,monospace;--cz-pink:#ff3df2;--cz-cyan:#35e8ff;--cz-gold:#ffcf3a;--cz-green:#47ff8a;--cz-red:#ff4d6d;--cz-blue:#4c7dff}
+.cz{position:relative;max-width:980px;margin:0 auto 40px;padding:26px 22px 30px;border-radius:22px;overflow:hidden;isolation:isolate;
+ background:radial-gradient(1200px 500px at 50% -10%,#6a2cff55,transparent 60%),radial-gradient(700px 400px at 100% 100%,#ff3df233,transparent 60%),linear-gradient(180deg,#1b0b4a,#0d0630 70%);
+ border:1px solid #7b4dff66;box-shadow:0 0 0 1px #000 inset,0 0 60px #6a2cff33,0 20px 60px #0008;font-family:var(--cz-mono);font-size:20px;color:#efe8ff}
+.cz:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.35;background-image:linear-gradient(#8e6bff22 1px,transparent 1px),linear-gradient(90deg,#8e6bff22 1px,transparent 1px);background-size:36px 36px;transform:perspective(500px) rotateX(58deg) translateY(120px) scale(2.2);transform-origin:50% 100%;mask-image:linear-gradient(transparent,#000 60%)}
+.cz:after{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#00000022 2px 3px);mix-blend-mode:multiply}
+.czStars{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.czStars i{position:absolute;width:3px;height:3px;background:#fff;border-radius:50%;opacity:.7;animation:czTw 3s ease-in-out infinite}
+@keyframes czTw{50%{opacity:.1;transform:scale(.6)}}
+/* ticker */
+.czTick{border:2px solid #ff3df280;background:#08031c;border-radius:6px;overflow:hidden;white-space:nowrap;box-shadow:0 0 14px #ff3df233;margin-bottom:22px}
+.czTick div{display:inline-block;padding:7px 0;font-family:var(--cz-px);font-size:10px;color:var(--cz-pink);animation:czTick 28s linear infinite;text-shadow:0 0 8px var(--cz-pink)}
+.czTick b{background:var(--cz-pink);color:#1a0033;padding:3px 7px;border-radius:3px;text-shadow:none;margin:0 6px}
+@keyframes czTick{to{transform:translateX(-50%)}}
+/* top bar */
+.czTop{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.czExit{font-family:var(--cz-px);font-size:12px;color:#fff;background:none;border:0;cursor:pointer;text-shadow:2px 2px 0 #000;padding:8px 4px}
+.czExit:hover{color:var(--cz-cyan)}
+.czBal{display:flex;align-items:center;gap:10px;padding:8px 16px 8px 10px;border-radius:999px;background:#08031c;border:2px solid var(--cz-gold);box-shadow:0 0 18px #ffcf3a55,inset 0 0 12px #ffcf3a22;font-family:var(--cz-px);font-size:13px;color:var(--cz-gold);text-shadow:0 0 8px #ffcf3a99;font-variant-numeric:tabular-nums}
+.czBal small{font-size:8px;opacity:.8;color:#ffe9a0}
+.czBal.up{animation:czUp .7s ease}.czBal.down{animation:czDown .7s ease}
+@keyframes czUp{40%{transform:scale(1.12);box-shadow:0 0 34px #47ff8aaa}}@keyframes czDown{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.czCoin{display:inline-block;width:28px;height:28px;background:url(/pokecoin.png) center/contain no-repeat;filter:drop-shadow(0 0 6px #ffcf3a88);vertical-align:middle;flex:none}
+.czCoin.sm{width:18px;height:18px;vertical-align:-4px}
+.czTitle{text-align:center;margin:26px 0 22px}
+.czTitle h2{margin:0;font-family:var(--cz-px);font-size:clamp(28px,6vw,52px);letter-spacing:3px;color:#ffe9a0;background:linear-gradient(180deg,#fff6c4 10%,#ffcf3a 45%,#ff7a3d 55%,#ff3df2);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(3px 3px 0 #000) drop-shadow(0 0 18px #ff3df266)}
+.czTitle p{margin:12px 0 0;font-size:22px;color:#c9b8ff}
+/* lobby */
+.czLobby{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-top:8px}
+.czGame{--c:#4c7dff;position:relative;display:flex;align-items:center;gap:14px;text-align:left;padding:16px;border:2px solid var(--c);background:linear-gradient(135deg,color-mix(in srgb,var(--c) 28%,#0b0530),#0b0530 70%);border-radius:10px;color:#fff;cursor:pointer;
+ box-shadow:0 0 0 2px #000 inset,0 0 16px color-mix(in srgb,var(--c) 45%,transparent),4px 4px 0 #000a;transition:transform .15s,box-shadow .2s}
+.czGame:hover{transform:translate(-2px,-3px);box-shadow:0 0 0 2px #000 inset,0 0 30px var(--c),6px 7px 0 #000a}
+.czGame:active{transform:translate(2px,2px);box-shadow:0 0 0 2px #000 inset,0 0 10px var(--c),1px 1px 0 #000a}
+.czGame .ico{width:52px;height:52px;flex:none;display:grid;place-items:center;font-size:30px;border-radius:10px;background:color-mix(in srgb,var(--c) 40%,#000);border:2px solid var(--c)}
+.czGame b{display:block;font-family:var(--cz-px);font-size:11px;line-height:1.5;text-shadow:2px 2px 0 #000}
+.czGame small{display:block;margin-top:4px;font-size:18px;color:#d7caff;line-height:1}
+.czGame.wide{grid-column:1/-1;--c:#35d86a;justify-content:center;text-align:center}
+.czGame.wide .ico{background:#0007}
+.czGame.glow:before{content:"";position:absolute;inset:-2px;border-radius:10px;border:2px solid #fff;opacity:0;animation:czPulse 1.4s ease-in-out infinite}
+@keyframes czPulse{50%{opacity:.8;transform:scale(1.02)}}
+.czBtnFame{--c:#ff3df2}
+/* game cabinet */
+.czCab{margin-top:6px;border:2px solid #7b4dff;border-radius:14px;background:linear-gradient(180deg,#140847,#0a0428);box-shadow:0 0 0 2px #000 inset,0 0 30px #6a2cff44;padding:20px}
+.czCab h3{margin:0 0 6px;font-family:var(--cz-px);font-size:16px;color:var(--cz-cyan);text-shadow:0 0 10px var(--cz-cyan),2px 2px 0 #000}
+.czCab .sub{color:#c9b8ff;margin:0 0 12px;font-size:21px;line-height:1.05}
+.czBack{margin-bottom:14px}
 .czRow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
-.czRow input[type=number]{width:140px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg,#0d141d);color:inherit;font:inherit}
-.czBtn{border:0;border-radius:10px;padding:10px 16px;font-weight:800;cursor:pointer;color:#06210f;background:linear-gradient(#5be38b,#2fbf66);transition:transform .12s,filter .15s}
-.czBtn.alt{color:#fff;background:linear-gradient(#5b8cff,#3a63d8)}.czBtn.warn{color:#fff;background:linear-gradient(#ff7a7a,#d84545)}
-.czBtn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.08)}.czBtn:disabled{opacity:.5;cursor:not-allowed}
-.czQuick{border:1px solid var(--line);background:transparent;color:inherit;border-radius:8px;padding:6px 9px;cursor:pointer;font-size:12px}
-.czMsg{min-height:26px;font-weight:800;margin:6px 0}.czMsg.win{color:#58e08a}.czMsg.lose{color:#ff7b7b}.czMsg.tie{color:#ffd45e}
-.czStage{display:flex;gap:14px;align-items:center;justify-content:center;min-height:120px;margin:10px 0;flex-wrap:wrap}
-.czBox{width:84px;height:84px;display:grid;place-items:center;font-size:46px;border-radius:16px;border:1px solid var(--line);background:var(--bg,#0d141d)}
-.czBox.spin{animation:czSpin .25s linear infinite}
-@keyframes czSpin{50%{transform:translateY(-6px)}}
-.czWheel{width:190px;height:190px;border-radius:50%;border:6px solid #0006;position:relative;transition:transform 3s cubic-bezier(.12,.7,.1,1)}
-.czPtr{position:absolute;top:-4px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:20px solid #fff;filter:drop-shadow(0 2px 2px #0008)}
-.czWrap{position:relative;display:inline-block}
-.czTbl{width:100%;border-collapse:collapse;font-size:14px}.czTbl td,.czTbl th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
-.czBalloons{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:18px 0}
-.czBalloon{width:74px;height:92px;border-radius:50% 50% 48% 48%;border:0;cursor:pointer;position:relative;font-size:0;box-shadow:inset -8px -10px 0 #0003;transition:transform .2s;animation:czFloat 2.6s ease-in-out infinite}
+.czRow.c{justify-content:center}
+.czBet{display:flex;align-items:center;gap:8px;padding:6px 10px;border:2px solid #35e8ff66;border-radius:10px;background:#06021a}
+.czBet input{width:110px;background:transparent;border:0;outline:0;color:var(--cz-gold);font-family:var(--cz-px);font-size:14px;text-align:right}
+.czBet input::-webkit-inner-spin-button{opacity:.4}
+.czQuick{font-family:var(--cz-px);font-size:9px;color:#fff;background:#2a1a6e;border:2px solid #7b4dff;border-radius:6px;padding:8px 9px;cursor:pointer}
+.czQuick:hover{background:#3b27a0}
+.czBtn{--b:#47ff8a;font-family:var(--cz-px);font-size:12px;color:#05200f;background:var(--b);border:0;border-radius:8px;padding:14px 20px;cursor:pointer;box-shadow:0 5px 0 color-mix(in srgb,var(--b) 50%,#000),0 0 20px color-mix(in srgb,var(--b) 55%,transparent);transition:transform .08s,box-shadow .08s,filter .15s;text-shadow:none}
+.czBtn:hover:not(:disabled){filter:brightness(1.12)}
+.czBtn:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 color-mix(in srgb,var(--b) 50%,#000)}
+.czBtn:disabled{opacity:.45;cursor:not-allowed}
+.czBtn.blue{--b:#5a86ff;color:#fff}.czBtn.pink{--b:#ff3df2;color:#fff}.czBtn.red{--b:#ff4d6d;color:#fff}.czBtn.gold{--b:#ffcf3a}
+.czMsg{min-height:34px;text-align:center;font-family:var(--cz-px);font-size:12px;line-height:1.7;margin:8px 0;text-shadow:2px 2px 0 #000}
+.czMsg.win{color:var(--cz-green);text-shadow:0 0 12px var(--cz-green),2px 2px 0 #000;animation:czPop .5s}.czMsg.lose{color:var(--cz-red)}.czMsg.tie{color:var(--cz-gold)}
+@keyframes czPop{0%{transform:scale(.7);opacity:0}60%{transform:scale(1.15)}}
+.czStage{display:flex;gap:18px;align-items:center;justify-content:center;min-height:150px;margin:8px 0;padding:26px 0 18px;flex-wrap:wrap;position:relative}
+.czBox{width:96px;height:96px;display:grid;place-items:center;font-size:54px;border-radius:14px;border:3px solid #35e8ff;background:#05021a;box-shadow:0 0 20px #35e8ff44,inset 0 0 20px #000;font-family:var(--cz-px)}
+.czBox.spin{animation:czShake .18s linear infinite}
+.czBox.win{border-color:var(--cz-green);box-shadow:0 0 28px var(--cz-green)}.czBox.lose{border-color:#ff4d6d66;box-shadow:none;opacity:.8}
+@keyframes czShake{25%{transform:translateY(-6px) rotate(-3deg)}75%{transform:translateY(5px) rotate(3deg)}}
+.czWho{text-align:center;font-family:var(--cz-px);font-size:10px;color:#c9b8ff}.czWho .czBox{margin-top:10px}
+/* dice */
+.czDie{width:110px;height:110px;border-radius:20px;background:linear-gradient(145deg,#fff,#d9d4ee);box-shadow:0 8px 0 #9a90c8,0 14px 24px #000a;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:14px;gap:4px}
+.czDie i{border-radius:50%;background:#1a0d46;transform:scale(0);transition:transform .15s}.czDie i.on{transform:scale(1)}
+.czDie.spin{animation:czRoll .5s linear infinite}
+@keyframes czRoll{to{transform:rotate(360deg) translateY(-8px)}}
+.czDie.win{box-shadow:0 8px 0 #2faa5f,0 0 36px var(--cz-green)}
+/* wheel */
+.czWrap{position:relative;width:270px;height:270px}
+.czWrap .ring{position:absolute;inset:-14px;border-radius:50%;background:radial-gradient(circle,#0000 62%,#fff 63% 64%,#0000 65%),conic-gradient(#ffcf3a 0 5%,#ff3df2 0 10%,#ffcf3a 0 15%,#ff3df2 0 20%,#ffcf3a 0 25%,#ff3df2 0 30%,#ffcf3a 0 35%,#ff3df2 0 40%,#ffcf3a 0 45%,#ff3df2 0 50%,#ffcf3a 0 55%,#ff3df2 0 60%,#ffcf3a 0 65%,#ff3df2 0 70%,#ffcf3a 0 75%,#ff3df2 0 80%,#ffcf3a 0 85%,#ff3df2 0 90%,#ffcf3a 0 95%,#ff3df2 0);-webkit-mask:radial-gradient(circle,#0000 61%,#000 62%);mask:radial-gradient(circle,#0000 61%,#000 62%);animation:czBulb 1s steps(2) infinite;box-shadow:0 0 30px #ff3df255}
+@keyframes czBulb{50%{filter:hue-rotate(40deg) brightness(.7)}}
+.czWheel{position:absolute;inset:0;border-radius:50%;border:5px solid #000;box-shadow:0 0 0 3px #fff3,inset 0 0 30px #0009;transition:transform 4s cubic-bezier(.1,.75,.12,1)}
+.czWheel span{position:absolute;left:50%;top:50%;font-family:var(--cz-px);font-size:10px;color:#000b;transform-origin:0 0;white-space:nowrap}
+.czHub{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:url(/pokecoin.png) center/70% no-repeat,radial-gradient(#3a2290,#150a4a);border:3px solid #fff;box-shadow:0 0 18px #000a}
+.czPtr{position:absolute;top:-24px;left:50%;margin-left:-14px;width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:30px solid #fff;filter:drop-shadow(0 3px 0 #000);z-index:3}
+/* slots */
+.czReels{display:flex;gap:10px;padding:14px;border-radius:16px;background:linear-gradient(#2b1a7a,#10063a);border:4px solid var(--cz-gold);box-shadow:0 0 30px #ffcf3a55,inset 0 0 20px #000}
+.czReel{width:92px;height:110px;overflow:hidden;border-radius:10px;background:linear-gradient(#cfc9e6,#fff 20%,#fff 80%,#cfc9e6);display:grid;place-items:center;font-size:58px;box-shadow:inset 0 0 14px #0007}
+.czReel.spin span{animation:czReelRoll .09s linear infinite}
+@keyframes czReelRoll{0%{transform:translateY(-34px);opacity:.4}100%{transform:translateY(34px);opacity:.4}}
+.czReel.win{animation:czWinReel .5s ease 3}@keyframes czWinReel{50%{box-shadow:0 0 0 4px var(--cz-green),0 0 30px var(--cz-green)}}
+/* roulette / range */
+.czRange{width:100%;max-width:520px;accent-color:#ff3df2}
+.czNums{display:flex;gap:2px;max-width:520px;width:100%;margin:6px auto}
+.czNums i{flex:1;height:18px;background:#2a1a6e;border-radius:2px}.czNums i.in{background:var(--cz-pink);box-shadow:0 0 8px var(--cz-pink)}.czNums i.hit{background:var(--cz-green)}.czNums i.hit.out{background:var(--cz-red)}
+/* daily */
+.czBalloons{display:flex;gap:22px;justify-content:center;flex-wrap:wrap;margin:26px 0 38px}
+.czBalloon{width:78px;height:98px;border-radius:50% 50% 47% 47%;border:0;cursor:pointer;position:relative;font-size:0;box-shadow:inset -10px -12px 0 #0003,inset 8px 10px 0 #fff3;transition:transform .2s;animation:czFloat 2.6s ease-in-out infinite}
+.czBalloon:disabled{filter:grayscale(.8) brightness(.6);animation:none;cursor:not-allowed}
 .czBalloon:nth-child(2){animation-delay:.4s}.czBalloon:nth-child(3){animation-delay:.8s}.czBalloon:nth-child(4){animation-delay:1.2s}
-.czBalloon:after{content:"";position:absolute;left:50%;top:100%;width:2px;height:36px;background:#fff6}
-.czBalloon:hover{transform:scale(1.07)}.czBalloon.pop{animation:czPop .35s ease forwards}
-@keyframes czFloat{50%{transform:translateY(-10px)}}@keyframes czPop{to{transform:scale(1.6);opacity:0}}
-.czBig{font-size:36px;font-weight:900;text-align:center;margin:8px 0}
-.czRange{width:100%;max-width:420px}
-.czStat{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.czStat div{border:1px solid var(--line);border-radius:12px;padding:12px}
-.czStat small{display:block;color:var(--muted)}.czStat b{font-size:20px}
-@media (prefers-reduced-motion:reduce){.czBalloon,.czBox.spin,.czWheel{animation:none!important;transition:none!important}}
+.czBalloon:after{content:"";position:absolute;left:50%;top:100%;width:2px;height:40px;background:#fff6}
+.czBalloon:hover:not(:disabled){transform:scale(1.1)}.czBalloon.pop{animation:czBurst .35s ease forwards}
+@keyframes czFloat{50%{transform:translateY(-12px)}}@keyframes czBurst{to{transform:scale(1.8);opacity:0}}
+.czCount{font-family:var(--cz-px);font-size:20px;color:var(--cz-green);text-shadow:0 0 14px var(--cz-green)}
+.czTbl{width:100%;border-collapse:collapse;font-size:21px}.czTbl td,.czTbl th{padding:6px 8px;border-bottom:1px dashed #7b4dff55;text-align:left}.czTbl th{font-family:var(--cz-px);font-size:10px;color:var(--cz-cyan)}
+.czStat{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.czStat div{border:2px solid #7b4dff;border-radius:10px;padding:12px;background:#08031c}.czStat small{display:block;font-size:19px;color:#c9b8ff}.czStat b{font-family:var(--cz-px);font-size:15px;color:var(--cz-gold)}
+.czNote{margin-top:22px;font-size:17px;line-height:1.1;color:#9b8bd6;text-align:center}
+.czSnd{position:absolute;right:14px;bottom:10px;z-index:6;background:none;border:0;color:#c9b8ff;cursor:pointer;font-size:18px}
+/* coin rain */
+.czRain{position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden}
+.czRain i{position:absolute;top:-40px;width:26px;height:26px;background:url(/pokecoin.png) center/contain no-repeat;animation:czFall linear forwards}
+@keyframes czFall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (max-width:560px){.cz{padding:16px 12px 24px;font-size:18px}.czBox{width:78px;height:78px;font-size:42px}.czReel{width:72px;height:90px;font-size:46px}.czWrap{width:230px;height:230px}.czBalloon{width:64px;height:82px}}
+@media (prefers-reduced-motion:reduce){.cz *,.cz *:before{animation:none!important;transition:none!important}}
