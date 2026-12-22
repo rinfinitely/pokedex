@@ -128,19 +128,20 @@ async function playWheel() {
 }
 
 /* Slot machine — payout table (total return as a multiple of the bet):
-   any 🍒 ×2 · two 🍓 ×4 · 🍋🍋🍋 ×6 · 🍇×3 ×12 · 🍌×3 ×20 · 🍉×3 ×40 · 🍍×3 ×75 · ⭐×3 ×200 · 💎×3 ×500.  Best matching line pays. (~95% return to player) */
+   any 🍒 ×2 · two 🍓 ×4 (both stack: 🍒+🍓🍓 ×6) · 🍋🍋🍋 ×6 · 🍇×3 ×12 · 🍌×3 ×20 · 🍉×3 ×40 · 🍍×3 ×75 · ⭐×3 ×200 · 💎×3 ×500.  Best matching line pays. (~95% return to player) */
 const SYM = [['🍒', 6], ['🍓', 6], ['🍋', 14], ['🍇', 12], ['🍌', 10], ['🍉', 8], ['🍍', 4], ['⭐', 2], ['💎', 1]];   // [symbol, weight]
 const TRIPLE = { '🍋': 6, '🍇': 12, '🍌': 20, '🍉': 40, '🍍': 75, '⭐': 200, '💎': 500 };
 const POOL = SYM.flatMap(([s, w]) => Array(w).fill(s));
 const slotPick = () => POOL[rnd(POOL.length)];
-function slotPay(r) {
-  let m = 0, why = '';
-  if (r[0] === r[1] && r[1] === r[2] && TRIPLE[r[0]]) { m = TRIPLE[r[0]]; why = 'TRIPLE ' + r[0] + '!'; }
-  if (r.filter(x => x === '🍓').length >= 2 && 4 > m) { m = 4; why = 'STRAWBERRY PAIR!'; }
-  if (r.includes('🍒') && 2 > m) { m = 2; why = 'CHERRY!'; }
-  return [m, why];
+function slotPay(r) {   // returns [multiplier, label, symbols that won]
+  const ch = r.filter(x => x === '🍒').length, st = r.filter(x => x === '🍓').length;
+  const line = (st >= 2 ? 4 : 0) + (ch >= 1 ? 2 : 0);   // cherry and strawberry-pair lines stack: 🍒 + 🍓🍓 = ×6
+  const lineWhy = st >= 2 && ch >= 1 ? 'CHERRY + STRAWBERRIES!' : st >= 2 ? 'STRAWBERRY PAIR!' : 'CHERRY!';
+  const tri = r[0] === r[1] && r[1] === r[2] && TRIPLE[r[0]] ? TRIPLE[r[0]] : 0;
+  if (tri > line) return [tri, 'TRIPLE ' + r[0] + '!', [r[0]]];
+  return line ? [line, lineWhy, [...(ch ? ['🍒'] : []), ...(st >= 2 ? ['🍓'] : [])]] : [0, '', []];
 }
-const PAYTABLE = [[['🍒'], 2], [['🍓', '🍓'], 4], [['🍋', '🍋', '🍋'], 6], [['🍇', '🍇', '🍇'], 12], [['🍌', '🍌', '🍌'], 20], [['🍉', '🍉', '🍉'], 40], [['🍍', '🍍', '🍍'], 75], [['⭐', '⭐', '⭐'], 200], [['💎', '💎', '💎'], 500]];
+const PAYTABLE = [[['🍒'], 2], [['🍓', '🍓'], 4], [['🍒', '🍓', '🍓'], 6], [['🍋', '🍋', '🍋'], 6], [['🍇', '🍇', '🍇'], 12], [['🍌', '🍌', '🍌'], 20], [['🍉', '🍉', '🍉'], 40], [['🍍', '🍍', '🍍'], 75], [['⭐', '⭐', '⭐'], 200], [['💎', '💎', '💎'], 500]];
 function viewSlots() {
   return `<h3>🎰 SLOT MACHINE</h3><p class="sub">Line up fruit for big multipliers — the best matching line pays.</p>${betRow()}
   <div class="czStage"><div class="czReels">${[0, 1, 2].map(i => `<div class="czReel" id="r${i}"><span>❔</span></div>`).join('')}</div></div>
@@ -151,8 +152,8 @@ async function playSlots() {
   if (busy) return; const bet = readBet(); if (!bet) return; busy = true; const r = [slotPick(), slotPick(), slotPick()], reels = [0, 1, 2].map(i => $('#r' + i));
   reels.forEach(x => { x.classList.remove('win'); x.classList.add('spin'); });
   for (let i = 0; i < 3; i++) { for (let t = 0; t < 8 + i * 4; t++) { for (let j = i; j < 3; j++) reels[j].firstChild.textContent = SYM[rnd(SYM.length)][0]; sfx('tick'); await wait(75); } reels[i].classList.remove('spin'); reels[i].firstChild.textContent = r[i]; sfx('pop'); }
-  const [m, why] = slotPay(r);
-  if (m) reels.forEach((x, i) => { if (why.startsWith('TRIPLE') || r[i] === (why === 'CHERRY!' ? '🍒' : '🍓')) x.classList.add('win'); });
+  const [m, why, wins] = slotPay(r);
+  if (m) reels.forEach((x, i) => { if (wins.includes(r[i])) x.classList.add('win'); });
   const net = settle(bet, m); net > 0 ? msg(`${why} ×${m} — YOU WIN ${fmt(bet * m)}!  (+${fmt(net)})`, 'win') : msg('NO WIN. YOU LOST ' + fmt(bet), 'lose'); busy = false;
 }
 
