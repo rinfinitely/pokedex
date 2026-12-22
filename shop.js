@@ -23,7 +23,7 @@ const KINDS = [
   ['skin', 'Site skins'],
 ];
 /* swatches for skin previews */
-const SKIN_SWATCH = { sk_oled: ['#000', '#0a0a0a'], sk_sunset: ['#2a1420', '#ff9a5a'], sk_forest: ['#0d1f17', '#4ade80'], sk_ice: ['#0c1a2b', '#7dd3fc'], sk_neon: ['#150a45', '#ff3df2'], sk_candy: ['#2a1633', '#ff8bd0'], sk_matrix: ['#06140a', '#22ff88'], sk_gold: ['#1d1505', '#ffcf3a'] };
+const SKIN_SWATCH = { sk_oled: ['#000', '#0a0a0a'], sk_sunset: ['#2a1420', '#ff9a5a'], sk_forest: ['#0d1f17', '#4ade80'], sk_ice: ['#0c1a2b', '#7dd3fc'], cs_neon: ['#150a45', '#ff3df2'], cs_candy: ['#2a1633', '#ff8bd0'], cs_crimson: ['#1f0a10', '#ff4d6d'], cs_gold: ['#1d1505', '#ffcf3a'] };
 
 let catalog = [], owned = new Set(), equipped = {}, tab = 'name_effect', back = null, previewing = null;
 
@@ -31,22 +31,29 @@ let catalog = [], owned = new Set(), equipped = {}, tab = 'name_effect', back = 
 const SLOT_TO_COL = { name_effect: 'name_effect', frame: 'frame', skin: 'skin' };
 /* ---------- PokéCoin items (bought with casino coins; stored in this browser) ---------- */
 const COIN_ITEMS = [
-  ['name_effect', 'fx_pika', 'Pika spark', 'An electric yellow glow on your name.', 400],
-  ['name_effect', 'fx_neon', 'Neon pink', 'A glowing arcade-pink name.', 600],
-  ['name_effect', 'fx_frost', 'Frostbite', 'Icy blue glow.', 600],
-  ['name_effect', 'fx_goldcoin', 'Gold coin', 'A name that shines like a PokéCoin.', 1500],
-  ['frame', 'fr_neon', 'Neon frame', 'Hot-pink glowing card borders.', 500],
-  ['frame', 'fr_volt', 'Volt frame', 'Electric yellow card borders.', 700],
-  ['frame', 'fr_flame', 'Flame frame', 'Blazing orange card borders.', 900],
-  ['frame', 'fr_royal', 'Royal frame', 'Purple and gold double border.', 1800],
-  ['skin', 'sk_neon', 'Neon night', 'Arcade purple with pink accents.', 800],
-  ['skin', 'sk_candy', 'Candy', 'Sweet pinks and plums.', 800],
-  ['skin', 'sk_matrix', 'Matrix', 'Hacker green on black.', 1000],
-  ['skin', 'sk_gold', 'High roller', 'Black and gold luxury.', 2500],
+  ['name_effect', 'cn_pika', 'Pika spark', 'A yellow name that crackles and flickers like electricity.', 400],
+  ['name_effect', 'cn_neon', 'Neon sign', 'A glowing pink arcade sign that buzzes on and off.', 600],
+  ['name_effect', 'cn_frost', 'Frostbite', 'Icy outlined lettering with a cold blue glow.', 600],
+  ['name_effect', 'cn_ball', 'Poké Ball', 'Red on top, white on the bottom — just like a Poké Ball.', 1500],
+  ['frame', 'cf_aqua', 'Aqua dash', 'A teal dashed border with a soft glow.', 500],
+  ['frame', 'cf_ball', 'Poké Ball frame', 'Red top edge, white bottom edge.', 700],
+  ['frame', 'cf_flame', 'Flame frame', 'A flickering red-orange fire border.', 900],
+  ['frame', 'cf_amethyst', 'Amethyst', 'Purple border wrapped in a silver ring.', 1800],
+  ['skin', 'cs_neon', 'Neon night', 'Arcade purple with hot-pink accents.', 800],
+  ['skin', 'cs_candy', 'Candy', 'Sweet pinks and plums.', 800],
+  ['skin', 'cs_crimson', 'Crimson', 'Deep red on near-black.', 1000],
+  ['skin', 'cs_gold', 'High roller', 'Black and gold luxury.', 2500],
   ['perk', 'perk_saver', 'Streak Saver', 'Keeps your daily-reward streak alive if you miss one day. Stackable — one is used automatically.', 250],
 ].map(([kind, id, name, description, price], i) => ({ kind, id, name, description, price, sort: i }));
 const COIN_IDS = new Set(COIN_ITEMS.map(i => i.id));
-function coinState() { try { const s = JSON.parse(store.get('pdx.coinshop.v1') || '{}') || {}; return { owned: s.owned || [], equip: s.equip || {} }; } catch { return { owned: [], equip: {} }; } }
+const COIN_RENAME = { fx_pika: 'cn_pika', fx_neon: 'cn_neon', fx_frost: 'cn_frost', fr_flame: 'cf_flame', sk_neon: 'cs_neon', sk_candy: 'cs_candy', sk_gold: 'cs_gold' };   // ids used before the cn_/cf_/cs_ prefixes
+function coinState() {
+  try {
+    const s = JSON.parse(store.get('pdx.coinshop.v1') || '{}') || {}, fix = id => COIN_RENAME[id] || id, ok = id => COIN_IDS.has(id);
+    const equip = {}; Object.entries(s.equip || {}).forEach(([k, v]) => { if (ok(fix(v))) equip[k] = fix(v); });
+    return { owned: [...new Set((s.owned || []).map(fix))].filter(ok), equip };
+  } catch { return { owned: [], equip: {} }; }
+}
 let CS = coinState();
 const saveCS = () => store.set('pdx.coinshop.v1', JSON.stringify(CS));
 const coinSlot = k => k === 'name_effect' ? 'name_effect' : k;

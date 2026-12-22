@@ -132,20 +132,22 @@ header .discordbtn:focus-visible, header .donate:focus-visible { outline: 2px so
 /* ---- Header clean-up: keep only OLED, Missing-first and Sound. The rest of the toggle pills are hidden. ---- */
 #uxFocus, #uxMotion, #uxOneHand, #uxBigTap, #uxCB, #uxGlow, #uxDm, #uxRel, #uxCompact, #uxSticky { display: none !important; }
 
-/* ===== PokéCoin shop items ===== */
-.fx_pika{color:#ffe14d!important;text-shadow:0 0 8px #ffcc00aa,0 0 18px #ffb80055}
-.fx_neon{color:#ff8bf8!important;text-shadow:0 0 6px #ff3df2,0 0 16px #ff3df2aa}
-.fx_frost{color:#c8efff!important;text-shadow:0 0 8px #7dd3fcaa,0 0 18px #38bdf855}
-.fx_goldcoin{background:linear-gradient(100deg,#8a5a06 15%,#ffcf3a 35%,#fff4b0 50%,#ffcf3a 65%,#8a5a06 85%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;animation:fxGold 3s linear infinite}
-@keyframes fxGold{to{background-position:-250% 0}}
-.pframe-fr_neon .card,.shCard.pframe-fr_neon{box-shadow:0 0 0 2px #ff3df2,0 0 16px #ff3df2aa}
-.pframe-fr_volt .card,.shCard.pframe-fr_volt{box-shadow:0 0 0 2px #ffe14d,0 0 0 4px #ffe14d33,0 0 14px #ffcc0088}
-.pframe-fr_flame .card,.shCard.pframe-fr_flame{box-shadow:0 0 0 2px #ff7a3d,0 0 16px #ff4d0099,0 -6px 14px #ffb80055}
-.pframe-fr_royal .card,.shCard.pframe-fr_royal{box-shadow:0 0 0 2px #8b5cf6,0 0 0 4px #ffcf3a99,0 4px 16px #6a2cff66}
-body[data-skin=sk_neon]{--bg:#0d0630;--panel:#150a45;--panel2:#1d1060;--line:#4a2fb0;--cyan:#ff3df2}
-body[data-skin=sk_candy]{--bg:#1d0f22;--panel:#2a1633;--panel2:#371c43;--line:#6b3a7a;--cyan:#ff8bd0}
-body[data-skin=sk_matrix]{--bg:#020a04;--panel:#06140a;--panel2:#0a1f10;--line:#14532d;--cyan:#22ff88}
-body[data-skin=sk_gold]{--bg:#120d03;--panel:#1d1505;--panel2:#2a1f08;--line:#6b4f10;--cyan:#ffcf3a}
+/* ===== PokéCoin shop items (ids prefixed cn_/cf_/cs_ so they never clash with paid items) ===== */
+.cn_pika{color:#ffe14d!important;text-shadow:0 0 8px #ffcc00aa;animation:cnFlick 2.4s steps(1) infinite}
+@keyframes cnFlick{0%,100%{opacity:1}46%{opacity:1}48%{opacity:.45}50%{opacity:1}52%{opacity:.6}54%{opacity:1}}
+.cn_neon{color:#fff!important;text-shadow:0 0 4px #fff,0 0 10px #ff3df2,0 0 22px #ff3df2;animation:cnSign 3s ease-in-out infinite}
+@keyframes cnSign{0%,18%,22%,100%{opacity:1}20%{opacity:.35}}
+.cn_frost{color:#0b2a3d!important;-webkit-text-stroke:1px #bfe9ff;text-shadow:0 0 10px #7dd3fc}
+.cn_ball{background:linear-gradient(180deg,#ff4d4d 0 48%,#222 48% 56%,#fff 56%);-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 1px #000)}
+.pframe-cf_aqua .card,.shCard.pframe-cf_aqua{border:2px dashed #2dd4bf!important;box-shadow:0 0 12px #2dd4bf66}
+.pframe-cf_ball .card,.shCard.pframe-cf_ball{box-shadow:0 -3px 0 2px #ef4444,0 3px 0 2px #f8fafc,0 0 0 1px #111}
+.pframe-cf_flame .card,.shCard.pframe-cf_flame{box-shadow:0 0 0 2px #dc2626,0 -6px 16px #ff4d0099;animation:cfFlame 1.6s ease-in-out infinite alternate}
+@keyframes cfFlame{to{box-shadow:0 0 0 2px #f97316,0 -10px 22px #ff7a0099}}
+.pframe-cf_amethyst .card,.shCard.pframe-cf_amethyst{box-shadow:0 0 0 2px #8b5cf6,0 0 0 5px #d4d4f088,0 6px 18px #6a2cff66}
+body[data-skin=cs_neon]{--bg:#0d0630;--panel:#150a45;--panel2:#1d1060;--line:#4a2fb0;--cyan:#ff3df2}
+body[data-skin=cs_candy]{--bg:#1d0f22;--panel:#2a1633;--panel2:#371c43;--line:#6b3a7a;--cyan:#ff8bd0}
+body[data-skin=cs_crimson]{--bg:#12060a;--panel:#1f0a10;--panel2:#2c0f18;--line:#6b1d2d;--cyan:#ff4d6d}
+body[data-skin=cs_gold]{--bg:#120d03;--panel:#1d1505;--panel2:#2a1f08;--line:#6b4f10;--cyan:#ffcf3a}
 .shCoinBal{display:flex;align-items:center;gap:8px;padding:8px 14px;border:2px solid #ffcf3a;border-radius:999px;width:max-content;background:#1d1505;font-weight:800;color:#ffcf3a;margin-bottom:12px}
 .shCoinBal i{width:22px;height:22px;background:url(/pokecoin.png) center/contain no-repeat}
 .shPrice{display:inline-flex;align-items:center;gap:5px}.shPrice i{width:16px;height:16px;background:url(/pokecoin.png) center/contain no-repeat}
