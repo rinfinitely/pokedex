@@ -131,8 +131,12 @@ async function playWheel() {
    any 🍒 ×2 · two 🍓 ×4 (both stack: 🍒+🍓🍓 ×6) · 🍋🍋🍋 ×6 · 🍇×3 ×12 · 🍌×3 ×20 · 🍉×3 ×40 · 🍍×3 ×75 · ⭐×3 ×200 · 💎×3 ×500.  Best matching line pays. (~95% return to player) */
 const SYM = [['🍒', 6], ['🍓', 6], ['🍋', 14], ['🍇', 12], ['🍌', 10], ['🍉', 8], ['🍍', 4], ['⭐', 2], ['💎', 1]];   // [symbol, weight]
 const TRIPLE = { '🍋': 6, '🍇': 12, '🍌': 20, '🍉': 40, '🍍': 75, '⭐': 200, '💎': 500 };
-const POOL = SYM.flatMap(([s, w]) => Array(w).fill(s));
-const slotPick = () => POOL[rnd(POOL.length)];
+/* Slot odds live in SW (symbol -> weight). Defaults come from SYM; the owner's userscript (or the console) can override them
+   through PDX_CASINO.slots — overrides are saved in this browser only (localStorage "pdx.casino.odds"). */
+const DEF_W = Object.fromEntries(SYM.map(([s, w]) => [s, w]));
+const cleanW = o => { const w = { ...DEF_W }; for (const k of Object.keys(DEF_W)) if (o && Number.isFinite(+o[k])) w[k] = Math.max(0, Math.min(1000, Math.round(+o[k]))); return Object.values(w).some(x => x > 0) ? w : { ...DEF_W }; };
+let SW = (() => { try { return cleanW(JSON.parse(localStorage.getItem('pdx.casino.odds') || 'null')); } catch { return { ...DEF_W }; } })();
+const slotPick = () => { let t = Object.values(SW).reduce((a, b) => a + b, 0), r = rnd(t); for (const [s, w] of Object.entries(SW)) { if (r < w) return s; r -= w; } return '🍒'; };
 function slotPay(r) {   // returns [multiplier, label, symbols that won]
   const ch = r.filter(x => x === '🍒').length, st = r.filter(x => x === '🍓').length;
   const line = (st >= 2 ? 4 : 0) + (ch >= 1 ? 2 : 0);   // cherry and strawberry-pair lines stack: 🍒 + 🍓🍓 = ×6
@@ -140,6 +144,11 @@ function slotPay(r) {   // returns [multiplier, label, symbols that won]
   const tri = r[0] === r[1] && r[1] === r[2] && TRIPLE[r[0]] ? TRIPLE[r[0]] : 0;
   if (tri > line) return [tri, 'TRIPLE ' + r[0] + '!', [r[0]]];
   return line ? [line, lineWhy, [...(ch ? ['🍒'] : []), ...(st >= 2 ? ['🍓'] : [])]] : [0, '', []];
+}
+function slotStats(w) {   // exact return-to-player and hit rate for a weight table
+  w = cleanW(w); const sy = Object.keys(w), tot = Object.values(w).reduce((a, b) => a + b, 0); let rtp = 0, hit = 0;
+  for (const a of sy) for (const b of sy) for (const d of sy) { const p = w[a] * w[b] * w[d] / tot ** 3, m = slotPay([a, b, d])[0]; rtp += p * m; if (m) hit += p; }
+  return { rtp, hit };
 }
 const PAYTABLE = [[['🍒'], 2], [['🍓', '🍓'], 4], [['🍒', '🍓', '🍓'], 6], [['🍋', '🍋', '🍋'], 6], [['🍇', '🍇', '🍇'], 12], [['🍌', '🍌', '🍌'], 20], [['🍉', '🍉', '🍉'], 40], [['🍍', '🍍', '🍍'], 75], [['⭐', '⭐', '⭐'], 200], [['💎', '💎', '💎'], 500]];
 function viewSlots() {
@@ -270,6 +279,12 @@ window.PDX_CASINO = {
   get coins() { return S.coins; }, get savers() { return S.savers || 0; },
   spend(n) { n = Math.round(n); if (!(n > 0) || S.coins < n) return false; setCoins(S.coins - n, true); return true; },   // used by the Shop
   giveSaver() { S.savers = (S.savers || 0) + 1; save(); },
+  slots: {   // owner tools: odds editor hook (see casino-odds.user.js)
+    symbols: SYM.map(s => s[0]), defaults: { ...DEF_W }, get weights() { return { ...SW }; },
+    set(o) { SW = cleanW(o); try { localStorage.setItem('pdx.casino.odds', JSON.stringify(SW)); } catch {} return { ...SW }; },
+    reset() { SW = { ...DEF_W }; try { localStorage.removeItem('pdx.casino.odds'); } catch {} return { ...SW }; },
+    stats: o => slotStats(o || SW),
+  },
 };
 init();
 })();
