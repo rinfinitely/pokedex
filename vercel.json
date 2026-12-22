@@ -73,6 +73,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/casino",
+      "destination": "/index.html"
+    },
+    {
       "source": "/insights",
       "destination": "/index.html"
     },
