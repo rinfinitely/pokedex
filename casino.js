@@ -1,5 +1,5 @@
 /* casino.js — PokéCoin arcade casino tab (before Admin). Coins live in this browser (localStorage); nothing here touches your dex or the shop.
-   Every win pays 2× the bet (bet 10 → get 20 back). Ties in Rock Paper Scissors return the bet. */
+   Wins pay 2× (slots use their own payout table) the bet (bet 10 → get 20 back). Ties in Rock Paper Scissors return the bet. */
 (() => {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -11,6 +11,8 @@ const dayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() +
 const START = 100, WIN = 2;
 const COIN = '<i class="czCoin sm"></i>';
 let S = load(), game = 'lobby', busy = false, tickT = 0;
+const sb = () => window.PDX_SB || window.__pdxSb || null, me = () => window.PDX_USER || null;
+let LB = null, lbErr = '', lbLoading = false, pushT = 0, pulledFor = '';
 
 function load() {
   let s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch {}
@@ -18,7 +20,7 @@ function load() {
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
 function setCoins(n, flash) {
-  const old = S.coins; S.coins = Math.max(0, Math.round(n)); if (S.coins > S.peak) S.peak = S.coins; save();
+  const old = S.coins; S.coins = Math.max(0, Math.round(n)); if (S.coins > S.peak) S.peak = S.coins; save(); if (S.coins !== old) queuePush();
   const b = $('#czBal'); if (b) { $('#czBalN').textContent = fmt(S.coins); if (flash && S.coins !== old) { b.classList.remove('up', 'down'); void b.offsetWidth; b.classList.add(S.coins > old ? 'up' : 'down'); } }
 }
 /* settle one bet: mult = payout multiple of the stake (0 = lost, 1 = refund, 2 = win) */
@@ -58,7 +60,7 @@ function rain(n) {
 const GAMES = {
   dice: { name: 'DICE ROLL', e: '🎲', c: '#4c7dff', desc: 'Lower or higher? Win 2×', view: viewDice },
   wheel: { name: 'SPIN THE WHEEL', e: '🎡', c: '#9bd12a', desc: 'Land on a win slice', view: viewWheel },
-  slots: { name: 'SLOT MACHINE', e: '🎰', c: '#ff7a3d', desc: 'Match two or more', view: viewSlots },
+  slots: { name: 'SLOT MACHINE', e: '🎰', c: '#ff7a3d', desc: 'Fruit payouts up to ×500', view: viewSlots },
   rps: { name: 'ROCK PAPER SCISSORS', e: '✂️', c: '#ff4d6d', desc: 'Beat the computer', view: viewRps },
   range: { name: 'RANGE ROULETTE', e: '🎱', c: '#7b6cff', desc: 'Slide your lucky range', view: viewRange },
 };
@@ -120,19 +122,33 @@ async function playWheel() {
   await wait(200); const s = SLICES[k]; resultMsg(settle(bet, s[2] ? WIN : 0), bet, s[2] ? 'WIN SLICE!' : 'RED SLICE.'); busy = false;
 }
 
-const SYM = ['🔴', '⚡', '⭐', '🍓', '💧', '🍀'];
+/* Slot machine — payout table (total return as a multiple of the bet):
+   any 🍒 ×2 · two 🍓 ×4 · 🍋🍋🍋 ×6 · 🍇×3 ×12 · 🍌×3 ×20 · 🍉×3 ×40 · 🍍×3 ×75 · ⭐×3 ×200 · 💎×3 ×500.  Best matching line pays. (~95% return to player) */
+const SYM = [['🍒', 6], ['🍓', 6], ['🍋', 14], ['🍇', 12], ['🍌', 10], ['🍉', 8], ['🍍', 4], ['⭐', 2], ['💎', 1]];   // [symbol, weight]
+const TRIPLE = { '🍋': 6, '🍇': 12, '🍌': 20, '🍉': 40, '🍍': 75, '⭐': 200, '💎': 500 };
+const POOL = SYM.flatMap(([s, w]) => Array(w).fill(s));
+const slotPick = () => POOL[rnd(POOL.length)];
+function slotPay(r) {
+  let m = 0, why = '';
+  if (r[0] === r[1] && r[1] === r[2] && TRIPLE[r[0]]) { m = TRIPLE[r[0]]; why = 'TRIPLE ' + r[0] + '!'; }
+  if (r.filter(x => x === '🍓').length >= 2 && 4 > m) { m = 4; why = 'STRAWBERRY PAIR!'; }
+  if (r.includes('🍒') && 2 > m) { m = 2; why = 'CHERRY!'; }
+  return [m, why];
+}
+const PAYTABLE = [[['🍒'], 2], [['🍓', '🍓'], 4], [['🍋', '🍋', '🍋'], 6], [['🍇', '🍇', '🍇'], 12], [['🍌', '🍌', '🍌'], 20], [['🍉', '🍉', '🍉'], 40], [['🍍', '🍍', '🍍'], 75], [['⭐', '⭐', '⭐'], 200], [['💎', '💎', '💎'], 500]];
 function viewSlots() {
-  return `<h3>🎰 SLOT MACHINE</h3><p class="sub">Match any two (or all three!) symbols to win 2× your bet.</p>${betRow()}
+  return `<h3>🎰 SLOT MACHINE</h3><p class="sub">Line up fruit for big multipliers — the best matching line pays.</p>${betRow()}
   <div class="czStage"><div class="czReels">${[0, 1, 2].map(i => `<div class="czReel" id="r${i}"><span>❔</span></div>`).join('')}</div></div>
-  <div class="czRow c"><button class="czBtn gold" id="czSpin">SPIN THE SLOTS</button></div><div class="czMsg" id="czMsg"></div>`;
+  <div class="czRow c"><button class="czBtn gold" id="czSpin">SPIN THE SLOTS</button></div><div class="czMsg" id="czMsg"></div>
+  <div class="czPay"><div class="czPayH"><b>PAYOUT TABLE</b><button class="czQuick" id="czPayBtn">HIDE</button></div><div id="czPayBody">${PAYTABLE.map(([s, m]) => `<div class="czPayR"><span>${s.join(' ')}</span><em>×${m}</em></div>`).join('')}</div></div>`;
 }
 async function playSlots() {
-  const bet = readBet(); if (!bet || busy) return; busy = true; const r = [rnd(6), rnd(6), rnd(6)], reels = [0, 1, 2].map(i => $('#r' + i));
+  const bet = readBet(); if (!bet || busy) return; busy = true; const r = [slotPick(), slotPick(), slotPick()], reels = [0, 1, 2].map(i => $('#r' + i));
   reels.forEach(x => { x.classList.remove('win'); x.classList.add('spin'); });
-  for (let i = 0; i < 3; i++) { for (let t = 0; t < 8 + i * 4; t++) { for (let j = i; j < 3; j++) reels[j].firstChild.textContent = SYM[rnd(6)]; sfx('tick'); await wait(75); } reels[i].classList.remove('spin'); reels[i].firstChild.textContent = SYM[r[i]]; sfx('pop'); }
-  const same = r[0] === r[1] && r[1] === r[2], pair = same || r[0] === r[1] || r[1] === r[2] || r[0] === r[2];
-  if (pair) reels.forEach((x, i) => { if (same || r.filter(v => v === r[i]).length > 1) x.classList.add('win'); });
-  resultMsg(settle(bet, pair ? WIN : 0), bet, same ? 'TRIPLE!' : pair ? 'A PAIR!' : 'NO MATCH.'); busy = false;
+  for (let i = 0; i < 3; i++) { for (let t = 0; t < 8 + i * 4; t++) { for (let j = i; j < 3; j++) reels[j].firstChild.textContent = SYM[rnd(SYM.length)][0]; sfx('tick'); await wait(75); } reels[i].classList.remove('spin'); reels[i].firstChild.textContent = r[i]; sfx('pop'); }
+  const [m, why] = slotPay(r);
+  if (m) reels.forEach((x, i) => { if (why.startsWith('TRIPLE') || r[i] === (why === 'CHERRY!' ? '🍒' : '🍓')) x.classList.add('win'); });
+  const net = settle(bet, m); net > 0 ? msg(`${why} ×${m} — YOU WIN ${fmt(bet * m)}!  (+${fmt(net)})`, 'win') : msg('NO WIN. YOU LOST ' + fmt(bet), 'lose'); busy = false;
 }
 
 const RPS = [['ROCK', '🪨'], ['PAPER', '📄'], ['SCISSORS', '✂️']];
@@ -172,8 +188,40 @@ function viewFame() {
   <div class="czRow c"><button class="czBtn red" id="czReset">RESET MY CASINO</button></div>`;
 }
 
+
+/* ---------- leaderboard (shared via Supabase table casino_coins — see casino.sql) ---------- */
+const lbSetupMsg = e => /casino_coins|does not exist|schema cache|42P01|PGRST205/i.test((e && (e.message + ' ' + e.code)) || '') ? 'Leaderboard isn’t set up yet (run casino.sql in Supabase).' : 'Couldn’t load the leaderboard right now.';
+function queuePush() { clearTimeout(pushT); pushT = setTimeout(push, 1500); }
+async function push() {
+  const c = sb(), u = me(); if (!c || !u || lbErr.startsWith('Leaderboard isn’t')) return;
+  try { const { error } = await c.from('casino_coins').upsert({ user_id: u.id, username: u.username || 'trainer', coins: S.coins, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }); if (error) throw error; } catch (e) { lbErr = lbSetupMsg(e); }
+}
+async function pull() {   // logged-in balance follows your account across devices
+  const c = sb(), u = me(); if (!c || !u || pulledFor === u.id) return; pulledFor = u.id;
+  try { const { data, error } = await c.from('casino_coins').select('coins').eq('user_id', u.id).maybeSingle(); if (error) throw error;
+    if (data) { S.coins = +data.coins; if (S.coins > S.peak) S.peak = S.coins; save(); const n = $('#czBalN'); if (n) n.textContent = fmt(S.coins); } else await push(); } catch (e) { lbErr = lbSetupMsg(e); }
+}
+async function loadLB(force) {
+  if (lbLoading || (LB && !force)) return; lbLoading = true; paintLB();
+  try { const c = sb(); if (!c) throw new Error('offline'); await pull(); await push();
+    const { data, error } = await c.from('casino_coins').select('user_id,username,coins').order('coins', { ascending: false }).limit(50); if (error) throw error; LB = data || []; lbErr = ''; }
+  catch (e) { lbErr = lbSetupMsg(e); LB = LB || []; }
+  lbLoading = false; paintLB();
+}
+const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function lbHtml(limit) {
+  const u = me(), medals = ['🥇', '🥈', '🥉'];
+  let rows = (LB || []).slice(0, limit).map((r, i) => `<div class="czLbR${u && r.user_id === u.id ? ' me' : ''}"><span class="rk">${medals[i] || '#' + (i + 1)}</span><span class="nm">${esc(r.username || 'trainer')}</span><span class="cn"><i class="czCoin sm"></i> ${fmt(r.coins)}</span></div>`).join('');
+  if (!rows) rows = `<div class="czLbE">${lbLoading ? 'LOADING…' : lbErr || 'No players yet — be the first!'}</div>`;
+  const mine = u && LB && LB.findIndex(r => r.user_id === u.id);
+  const foot = !u ? '<div class="czLbE">Log in to put your PokéCoins on the leaderboard.</div>' : (mine >= limit ? `<div class="czLbR me"><span class="rk">#${mine + 1}</span><span class="nm">You</span><span class="cn"><i class="czCoin sm"></i> ${fmt(S.coins)}</span></div>` : (mine === -1 && LB && LB.length && !lbErr ? `<div class="czLbE">You’re not in the top ${LB.length} yet.</div>` : ''));
+  return rows + (lbErr && LB && LB.length ? `<div class="czLbE">${lbErr}</div>` : '') + foot;
+}
+function paintLB() { const el = $('#czLB'); if (el) el.innerHTML = lbHtml(game === 'lb' ? 50 : 10); }
+const lbPanel = n => `<div class="czLb"><div class="czLbH"><b>🏆 LEADERBOARD</b><button class="czQuick" id="czLbRef">REFRESH</button></div><div class="czLbS">RANKED BY POKÉCOINS</div><div id="czLB">${lbHtml(n)}</div></div>`;
+
 /* ---------- shell ---------- */
-const TICKER = 'PLAY GAMES, EARN POKÉCOINS, AND CLAIM YOUR DAILY REWARD! <b>EVERY WIN PAYS 2×</b> NEW BALLOONS EVERY DAY ★ POKÉCOINS ARE FOR FUN ONLY ★ ';
+const TICKER = 'PLAY GAMES, EARN POKÉCOINS, AND CLAIM YOUR DAILY REWARD! <b>SLOTS PAY UP TO ×500</b> NEW BALLOONS EVERY DAY ★ POKÉCOINS ARE FOR FUN ONLY ★ ';
 function render() {
   const el = root(); if (!el) return; clearInterval(tickT);
   const stars = [...Array(40)].map(() => `<i style="left:${rnd(100)}%;top:${rnd(100)}%;animation-delay:${rnd(30) / 10}s"></i>`).join('');
@@ -181,17 +229,21 @@ function render() {
    <div class="czLobby"><button class="czGame wide ${canClaim() ? 'glow' : ''}" data-g="daily"><span class="ico">🎈</span><span><b>DAILY REWARD</b><small id="czDailyLbl">${dailyLabel()}</small></span></button>
    ${Object.entries(GAMES).map(([k, v]) => `<button class="czGame" style="--c:${v.c}" data-g="${k}"><span class="ico">${v.e}</span><span><b>${v.name}</b><small>${v.desc}</small></span></button>`).join('')}
    <button class="czGame czBtnFame" data-g="fame"><span class="ico">🏆</span><span><b>HALL OF FAME</b><small>Your stats</small></span></button></div>
+   ${lbPanel(10)}<button class="czQuick" data-g="lb" style="margin:12px auto 0;display:block">VIEW FULL LEADERBOARD</button>
    <p class="czNote">PokéCoins are for fun only — no real-world value, not tied to your Pokédex or the Shop. Your balance is saved in this browser. You start with ${START}.</p>`;
-  const body = game === 'lobby' ? lobby : `<button class="czQuick czBack" data-g="lobby">◀ LOBBY</button><div class="czCab">${(GAMES[game] || { view: game === 'daily' ? viewDaily : viewFame }).view()}</div>`;
+  const body = game === 'lobby' ? lobby : `<button class="czQuick czBack" data-g="lobby">◀ LOBBY</button><div class="czCab">${(GAMES[game] || { view: game === 'daily' ? viewDaily : game === 'lb' ? () => `<h3>🏆 LEADERBOARD</h3>` + lbPanel(50) : viewFame }).view()}</div>`;
   el.innerHTML = `<div class="cz"><div class="czStars">${stars}</div><div class="czTick"><div>${TICKER.repeat(6)}</div></div>
    <div class="czTop"><button class="czExit" data-exit>◀ EXIT</button><div class="czBal" id="czBal"><i class="czCoin"></i><span id="czBalN">${fmt(S.coins)}</span><small>POKÉCOINS</small></div></div>${body}
    <button class="czSnd" id="czSnd" title="Sound">${S.mute ? '🔇' : '🔊'}</button></div>`;
   if (game === 'daily') wireDaily();
+  if (game === 'lobby' || game === 'lb') loadLB();
   tickT = setInterval(() => { const l = $('#czDailyLbl'), c = $('#czCount'); if (l) l.textContent = dailyLabel(); if (c && !canClaim()) c.textContent = clock(); if (document.body.dataset.view !== 'casino') clearInterval(tickT); }, 1000);
 }
 function onClick(e) {
   if (e.target.closest('[data-exit]')) { if (window.PDX && PDX.setView) PDX.setView('dex'); return; }
   if (e.target.closest('#czSnd')) { S.mute = !S.mute; save(); $('#czSnd').textContent = S.mute ? '🔇' : '🔊'; return; }
+  if (e.target.id === 'czLbRef') { loadLB(true); return; }
+  if (e.target.id === 'czPayBtn') { const b = $('#czPayBody'); b.hidden = !b.hidden; e.target.textContent = b.hidden ? 'SHOW' : 'HIDE'; return; }
   const g = e.target.closest('[data-g]'); if (g && !busy) { game = g.dataset.g; render(); return; }
   const q = e.target.closest('[data-q]'); if (q) { const i = $('#czBet'), v = +i.value || 1; i.value = Math.max(1, Math.min(S.coins, q.dataset.q === 'min' ? 1 : q.dataset.q === 'half' ? Math.floor(v / 2) : q.dataset.q === 'dbl' ? v * 2 : S.coins)); return; }
   const d = e.target.closest('[data-dice]'); if (d) return playDice(d.dataset.dice);
@@ -206,6 +258,8 @@ function init() {
   const check = () => { const on = document.body.dataset.view === 'casino'; if (on && !was) { game = 'lobby'; render(); } if (!on) clearInterval(tickT); was = on; };
   new MutationObserver(check).observe(document.body, { attributes: true, attributeFilter: ['data-view'] }); check();
 }
+window.addEventListener('pdx:login', () => { pulledFor = ''; LB = null; if (document.body.dataset.view === 'casino') { render(); } });
+window.addEventListener('pdx:logout', () => { pulledFor = ''; LB = null; });
 window.PDX_CASINO = { get coins() { return S.coins; } };
 init();
 })();

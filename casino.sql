@@ -1,0 +1,18 @@
+-- casino.sql — leaderboard for the PokéCoin casino. Run once in the Supabase SQL editor.
+create table if not exists public.casino_coins (
+  user_id    uuid primary key references auth.users(id) on delete cascade,
+  username   text   not null default '',
+  coins      bigint not null default 100 check (coins >= 0 and coins <= 100000000),
+  updated_at timestamptz not null default now()
+);
+create index if not exists casino_coins_rank on public.casino_coins (coins desc);
+alter table public.casino_coins enable row level security;
+
+drop policy if exists "casino leaderboard is public" on public.casino_coins;
+create policy "casino leaderboard is public" on public.casino_coins for select using (true);
+drop policy if exists "casino insert own row" on public.casino_coins;
+create policy "casino insert own row" on public.casino_coins for insert with check (auth.uid() = user_id);
+drop policy if exists "casino update own row" on public.casino_coins;
+create policy "casino update own row" on public.casino_coins for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+-- Note: balances are reported by the browser, so a determined user could edit their own number.
+-- This is a for-fun leaderboard; for tamper-proof coins, move the games into Edge Functions / RPCs.

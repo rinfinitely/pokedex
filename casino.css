@@ -114,3 +114,18 @@ body[data-view=casino] .dexonly{display:none!important}
 @keyframes czFall{to{transform:translateY(110vh) rotate(720deg)}}
 @media (max-width:560px){.cz{padding:16px 12px 24px;font-size:18px}.czBox{width:78px;height:78px;font-size:42px}.czReel{width:72px;height:90px;font-size:46px}.czWrap{width:230px;height:230px}.czBalloon{width:64px;height:82px}}
 @media (prefers-reduced-motion:reduce){.cz *,.cz *:before{animation:none!important;transition:none!important}}
+
+/* payout table + leaderboard */
+.czPay{margin-top:18px;border:2px solid #ffcf3a66;border-radius:12px;background:#2a1706;padding:12px}
+.czPayH{display:flex;justify-content:space-between;align-items:center;font-family:var(--cz-px);font-size:11px;color:#ffe9a0;margin-bottom:8px}
+.czPayR{display:flex;justify-content:space-between;align-items:center;padding:6px 4px;font-size:26px;letter-spacing:4px}
+.czPayR em{font-style:normal;font-family:var(--cz-px);font-size:12px;letter-spacing:0;background:#ffffff14;border-radius:6px;padding:6px 10px;color:#ffe9a0}
+.czLb{margin-top:22px;border:2px solid #7b4dff;border-radius:12px;background:linear-gradient(180deg,#140847,#0a0428);box-shadow:0 0 24px #6a2cff44;padding:16px}
+.czLbH{display:flex;justify-content:space-between;align-items:center;font-family:var(--cz-px);font-size:13px;color:var(--cz-cyan);text-shadow:0 0 10px var(--cz-cyan)}
+.czLbS{font-family:var(--cz-px);font-size:8px;color:#9b8bd6;margin:6px 0 10px}
+.czLbR{display:grid;grid-template-columns:54px 1fr auto;gap:10px;align-items:center;padding:9px 12px;border-radius:8px;border:1px solid #7b4dff33;margin-bottom:6px;background:#0a0428;font-size:22px}
+.czLbR:nth-child(-n+3){border-color:#ffcf3a88;background:linear-gradient(90deg,#3b2a05,#0a0428)}
+.czLbR .rk{font-family:var(--cz-px);font-size:12px;color:#c9b8ff}.czLbR .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.czLbR .cn{font-family:var(--cz-px);font-size:12px;color:var(--cz-gold)}
+.czLbR.me{border-color:var(--cz-green);box-shadow:0 0 14px #47ff8a55}
+.czLbE{text-align:center;color:#9b8bd6;padding:10px;font-size:19px}
