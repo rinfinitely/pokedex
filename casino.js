@@ -16,24 +16,27 @@ let LB = null, lbErr = '', lbLoading = false, pushT = 0, pulledFor = '';
 
 function load() {
   let s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch {}
-  return Object.assign({ coins: START, last: '', streak: 0, best: 0, peak: START, played: 0, won: 0, wagered: 0, bigWin: 0, daily: 0, mute: false }, s);
+  return Object.assign({ coins: START, last: '', streak: 0, best: 0, peak: START, played: 0, won: 0, wagered: 0, bigWin: 0, daily: 0, mute: false, savers: 0 }, s);
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
 function setCoins(n, flash) {
   const old = S.coins; S.coins = Math.max(0, Math.round(n)); if (S.coins > S.peak) S.peak = S.coins; save(); if (S.coins !== old) queuePush();
   const b = $('#czBal'); if (b) { $('#czBalN').textContent = fmt(S.coins); if (flash && S.coins !== old) { b.classList.remove('up', 'down'); void b.offsetWidth; b.classList.add(S.coins > old ? 'up' : 'down'); } }
 }
-/* settle one bet: mult = payout multiple of the stake (0 = lost, 1 = refund, 2 = win) */
+/* The bet is taken off your balance the moment you place it (readBet). settle() then pays back stake × multiplier:
+   mult 0 = lost (nothing back), 1 = refund (tie), 2 = win (bet + winnings back). Returns the net gain/loss. */
 function settle(bet, mult) {
-  const net = Math.floor(bet * mult) - bet;
+  const payout = Math.floor(bet * mult), net = payout - bet;
   S.played++; S.wagered += bet; if (net > 0) { S.won++; if (net > S.bigWin) S.bigWin = net; }
-  setCoins(S.coins + net, true); sfx(net > 0 ? 'win' : net < 0 ? 'lose' : 'tie'); if (net > 0) rain(Math.min(36, 12 + Math.floor(net / 10)));
+  if (payout > 0) setCoins(S.coins + payout, true); else save();
+  sfx(net > 0 ? 'win' : net < 0 ? 'lose' : 'tie'); if (net > 0) rain(Math.min(36, 12 + Math.floor(net / 10)));
   return net;
 }
 function readBet() {
   const v = Math.floor(+$('#czBet').value || 0);
   if (v < 1) { msg('Enter a bet of at least 1!', 'lose'); return 0; }
   if (v > S.coins) { msg('Not enough PokéCoins!', 'lose'); sfx('lose'); return 0; }
+  setCoins(S.coins - v, true);   // stake is deducted immediately
   return v;
 }
 function msg(t, cls) { const m = $('#czMsg'); if (m) { m.textContent = t; m.className = 'czMsg ' + (cls || ''); } }
@@ -84,9 +87,11 @@ function wireDaily() {
   $('#czBalloons').addEventListener('click', e => {
     const b = e.target.closest('.czBalloon'); if (!b || b.disabled || busy || !canClaim()) return; busy = true; sfx('pop');
     let r = rnd(100), base = 10; for (const [c, p] of DAILY) { if (r < p) { base = c; break; } r -= p; }
-    const cont = S.last === dayKey(new Date(Date.now() - 864e5)); S.streak = cont ? S.streak + 1 : 1; if (S.streak > S.best) S.best = S.streak;
+    let cont = S.last === dayKey(new Date(Date.now() - 864e5)), saved = false;
+    if (!cont && S.savers > 0 && S.streak > 0 && S.last === dayKey(new Date(Date.now() - 2 * 864e5))) { S.savers--; cont = true; saved = true; }   // Streak Saver from the shop
+    S.streak = cont ? S.streak + 1 : 1; if (S.streak > S.best) S.best = S.streak;
     const mult = streakMult(S.streak - 1), amt = Math.round(base * mult); S.last = dayKey(); S.daily++; b.classList.add('pop');
-    setTimeout(() => { setCoins(S.coins + amt, true); sfx('win'); rain(base >= 100 ? 40 : 16); render(); msg(`YOU GOT ${fmt(amt)} POKÉCOINS!${mult > 1 ? `  (${base} × ${mult.toFixed(1)} STREAK)` : ''}`, 'win'); busy = false; }, 380);
+    setTimeout(() => { setCoins(S.coins + amt, true); sfx('win'); rain(base >= 100 ? 40 : 16); render(); msg(`YOU GOT ${fmt(amt)} POKÉCOINS!${saved ? '  (STREAK SAVED!)' : ''}${mult > 1 ? `  (${base} × ${mult.toFixed(1)} STREAK)` : ''}`, 'win'); busy = false; }, 380);
   });
 }
 
@@ -99,7 +104,7 @@ function viewDice() {
   <div class="czRow c"><button class="czBtn blue" data-dice="lo">▼ LOWER 1–3</button><button class="czBtn pink" data-dice="hi">▲ HIGHER 4–6</button></div><div class="czMsg" id="czMsg"></div>`;
 }
 async function playDice(side) {
-  const bet = readBet(); if (!bet || busy) return; busy = true; const d = $('#czDie'); d.classList.remove('win'); d.classList.add('spin');
+  if (busy) return; const bet = readBet(); if (!bet) return; busy = true; const d = $('#czDie'); d.classList.remove('win'); d.classList.add('spin');
   for (let i = 0; i < 9; i++) { setDie(rnd(6) + 1); sfx('tick'); await wait(75); }
   const n = rnd(6) + 1; d.classList.remove('spin'); setDie(n); const win = side === 'lo' ? n <= 3 : n >= 4; if (win) d.classList.add('win');
   resultMsg(settle(bet, win ? WIN : 0), bet, `ROLLED ${n}.`); busy = false;
@@ -116,7 +121,7 @@ function viewWheel() {
 }
 let wheelRot = 0;
 async function playWheel() {
-  const bet = readBet(); if (!bet || busy) return; busy = true; const n = SLICES.length, seg = 360 / n, k = rnd(n), jitter = (rnd(70) - 35) / 100 * seg;
+  if (busy) return; const bet = readBet(); if (!bet) return; busy = true; const n = SLICES.length, seg = 360 / n, k = rnd(n), jitter = (rnd(70) - 35) / 100 * seg;
   wheelRot = Math.ceil(wheelRot / 360) * 360 + 360 * 6 + (360 - (k * seg + seg / 2)) + jitter;
   $('#czWheel').style.transform = `rotate(${wheelRot}deg)`; for (let i = 0; i < 22; i++) { sfx('tick'); await wait(100 + i * 8); }
   await wait(200); const s = SLICES[k]; resultMsg(settle(bet, s[2] ? WIN : 0), bet, s[2] ? 'WIN SLICE!' : 'RED SLICE.'); busy = false;
@@ -143,7 +148,7 @@ function viewSlots() {
   <div class="czPay"><div class="czPayH"><b>PAYOUT TABLE</b><button class="czQuick" id="czPayBtn">HIDE</button></div><div id="czPayBody">${PAYTABLE.map(([s, m]) => `<div class="czPayR"><span>${s.join(' ')}</span><em>×${m}</em></div>`).join('')}</div></div>`;
 }
 async function playSlots() {
-  const bet = readBet(); if (!bet || busy) return; busy = true; const r = [slotPick(), slotPick(), slotPick()], reels = [0, 1, 2].map(i => $('#r' + i));
+  if (busy) return; const bet = readBet(); if (!bet) return; busy = true; const r = [slotPick(), slotPick(), slotPick()], reels = [0, 1, 2].map(i => $('#r' + i));
   reels.forEach(x => { x.classList.remove('win'); x.classList.add('spin'); });
   for (let i = 0; i < 3; i++) { for (let t = 0; t < 8 + i * 4; t++) { for (let j = i; j < 3; j++) reels[j].firstChild.textContent = SYM[rnd(SYM.length)][0]; sfx('tick'); await wait(75); } reels[i].classList.remove('spin'); reels[i].firstChild.textContent = r[i]; sfx('pop'); }
   const [m, why] = slotPay(r);
@@ -158,7 +163,7 @@ function viewRps() {
   <div class="czRow c">${RPS.map((r, i) => `<button class="czBtn blue" data-rps="${i}">${r[1]} ${r[0]}</button>`).join('')}</div><div class="czMsg" id="czMsg"></div>`;
 }
 async function playRps(i) {
-  const bet = readBet(); if (!bet || busy) return; busy = true; const c = rnd(3), cpu = $('#czCpu'), you = $('#czYou'); you.className = cpu.className = 'czBox'; you.textContent = RPS[i][1]; cpu.classList.add('spin');
+  if (busy) return; const bet = readBet(); if (!bet) return; busy = true; const c = rnd(3), cpu = $('#czCpu'), you = $('#czYou'); you.className = cpu.className = 'czBox'; you.textContent = RPS[i][1]; cpu.classList.add('spin');
   for (let k = 0; k < 9; k++) { cpu.textContent = RPS[rnd(3)][1]; sfx('tick'); await wait(80); } cpu.classList.remove('spin'); cpu.textContent = RPS[c][1];
   const res = i === c ? 'tie' : (i - c + 3) % 3 === 1 ? 'win' : 'lose'; you.classList.add(res === 'win' ? 'win' : res === 'lose' ? 'lose' : ''); cpu.classList.add(res === 'lose' ? 'win' : res === 'win' ? 'lose' : '');
   resultMsg(settle(bet, res === 'win' ? WIN : res === 'tie' ? 1 : 0), bet, res === 'tie' ? 'TIE.' : res === 'win' ? 'YOU BEAT IT!' : 'COMPUTER WINS.'); busy = false;
@@ -176,7 +181,7 @@ function viewRange() {
 }
 function syncRange() { rangeLo = +$('#czLo').value; $('#czRL').textContent = `RANGE ${rangeLo} – ${rangeLo + RW - 1}`; $('#czNums').innerHTML = rangeNums(0); }
 async function playRange() {
-  const bet = readBet(); if (!bet || busy) return; busy = true; const b = $('#czRes'); b.className = 'czBox spin';
+  if (busy) return; const bet = readBet(); if (!bet) return; busy = true; const b = $('#czRes'); b.className = 'czBox spin';
   for (let k = 0; k < 12; k++) { b.textContent = rnd(RMAX) + 1; sfx('tick'); await wait(70); } const n = rnd(RMAX) + 1; const win = n >= rangeLo && n < rangeLo + RW; b.textContent = n; b.className = 'czBox ' + (win ? 'win' : 'lose'); $('#czNums').innerHTML = rangeNums(n);
   resultMsg(settle(bet, win ? WIN : 0), bet, `LANDED ON ${n}.`); busy = false;
 }
@@ -260,6 +265,10 @@ function init() {
 }
 window.addEventListener('pdx:login', () => { pulledFor = ''; LB = null; if (document.body.dataset.view === 'casino') { render(); } });
 window.addEventListener('pdx:logout', () => { pulledFor = ''; LB = null; });
-window.PDX_CASINO = { get coins() { return S.coins; } };
+window.PDX_CASINO = {
+  get coins() { return S.coins; }, get savers() { return S.savers || 0; },
+  spend(n) { n = Math.round(n); if (!(n > 0) || S.coins < n) return false; setCoins(S.coins - n, true); return true; },   // used by the Shop
+  giveSaver() { S.savers = (S.savers || 0) + 1; save(); },
+};
 init();
 })();

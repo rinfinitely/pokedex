@@ -23,17 +23,41 @@ const KINDS = [
   ['skin', 'Site skins'],
 ];
 /* swatches for skin previews */
-const SKIN_SWATCH = { sk_oled: ['#000', '#0a0a0a'], sk_sunset: ['#2a1420', '#ff9a5a'], sk_forest: ['#0d1f17', '#4ade80'], sk_ice: ['#0c1a2b', '#7dd3fc'] };
+const SKIN_SWATCH = { sk_oled: ['#000', '#0a0a0a'], sk_sunset: ['#2a1420', '#ff9a5a'], sk_forest: ['#0d1f17', '#4ade80'], sk_ice: ['#0c1a2b', '#7dd3fc'], sk_neon: ['#150a45', '#ff3df2'], sk_candy: ['#2a1633', '#ff8bd0'], sk_matrix: ['#06140a', '#22ff88'], sk_gold: ['#1d1505', '#ffcf3a'] };
 
 let catalog = [], owned = new Set(), equipped = {}, tab = 'name_effect', back = null, previewing = null;
 
 /* ---------- applying cosmetics ---------- */
 const SLOT_TO_COL = { name_effect: 'name_effect', frame: 'frame', skin: 'skin' };
-function applyMine(eq) {
-  const b = document.body;
+/* ---------- PokéCoin items (bought with casino coins; stored in this browser) ---------- */
+const COIN_ITEMS = [
+  ['name_effect', 'fx_pika', 'Pika spark', 'An electric yellow glow on your name.', 400],
+  ['name_effect', 'fx_neon', 'Neon pink', 'A glowing arcade-pink name.', 600],
+  ['name_effect', 'fx_frost', 'Frostbite', 'Icy blue glow.', 600],
+  ['name_effect', 'fx_goldcoin', 'Gold coin', 'A name that shines like a PokéCoin.', 1500],
+  ['frame', 'fr_neon', 'Neon frame', 'Hot-pink glowing card borders.', 500],
+  ['frame', 'fr_volt', 'Volt frame', 'Electric yellow card borders.', 700],
+  ['frame', 'fr_flame', 'Flame frame', 'Blazing orange card borders.', 900],
+  ['frame', 'fr_royal', 'Royal frame', 'Purple and gold double border.', 1800],
+  ['skin', 'sk_neon', 'Neon night', 'Arcade purple with pink accents.', 800],
+  ['skin', 'sk_candy', 'Candy', 'Sweet pinks and plums.', 800],
+  ['skin', 'sk_matrix', 'Matrix', 'Hacker green on black.', 1000],
+  ['skin', 'sk_gold', 'High roller', 'Black and gold luxury.', 2500],
+  ['perk', 'perk_saver', 'Streak Saver', 'Keeps your daily-reward streak alive if you miss one day. Stackable — one is used automatically.', 250],
+].map(([kind, id, name, description, price], i) => ({ kind, id, name, description, price, sort: i }));
+const COIN_IDS = new Set(COIN_ITEMS.map(i => i.id));
+function coinState() { try { const s = JSON.parse(store.get('pdx.coinshop.v1') || '{}') || {}; return { owned: s.owned || [], equip: s.equip || {} }; } catch { return { owned: [], equip: {} }; } }
+let CS = coinState();
+const saveCS = () => store.set('pdx.coinshop.v1', JSON.stringify(CS));
+const coinSlot = k => k === 'name_effect' ? 'name_effect' : k;
+const casino = () => window.PDX_CASINO || null;
+
+function applyMine(eq, preview) {
+  const b = document.body, ce = preview ? {} : CS.equip;
   [...b.classList].filter(c => c.startsWith('pframe-')).forEach(c => b.classList.remove(c));
-  if (eq && eq.frame) b.classList.add('pframe-' + eq.frame);
-  if (eq && eq.skin) b.dataset.skin = eq.skin; else delete b.dataset.skin;
+  const frame = (ce.frame || (eq && eq.frame)), skin = (ce.skin || (eq && eq.skin));
+  if (frame) b.classList.add('pframe-' + frame);
+  if (skin) b.dataset.skin = skin; else delete b.dataset.skin;
   paintNames();
 }
 function cachedMine() { try { return JSON.parse(store.get('pdx.equipped') || 'null'); } catch { return null; } }
@@ -71,7 +95,7 @@ function paintNames() {
   $$('.profileName[data-uid]').forEach(e => setFx(e, fxFor(e.dataset.uid)));
   if (mineId) $$('#chatWho .chatwho-name').forEach(e => setFx(e, fxFor(mineId)));
 }
-const fxFor = uid => (previewing && previewing.kind === 'name_effect' && me() && uid === me().id) ? previewing.id : (fxCache.get(uid) || null);
+const fxFor = uid => (previewing && previewing.kind === 'name_effect' && me() && uid === me().id) ? previewing.id : (me() && uid === me().id && CS.equip.name_effect) ? CS.equip.name_effect : (fxCache.get(uid) || null);
 
 /* ---------- data ---------- */
 async function load() {
@@ -109,6 +133,7 @@ let offline = false, wired = false;
 function endPreview() { if (previewing) { previewing = null; applyMine(equipped); } }
 function close() { endPreview(); }
 function previewHtml(it) {
+  if (it.kind === 'perk') return `<div class="shPrev"><div class="shPerk">🛡️</div></div>`;
   if (it.kind === 'name_effect') return `<div class="shPrev"><span class="shName ${esc(it.id)}">Trainer</span></div>`;
   if (it.kind === 'frame') return `<div class="shPrev"><div class="shCard pframe-${esc(it.id)}"></div></div>`;
   const [a, b] = SKIN_SWATCH[it.id] || ['#111', '#888'];
@@ -116,6 +141,7 @@ function previewHtml(it) {
 }
 function render() {
   const host = $('#shBody'); if (!host) return;
+  if (tab === 'coins') return renderCoins(host);
   const signed = !!(me() && sb());
   const items = catalog.filter(i => i.kind === tab);
   const eqNames = KINDS.map(([k, l]) => {
@@ -123,7 +149,7 @@ function render() {
     return it ? `<span class="shTag on" style="position:static">${esc(it.name)}</span>` : '';
   }).join('');
   host.innerHTML = `
-    <div class="shTabs">${KINDS.map(([k, l]) => `<button type="button" class="xbtn ${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}
+    <div class="shTabs">${KINDS.map(([k, l]) => `<button type="button" class="xbtn ${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}<button type="button" class="xbtn ${tab === 'coins' ? 'on' : ''}" data-tab="coins">🪙 ${T('PokéCoin items')}</button>
       ${previewing ? `<button type="button" class="xbtn" data-a="endprev" style="margin-inline-start:auto">${T('Stop previewing')}</button>` : ''}</div>
     ${offline ? `<div class="shNote shBanner">${T('Checkout isn’t switched on yet — you can still try everything on. Items will be buyable as soon as the shop opens.')}</div>`
       : !signed ? `<div class="shNote shBanner">${T('Sign in to buy or equip cosmetics.')}</div>` : (eqNames ? `<div class="shNote muted">${T('Equipped')}: ${eqNames}</div>` : '')}
@@ -146,6 +172,28 @@ function render() {
     }).join('') || '<div class="empty small">—</div>'}</div>
     <p class="muted shFoot">${T('Cosmetics only — nothing here changes how the tracker, trading or matching works.')}<br>${T('Payments are handled by Stripe. You’ll be taken to a secure checkout page.')}</p>`;
   if (window.PDX_I18N) window.PDX_I18N.set(window.PDX_I18N.lang, { silent: true });
+}
+
+
+function renderCoins(host) {
+  const bal = casino() ? casino().coins : 0, saver = casino() ? casino().savers : 0;
+  const KL = { name_effect: 'Name effects', frame: 'Card frames', skin: 'Site skins', perk: 'Casino perks' };
+  const tabsHtml = KINDS.map(([k, l]) => `<button type="button" class="xbtn" data-tab="${k}">${l}</button>`).join('') + `<button type="button" class="xbtn on" data-tab="coins">🪙 ${T('PokéCoin items')}</button>`
+    + (previewing ? `<button type="button" class="xbtn" data-a="endprev" style="margin-inline-start:auto">${T('Stop previewing')}</button>` : '');
+  const card = it => {
+    const has = CS.owned.includes(it.id), slot = coinSlot(it.kind), on = CS.equip[slot] === it.id, trying = previewing && previewing.id === it.id;
+    const act = it.kind === 'perk'
+      ? `<button class="xbtn primary" data-a="coinbuy" ${bal < it.price ? 'disabled' : ''}><span class="shPrice"><i></i>${it.price.toLocaleString()}</span></button><span class="shTag">${T('Owned')}: ${saver}</span>`
+      : has ? (on ? `<button class="xbtn on" data-a="coinunequip">${T('Unequip')}</button>` : `<button class="xbtn primary" data-a="coinequip">${T('Equip')}</button>`) + `<span class="shTag">${T('Owned')}</span>`
+      : `<button class="xbtn primary" data-a="coinbuy" ${bal < it.price ? 'disabled' : ''}><span class="shPrice"><i></i>${it.price.toLocaleString()}</span></button>`;
+    return `<div class="shItem ${on ? 'on' : ''} ${trying ? 'trying' : ''}" data-id="${esc(it.id)}" data-kind="${esc(it.kind)}">${previewHtml(it)}<b>${esc(it.name)}</b><small class="muted">${esc(it.description)}</small>
+      <div class="shAct">${act}${it.kind === 'perk' ? '' : `<button class="xbtn" data-a="try">👁 ${T('Try')}</button>`}</div>${on ? `<span class="shTag on">${T('Equipped')}</span>` : ''}</div>`;
+  };
+  host.innerHTML = `<div class="shTabs">${tabsHtml}</div>
+    <div class="shCoinBal"><i></i><span id="shCoinN">${bal.toLocaleString()}</span> PokéCoins</div>
+    <div class="shNote muted">${T('Earn PokéCoins in the Casino tab, then spend them here. These items are saved in this browser and only you see them.')} <a href="/casino" data-casino>🎰 ${T('Go to the Casino')}</a></div>
+    ${Object.entries(KL).map(([k, l]) => `<h4 style="margin:18px 0 8px">${T(l)}</h4><div class="shGrid">${COIN_ITEMS.filter(i => i.kind === k).map(card).join('')}</div>`).join('')}
+    <p class="muted shFoot">${T('Cosmetics only — PokéCoins have no real-world value.')}</p>`;
 }
 
 async function mount() {
@@ -175,10 +223,26 @@ async function call(fn, body) {
   return data;
 }
 
+
+function coinAction(btn) {
+  const card = btn.closest('.shItem'), id = card.dataset.id, it = COIN_ITEMS.find(x => x.id === id); if (!it) return;
+  const a = btn.dataset.a, slot = coinSlot(it.kind);
+  if (a === 'coinbuy') {
+    if (!casino()) return toast(T('The casino isn’t loaded yet — try again in a second.'));
+    if (it.kind !== 'perk' && CS.owned.includes(id)) return;
+    if (!casino().spend(it.price)) { toast(T('Not enough PokéCoins — win some in the Casino!')); return render(); }
+    if (it.kind === 'perk') casino().giveSaver(); else { CS.owned.push(id); CS.equip[slot] = id; saveCS(); }
+    previewing = null; applyMine(equipped); render(); toast('🪙 ' + it.name);
+  } else if (a === 'coinequip') { CS.equip[slot] = id; saveCS(); previewing = null; applyMine(equipped); render(); }
+  else if (a === 'coinunequip') { delete CS.equip[slot]; saveCS(); applyMine(equipped); render(); }
+}
+
 async function onClick(e) {
   const tb = e.target.closest('[data-tab]');
   if (tb) { tab = tb.dataset.tab; if (previewing) { previewing = null; applyMine(equipped); } return render(); }
+  const cg = e.target.closest('[data-casino]'); if (cg) { e.preventDefault(); const cb = document.querySelector('#viewbar [data-view="casino"]'); if (cb) cb.click(); return; }
   const btn = e.target.closest('[data-a]'); if (!btn) return;
+  if (/^coin/.test(btn.dataset.a)) return coinAction(btn);
   if (btn.dataset.a === 'endprev') { endPreview(); return render(); }
   const card = btn.closest('.shItem'), id = card.dataset.id, kind = card.dataset.kind, a = btn.dataset.a;
   try {
@@ -189,7 +253,7 @@ async function onClick(e) {
     } else if (a === 'try') {
       previewing = { id, kind };
       const mock = Object.assign({}, equipped, { [SLOT_TO_COL[kind]]: id });
-      applyMine(mock);
+      applyMine(mock, true);
       toast('👁 ' + (catalog.find(i => i.id === id) || {}).name); render();
     } else if (a === 'buy' || a === 'gift') {
       let gift = null;
