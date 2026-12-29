@@ -393,6 +393,7 @@ $('#chatForm').addEventListener('submit', async e => {
   if (u.length < 1 || u.length > 24) return void (err.textContent = 'Username: 1–24 characters.');
   if (/[\x00-\x1f\x7f@]/.test(u)) return void (err.textContent = 'Username can’t include @ or control characters.');
   if (p.length < 8) return void (err.textContent = 'Password must be at least 8 characters.');
+  if (mode === 'signup' && window.PDXU && PDXU.isReserved(u)) return void (err.textContent = '“' + u + '” is reserved for the site — please pick another username.');
   if (mode === 'signup') {
     if (p !== $('#cPass2').value) return void (err.textContent = "Passwords don't match.");
   }
@@ -604,14 +605,14 @@ function mkMsg(m, cont) {
     e.preventDefault(); e.stopPropagation();
     const go = window.PDX_OPEN_PROFILE || window.openProfile;
     if (go) go(who);
-    else { try { location.assign('/u/' + encodeURIComponent(who)); } catch {} }
+    else { try { location.assign(PDXU.url(who)); } catch {} }
   };
   nm.style.cursor = 'pointer'; nm.title = 'Open profile';
   nm.onclick = e => {
     e.preventDefault(); e.stopPropagation();
     const go = window.PDX_OPEN_PROFILE || window.openProfile;
     if (go) go(who);
-    else { try { location.assign('/u/' + encodeURIComponent(who)); } catch {} }
+    else { try { location.assign(PDXU.url(who)); } catch {} }
   };
   const tm = mk('time', 'ctimehov', fmtTime(m.created_at)); tm.title = fmtFull(m.created_at); act.prepend(tm);
   const main = mk('div', 'cmain'); main.append(top, quoteEl(m), bodyEl(m.body));
@@ -948,7 +949,7 @@ function setWho() {
     const uname = profile.username;
     const go = window.PDX_OPEN_PROFILE || window.openProfile;
     if (go) go(uname);
-    else { try { location.assign('/u/' + encodeURIComponent(uname)); } catch {} }
+    else { try { location.assign(PDXU.url(uname)); } catch {} }
   };
   w.replaceChildren(nmEl);
   const tag = userClan.get(me && me.id);
@@ -966,7 +967,7 @@ function paintCachedWho() {
       e.preventDefault(); e.stopPropagation();
       const go = window.PDX_OPEN_PROFILE || window.openProfile;
       if (go) go(j.n);
-      else { try { location.assign('/u/' + encodeURIComponent(j.n)); } catch {} }
+      else { try { location.assign(PDXU.url(j.n)); } catch {} }
     };
     w.replaceChildren(nm);
     const ci = $('#cColor'); if (ci && j.c) ci.value = j.c;   // the picker swatch too, so it doesn't flash the default colour

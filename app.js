@@ -1308,7 +1308,7 @@ function setView(v,mode){if(v==='trade')v='dashboard';if(v==='admin'&&window.PDX
  /* Admin panel lives in chat.js — ensure it paints when navigating via URL, back/forward, or the tab button. */
  if(v==='admin'){try{if(typeof openAdmin==='function')openAdmin();else if(window.openAdmin)window.openAdmin()}catch(e){console.warn('admin open',e)}}
  render()}
-window.addEventListener('popstate',()=>{const p=curPath();if(/^\/u\//.test(p)||/^\/clan\//.test(p))return;const v=PATH_VIEW[p];if(v&&v!==view)setView(v,'pop')});
+window.addEventListener('popstate',()=>{const p=curPath();if(PDXU.isProfilePath(p)||/^\/clan\//.test(p))return;const v=PATH_VIEW[p];if(v&&v!==view)setView(v,'pop')});
 (()=>{
  const fillSel=(sel,any,noShadow)=>{const cur=sel.value;sel.innerHTML=(any?[['any','Any version']]:[]).concat(tVariants).filter(([k])=>!(noShadow&&(k==='shadow'||k==='purified'))).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');if(cur&&[...sel.options].some(o=>o.value===cur))sel.value=cur};
  document.querySelectorAll('.tadd').forEach(f=>{fillSel(f.querySelector('.tvar'),f.dataset.list==='want');
@@ -1333,7 +1333,8 @@ window.addEventListener('popstate',()=>{const p=curPath();if(/^\/u\//.test(p)||/
  document.querySelector('#viewbar').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view)});
  (()=>{const path=curPath();const m=/^#trade=([\w-]+)/.exec(location.hash);
  if(m){shared=decodeTrade(m[1]);if(shared){setView('dashboard','keep');return}}
- if(/^\/u\//.test(path)||/^#u=/.test(location.hash||'')) setView('social','replace');
+ if(PATH_VIEW[path]&&path!=='/') setView(PATH_VIEW[path],'replace');
+ else if(PDXU.isProfilePath(path)||/^#u=/.test(location.hash||'')) setView('social','replace');
  else if(/^\/clan\//.test(path)) setView('social','replace');
  else if(PATH_VIEW[path]) setView(PATH_VIEW[path],'replace');})();
 })();

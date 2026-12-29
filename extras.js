@@ -242,7 +242,7 @@ function cardForm() {
   if (!user) return loginCta('create your trainer card');
   if (myCard && myCard._missing) return `<div class="empty small">${esc(SETUP_HINT)}</div>`;
   const c = myCard || {}, s = P() ? P().summary() : { caught: 0, total: 3484, pct: 0, shiny: 0, special: 0 };
-  const link = location.origin + '/u/' + encodeURIComponent((c.profile_slug || user.username));
+  const link = location.origin + PDXU.url((c.profile_slug || user.username));
   return `<div class="xcardstats"><div><small>Registered</small><b>${fmtNum(s.caught)} / ${fmtNum(s.total)}</b></div><div><small>Completion</small><b>${s.pct.toFixed(1)}%</b></div><div><small>Shiny</small><b>${fmtNum(s.shiny)}</b></div><div><small>Special</small><b>${fmtNum(s.special)}</b></div></div>
   <form id="cardForm" class="xform">
    <label class="xcheck"><input type="checkbox" name="show_trade" ${c.show_trade ? 'checked' : ''}> <span><b>Share my trade lists</b> — lets other trainers find matches with you</span></label>
@@ -375,6 +375,7 @@ $('#communityView') && $('#communityView').addEventListener('submit', async e =>
   if (e.target.id !== 'cardForm') return; e.preventDefault();
   const f = e.target, msg = $('#cardMsg'), btn = $('button[type=submit]', f); btn.disabled = true; msg.textContent = 'Saving…';
   const slug = (f.profile_slug && f.profile_slug.value || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40);
+  if (slug && PDXU.isReserved(slug)) { msg.textContent = '“' + slug + '” is reserved for the site — pick another URL slug.'; btn.disabled = false; return; }
   const res = await saveCard({
     is_public: true,
     show_trade: f.show_trade.checked,
@@ -392,7 +393,7 @@ $('#communityView') && $('#communityView').addEventListener('submit', async e =>
   board.rows = null; try { if (P() && P().xpGrantFlag) P().xpGrantFlag('profile'); } catch {}
     toast('Trainer card saved.'); renderCommunity();
   const sum = P() && P().summary ? P().summary() : {};
-  postActivity('card', 'Updated their trainer card', `${sum.caught || 0} registered · ${Number(sum.pct || 0).toFixed(1)}%`, '/u/' + encodeURIComponent(user.username));
+  postActivity('card', 'Updated their trainer card', `${sum.caught || 0} registered · ${Number(sum.pct || 0).toFixed(1)}%`, PDXU.url(user.username));
 });
 
 async function openProfile(name, opts = {}) {
@@ -403,7 +404,7 @@ async function openProfile(name, opts = {}) {
   if (!name) return;
   // Instant: URL + viewing flag + shell BEFORE any async work
   socialState.viewing = name;
-  try { history.pushState({ v: 'social', u: name }, '', '/u/' + encodeURIComponent(name) + (location.search || '')); } catch {}
+  try { history.pushState({ v: 'social', u: name }, '', PDXU.url(name) + (location.search || '')); } catch {}
   if (socialState._opening === name) return;
   socialState._opening = name;
   try {
@@ -457,10 +458,10 @@ async function openProfile(name, opts = {}) {
       }
     }
   }
-  // Ensure URL is /u/{username}
+  // Ensure URL is /{username}
   try {
     const slug = (c && (c.profile_slug || c.username)) || name;
-    const want = '/u/' + encodeURIComponent(slug);
+    const want = PDXU.url(slug);
     if (location.pathname !== want) history.pushState(null, '', want + location.search);
   } catch {}
   if (socialState.viewing !== name) return;
@@ -546,7 +547,7 @@ async function openProfile(name, opts = {}) {
     ? `<a class="clanLink" href="/clan/${encodeURIComponent(clanRow.tag)}" data-clan="${esc(clanRow.tag)}" style="color:${esc(clanRow.color || 'rgba(255,255,255,0.6)')}">[${esc(clanRow.tag)}]</a>`
     : '';
 
-  try { history.replaceState(null, '', '/u/' + encodeURIComponent(c.profile_slug || c.username) + location.search); } catch {}
+  try { history.replaceState(null, '', PDXU.url(c.profile_slug || c.username) + location.search); } catch {}
 
   host.innerHTML = `
   <div id="profileHolder" class="profileHolder" data-uid="${esc(c.user_id || '')}" data-username="${esc(c.username || name)}">
@@ -647,7 +648,7 @@ async function openProfile(name, opts = {}) {
   const back = () => {
     socialState.viewing = null;
     socialState._opening = null;
-    try { if (location.pathname.indexOf('/u/') === 0) history.replaceState(null, '', '/social' + location.search); } catch {}
+    try { if (PDXU.isProfilePath(location.pathname)) history.replaceState(null, '', '/social' + location.search); } catch {}
     renderSocial();
   };
   const pb = $('#profBack'); if (pb) pb.onclick = back;
@@ -997,7 +998,7 @@ async function openClanPage(tag) {
       </select>` : '';
       return `<div class="clanMemRow" data-uid="${esc(m.id)}">
         ${avHtml}
-        <a href="/u/${encodeURIComponent(m.username)}" class="lName clanMemName" data-prof="${esc(m.username)}">${esc(m.username)}</a>
+        <a href="${PDXU.url(m.username)}" class="lName clanMemName" data-prof="${esc(m.username)}">${esc(m.username)}</a>
         <div class="clanMemStats">${pct !== '' ? `<span title="Dex %">${pct}%</span>` : ''}${caught !== '' ? `<span title="Caught">${caught}</span>` : ''}${roleSelect}</div>
       </div>`;
     };
@@ -1024,7 +1025,7 @@ async function openClanPage(tag) {
     <div class="scrollItem">
       <div class="clanInfH">
         <span class="clanTag" style="color:${esc(color)}">[${esc(tag)}]</span>
-        ${ownerName ? `<span class="clanBy"> by <a href="/u/${encodeURIComponent(ownerName)}" class="lName" data-prof="${esc(ownerName)}">${esc(ownerName)}</a></span>` : ''}
+        ${ownerName ? `<span class="clanBy"> by <a href="${PDXU.url(ownerName)}" class="lName" data-prof="${esc(ownerName)}">${esc(ownerName)}</a></span>` : ''}
         <div class="clanCaughtTotal">${totalCaught ? totalCaught.toLocaleString() : '—'}</div>
         <div class="clanPctLine"><span class="clanPctBig">${esc(avgPct)}</span> <span class="muted">avg dex %</span></div>
       </div>
@@ -1145,9 +1146,9 @@ function handleProfileHash() {
   }
   let name = '';
   const hash = /^#u=(.+)$/.exec(location.hash);
-  const path = location.pathname.match(/\/u\/([^\/\?#]+)/);
+  const path = PDXU.nameFromPath(location.pathname);
   if (hash) { try { name = decodeURIComponent(hash[1]); } catch { return; } }
-  else if (path) { try { name = decodeURIComponent(path[1]); } catch { return; } }
+  else if (path) name = path;
   else return;
   // Jump straight to Social (no Pokédex flash) then open the profile
   document.body.dataset.view = 'social';
@@ -1156,7 +1157,7 @@ function handleProfileHash() {
   openProfile(name);
   try {
     // Keep clean URL in the bar when possible
-    if (path) history.replaceState(null, '', '/u/' + encodeURIComponent(name) + location.search);
+    if (path) history.replaceState(null, '', PDXU.url(name) + location.search);
     else history.replaceState(null, '', location.pathname + location.search);
   } catch {}
 }
@@ -1473,18 +1474,17 @@ function onView(v) {
     warmSocial();
     // Any time a profile is open or loading, do NOT paint the Social board
     if (socialState._opening || socialState.viewing) {
-      if (/^\/u\//.test(location.pathname || '')) return;
+      if (PDXU.isProfilePath(location.pathname || '')) return;
     }
-    if (/^\/u\//.test(location.pathname || '')) {
-      const m = location.pathname.match(/\/u\/([^\/\?#]+)/);
-      if (m) {
-        let n = m[1]; try { n = decodeURIComponent(n); } catch {}
+    if (PDXU.isProfilePath(location.pathname || '')) {
+      const n = PDXU.nameFromPath(location.pathname);
+      if (n) {
         socialState.viewing = n;
         if (!socialState._opening) openProfile(n);
         return;
       }
     }
-    if (socialState.viewing && !/^\/u\//.test(location.pathname || '')) {
+    if (socialState.viewing && !PDXU.isProfilePath(location.pathname || '')) {
       socialState.viewing = null;
       socialState._opening = null;
     }
@@ -1904,7 +1904,7 @@ async function loadFollowerFeed(force) {
         title: a.title || a.kind,
         body: a.body || '',
         when: a.created_at,
-        url: a.url || ('/u/' + encodeURIComponent(a.username))
+        url: a.url || (PDXU.url(a.username))
       }));
     } else {
       const { data: cards, error: ce } = await sb().from('trainer_cards').select('user_id,username,pct,shiny,caught,updated_at,bio').in('user_id', ids).eq('is_public', true).order('updated_at', { ascending: false }).limit(40);
@@ -1914,7 +1914,7 @@ async function loadFollowerFeed(force) {
         title: 'Updated their trainer card',
         body: `${c.caught || 0} registered · ${Number(c.pct || 0).toFixed(1)}% · ${c.shiny || 0} shiny` + (c.bio ? ' · ' + c.bio.slice(0, 80) : ''),
         when: c.updated_at,
-        url: '/u/' + encodeURIComponent(c.username)
+        url: PDXU.url(c.username)
       }));
     }
     if (!rows.length) {
@@ -2109,10 +2109,9 @@ function renderSocial() {
   if (socialState.viewing) {
     return void openProfile(socialState.viewing);
   }
-  if (/^\/u\//.test(location.pathname || '')) {
-    const m = location.pathname.match(/\/u\/([^\/\?#]+)/);
-    if (m) {
-      let n = m[1]; try { n = decodeURIComponent(n); } catch {}
+  if (PDXU.isProfilePath(location.pathname || '')) {
+    const n = PDXU.nameFromPath(location.pathname);
+    if (n) {
       return void openProfile(n);
     }
   }

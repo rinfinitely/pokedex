@@ -103,6 +103,10 @@
     {
       "source": "/list-generator",
       "destination": "/index.html"
+    },
+    {
+      "source": "/:name([^/.]+)",
+      "destination": "/index.html"
     }
   ],
   "headers": [
