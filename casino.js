@@ -8,11 +8,12 @@ const KEY = 'pdx.casino.v1';
 const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };   // uniform int 0..n-1
 const fmt = n => Math.round(n).toLocaleString();
 const dayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-const START = 100, WIN = 2;
+const START = 100, WIN = 2, MAX_COINS = 9999999;   // balance cap
 const COIN = '<i class="czCoin sm"></i>';
 let S = load(), game = 'lobby', busy = false, tickT = 0;
 /* A bet is taken off the balance when placed. If the page was closed/reloaded before the spin finished, give that stake back. */
-if (S.pending > 0) { S.coins += S.pending; S.pending = 0; S.dirty = true; save(); }
+S.coins = Math.min(MAX_COINS, Math.max(0, S.coins));
+if (S.pending > 0) { S.coins = Math.min(MAX_COINS, S.coins + S.pending); S.pending = 0; S.dirty = true; save(); }
 const sb = () => window.PDX_SB || window.__pdxSb || null, me = () => window.PDX_USER || null;
 let LB = null, lbErr = '', lbLoading = false, pushT = 0, pulledFor = '';
 
@@ -22,7 +23,7 @@ function load() {
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
 function setCoins(n, flash) {
-  const old = S.coins; S.coins = Math.max(0, Math.round(n)); if (S.coins > S.peak) S.peak = S.coins; if (S.coins !== old) S.dirty = true; save(); if (S.coins !== old) queuePush();
+  const old = S.coins; S.coins = Math.min(MAX_COINS, Math.max(0, Math.round(n))); if (S.coins > S.peak) S.peak = S.coins; if (S.coins !== old) S.dirty = true; save(); if (S.coins !== old) queuePush();
   const b = $('#czBal'); if (b) { $('#czBalN').textContent = fmt(S.coins); if (flash && S.coins !== old) { b.classList.remove('up', 'down'); void b.offsetWidth; b.classList.add(S.coins > old ? 'up' : 'down'); } }
 }
 /* The bet is taken off your balance the moment you place it (readBet). settle() then pays back stake × multiplier:
@@ -209,15 +210,19 @@ function viewFame() {
 /* ---------- leaderboard (shared via Supabase table casino_coins — see casino.sql) ---------- */
 const lbSetupMsg = e => /casino_coins|does not exist|schema cache|42P01|PGRST205/i.test((e && (e.message + ' ' + e.code)) || '') ? 'Leaderboard isn’t set up yet (run casino.sql in Supabase).' : 'Couldn’t load the leaderboard right now.';
 function queuePush() { clearTimeout(pushT); pushT = setTimeout(push, 1500); }
+let lastSync = { ok: null, error: '' };
 async function push() {
-  const c = sb(), u = me(); if (!c || !u || lbErr.startsWith('Leaderboard isn’t')) return; const sent = S.coins;
-  try { const { error } = await c.from('casino_coins').upsert({ user_id: u.id, username: u.username || 'trainer', coins: sent + (S.pending || 0), updated_at: new Date().toISOString() }, { onConflict: 'user_id' }); if (error) throw error; if (S.coins === sent) { S.dirty = false; save(); } } catch (e) { lbErr = lbSetupMsg(e); }
+  const c = sb(), u = me(); if (!c || !u) { lastSync = { ok: false, error: 'Not logged in — coins are saved in this browser only.' }; return lastSync; }
+  const sent = S.coins;
+  try { const { error } = await c.from('casino_coins').upsert({ user_id: u.id, username: u.username || 'trainer', coins: Math.min(MAX_COINS, sent + (S.pending || 0)), updated_at: new Date().toISOString() }, { onConflict: 'user_id' }); if (error) throw error; if (S.coins === sent) { S.dirty = false; save(); } lastSync = { ok: true, error: '' }; }
+  catch (e) { lbErr = lbSetupMsg(e); lastSync = { ok: false, error: (e && e.message) || String(e) }; }
+  return lastSync;
 }
 async function pull() {   // logged-in balance follows your account across devices
   const c = sb(), u = me(); if (!c || !u || pulledFor === u.id) return; pulledFor = u.id;
   try { const { data, error } = await c.from('casino_coins').select('coins').eq('user_id', u.id).maybeSingle(); if (error) throw error;
     if (data && S.dirty) await push();   // you have newer unsynced local coins: keep them
-    else if (data) { S.coins = +data.coins; if (S.coins > S.peak) S.peak = S.coins; save(); const n = $('#czBalN'); if (n) n.textContent = fmt(S.coins); } else await push(); } catch (e) { lbErr = lbSetupMsg(e); }
+    else if (data) { S.coins = Math.min(MAX_COINS, +data.coins); if (S.coins > S.peak) S.peak = S.coins; save(); const n = $('#czBalN'); if (n) n.textContent = fmt(S.coins); } else await push(); } catch (e) { lbErr = lbSetupMsg(e); }
 }
 async function loadLB(force) {
   if (lbLoading || (LB && !force)) return; lbLoading = true; paintLB();
@@ -281,7 +286,8 @@ window.addEventListener('pagehide', () => { if (S.dirty) push(); });
 window.addEventListener('pdx:login', () => { pulledFor = ''; LB = null; if (document.body.dataset.view === 'casino') { render(); } });
 window.addEventListener('pdx:logout', () => { pulledFor = ''; LB = null; });
 window.PDX_CASINO = {
-  get coins() { return S.coins; }, get savers() { return S.savers || 0; },
+  get coins() { return S.coins; }, get max() { return MAX_COINS; }, get dirty() { return !!S.dirty; }, get lastSync() { return lastSync; }, syncNow: () => push(),
+  get savers() { return S.savers || 0; },
   spend(n) { n = Math.round(n); if (!(n > 0) || S.coins < n) return false; setCoins(S.coins - n, true); return true; },   // used by the Shop
   giveSaver() { S.savers = (S.savers || 0) + 1; save(); },
   slots: {   // owner tools: odds editor hook (see casino-odds.user.js)
