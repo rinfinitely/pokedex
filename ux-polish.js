@@ -63,7 +63,7 @@ async function enrichProfile() {
   if (!sb) return;
   let row = {};
   try {
-    const { data } = await sb.from('trainer_cards').select('trainer_level,display_title,team,hide_friend_code,hide_online,timezone,languages').eq('user_id', uid).maybeSingle();
+    const { data } = await sb.from('trainer_cards').select('trainer_level,display_title,team,hide_friend_code,hide_online').eq('user_id', uid).maybeSingle();
     row = data || {};
   } catch {}
   const line = document.createElement('div');
@@ -71,8 +71,7 @@ async function enrichProfile() {
   const bits = [];
   if (row.trainer_level) bits.push(`<span class="spLevel">Lv ${esc(row.trainer_level)}</span>`);
   if (row.display_title) bits.push(`<span class="spTitle">${esc(row.display_title)}</span>`);
-  if (row.timezone) bits.push(`<span class="spMeta">🕒 ${esc(row.timezone)}</span>`);
-  if (row.languages) bits.push(`<span class="spMeta">💬 ${esc(row.languages)}</span>`);
+  // timezone / languages are shown by profile-meta.js as chips under the header card
   if (!bits.length) return;
   line.innerHTML = bits.join('<span class="spDot">·</span>');
   const right = host.querySelector('#rightProfile') || host.querySelector('.leftTopHolder') || host.querySelector('.profileShell');

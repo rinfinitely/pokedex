@@ -26,18 +26,21 @@ async function saveMeta(fields) {
 
 async function injectProfileMeta() {
   const host = $('#profileHolder');
-  if (!host || host.querySelector('.profMeta')) return;
+  if (!host || host.querySelector('.profMeta') || host.dataset.metaBusy === '1') return;
+  host.dataset.metaBusy = '1';
   const uid = host.dataset.uid;
   const uname = host.dataset.username;
-  if (!uid) return;
+  if (!uid) { host.dataset.metaBusy = ''; return; }
   const meta = await loadMeta(uid);
   const el = document.createElement('div');
   el.className = 'profMeta';
   const tz = meta.timezone || '';
   const lang = meta.languages || '';
+  const localTime = z => { try { return new Intl.DateTimeFormat([], { timeZone: z, hour: 'numeric', minute: '2-digit' }).format(new Date()); } catch { return ''; } };
+  const lt = tz ? localTime(tz) : '';
   el.innerHTML = `<div class="profMetaRow">
-    ${tz ? `<span title="Timezone">🕒 ${esc(tz)}</span>` : ''}
-    ${lang ? `<span title="Languages">💬 ${esc(lang)}</span>` : ''}
+    ${tz ? `<span class="profChip" title="Timezone">🕒 ${esc(tz)}${lt ? ` <em>· ${esc(lt)} their time</em>` : ''}</span>` : ''}
+    ${lang ? `<span class="profChip" title="Languages">💬 ${esc(lang)}</span>` : ''}
   </div>`;
   // edit for self
   let me = false;
@@ -47,10 +50,12 @@ async function injectProfileMeta() {
     me = !!(session && session.user && session.user.id === uid);
   } catch {}
   if (me) {
-    el.innerHTML += `<button type="button" class="xbtn" id="editMetaBtn" style="margin-top:6px">Edit timezone / languages</button>`;
+    el.querySelector('.profMetaRow').insertAdjacentHTML('beforeend', `<button type="button" class="profChip profChipEdit" id="editMetaBtn" title="Edit timezone / languages">✎ ${tz || lang ? 'Edit' : 'Add timezone / languages'}</button>`);
   }
-  const anchor = host.querySelector('#rightProfile') || host.querySelector('.profileShell') || host;
-  anchor.appendChild(el);
+  // its own row under the header card (the header's inner blocks are absolutely positioned, so anything appended inside overlaps the name/badges)
+  const shell = host.querySelector('.profileShell');
+  if (shell) shell.insertAdjacentElement('afterend', el); else host.appendChild(el);
+  host.dataset.metaBusy = '';
   const btn = el.querySelector('#editMetaBtn');
   if (btn) btn.onclick = async () => {
     const timezone = prompt('Timezone (e.g. America/Chicago, EST, GMT+1)', tz || '');

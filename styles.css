@@ -4243,3 +4243,14 @@ button.genReg .genRegCount {
   font-weight: 800 !important;
   text-shadow: none !important;
 }
+
+/* profile timezone / language chips (own row under the header card) */
+.profMeta{margin:8px 0 2px}
+.profMetaRow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.profChip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:#cbd5e1;font-size:13px;line-height:1}
+.profChip em{font-style:normal;color:var(--muted)}
+button.profChipEdit{cursor:pointer;font:inherit;font-size:12px;color:var(--cyan,#4cc9f0);border-style:dashed}
+button.profChipEdit:hover{background:rgba(255,255,255,.1)}
+
+/* header: level/title line sits between the name and the 'Since' row instead of overlapping the badges */
+#rightProfile > .spTitleLine{position:absolute;left:2px;top:40px;margin:0}
