@@ -7,6 +7,7 @@
     'staff mod mods moderator moderators owner owners root system support help about faq terms privacy tos contact report reports donate support-us discord ' +
     'chat dm dms inbox notifications leaderboard leaderboards clans events news blog forum forums search explore home static assets public cdn img images css js fonts ' +
     'favicon robots sitemap manifest webmanifest null undefined true false test dev demo 404 500 error status health ping anonymous guest everyone here').split(/\s+/));
+  const reserve = list => { (list || []).forEach(x => { x = String(x || '').replace(/^\/+|\/+$/g, '').toLowerCase(); if (x) RESERVED.add(x); }); };
   const isReserved = n => RESERVED.has(String(n || '').toLowerCase());
   const norm = p => String(p || '/').replace(/\/+$/, '') || '/';
   function nameFromPath(path) {
@@ -19,5 +20,8 @@
     name = String(name == null ? '' : name);
     return (name.includes('.') || isReserved(name) ? '/u/' : '/') + encodeURIComponent(name);   // dots / reserved words keep the legacy form so they still resolve
   };
-  window.PDXU = { isReserved, nameFromPath, isProfilePath: p => !!nameFromPath(p), url, RESERVED };
+  window.PDXU = { reserve, isReserved, nameFromPath, isProfilePath: p => !!nameFromPath(p), url, RESERVED };
 })();
+/* Every tab is automatically reserved too (the router in app.js registers its own paths, and any [data-view] button is picked up here),
+   so a username can never take over a tab URL like /shop, /matches or /casino — even tabs added in the future. */
+document.addEventListener('DOMContentLoaded', () => PDXU.reserve([...document.querySelectorAll('[data-view]')].map(b => b.dataset.view)));

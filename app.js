@@ -1298,6 +1298,7 @@ window.PDX={
 const VIEW_PATH={dex:'/dex',dashboard:'/dashboard',matches:'/matches',list:'/list-generator',community:'/community',codes:'/codes',suggestions:'/suggestions',social:'/social',badges:'/badges',shop:'/shop',casino:'/casino',insights:'/insights',admin:'/admin'};
 const PATH_VIEW={'/':'dex','/dex':'dex','/pokedex':'dex','/trade':'dashboard','/dashboard':'dashboard','/matches':'matches','/list':'list','/list-generator':'list','/community':'community','/codes':'codes','/suggestions':'suggestions','/social':'social','/badges':'badges','/shop':'shop','/casino':'casino','/insights':'insights','/admin':'admin'};
 const VIEW_TITLE={dex:'Pokédex',dashboard:'Dashboard',matches:'Matches',list:'List Generator',community:'Community',codes:'Friend codes',suggestions:'Suggestions',social:'Social',badges:'Badges',shop:'Shop',casino:'Casino',insights:'Insights',admin:'Admin'};
+try{PDXU.reserve([...Object.keys(PATH_VIEW),...Object.values(PATH_VIEW),...Object.keys(VIEW_PATH),...Object.values(VIEW_PATH)])}catch{}
 const curPath=()=>(location.pathname||'/').replace(/\/+$/,'')||'/';
 /* mode: undefined = push a history entry, 'replace' = replace it, 'pop'/'keep' = leave the URL alone */
 function setView(v,mode){if(v==='trade')v='dashboard';if(v==='admin'&&window.PDX_AUTH_READY&&!(window.PDX_USER&&(window.PDX_USER.is_admin||window.PDX_USER.is_mod)))v='dex';view=v;if(v==='dex')fadeNext=false;document.body.dataset.view=v;document.querySelectorAll('#viewbar [data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
